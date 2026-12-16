@@ -1,0 +1,1440 @@
+diff --git a/src/main.tsx b/src/main.tsx
+index c00cc62..8691803 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,5 +1,36 @@
+ import { render } from "preact";
++import { completeLogin, githubFetch, logout, startLogin, subscribeAuthState } from "./auth";
+ import { App } from "./ui/App";
++import { createStubSource } from "./ui/stub";
+ import "./ui/style.css";
+ 
+-render(<App />, document.getElementById("app")!);
++// TODO(#10 のマージ後): createStubSource を src/data の実ストア（subscribeStore / getStoreState / refreshNow）に替える。
++const source = createStubSource();
++
++async function loadUser(): Promise<string | null> {
++  const res = await githubFetch("/user");
++  const login = res.ok ? ((await res.json()) as { login?: unknown }).login : null;
++  return typeof login === "string" ? login : null;
++}
++
++async function loadInstallUrl(): Promise<string | null> {
++  const res = await fetch("/api/config");
++  const slug = res.ok ? ((await res.json()) as { appSlug?: unknown }).appSlug : null;
++  return typeof slug === "string" && /^[\w-]+$/.test(slug) ? `https://github.com/apps/${slug}/installations/new` : null;
++}
++
++async function main() {
++  // 失敗しても画面は出す。未ログインとして見え、ログインをやり直せる。
++  if (location.pathname === "/auth/callback") await completeLogin().catch(() => {});
++  render(
++    <App
++      source={source}
++      auth={{ subscribe: subscribeAuthState, login: () => void startLogin(), logout }}
++      loadUser={loadUser}
++      loadInstallUrl={loadInstallUrl}
++    />,
++    document.getElementById("app")!,
++  );
++}
++
++void main();
+diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
+new file mode 100644
+index 0000000..99da134
+--- /dev/null
++++ b/src/ui/App.test.tsx
+@@ -0,0 +1,235 @@
++// @vitest-environment jsdom
++import { act } from "preact/test-utils";
++import { render } from "preact";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import type { AuthState } from "../auth";
++import type { Node, RepoSnapshot } from "../model/types";
++import { App, type AuthPort } from "./App";
++import type { RepoEntry, StoreSource, StoreState } from "./source";
++import { demoSnapshots } from "./stub";
++
++const NOW = 1_800_000_000_000;
++let host: HTMLElement;
++
++function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnapshot | null }>, extra: Partial<StoreState> = {}): StoreSource {
++  const state: StoreState = {
++    discovering: false,
++    rateLimitedUntil: null,
++    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, lastError: null, excluded: false, ...v }])),
++    ...extra,
++  };
++  return { subscribe: () => () => {}, getState: () => state, refreshNow: vi.fn() };
++}
++
++const demo = () => source(Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s }])));
++const auth = (s: AuthState = "signed-in"): AuthPort => ({ subscribe: (l) => (l(s), () => {}), login: vi.fn(), logout: vi.fn() });
++
++async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string) => void = () => {}) {
++  await act(() => {
++    render(<App source={src} auth={a} clock={() => NOW} openUrl={openUrl} />, host);
++  });
++}
++const key = (k: string, target: EventTarget = document.body) =>
++  act(() => void target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
++const rows = () => [...host.querySelectorAll(".queue .row")];
++const text = (el: Element | null) => el?.textContent ?? "";
++
++beforeEach(() => {
++  host = document.createElement("div");
++  document.body.appendChild(host);
++  localStorage.clear();
++  history.replaceState(null, "", "/");
++  delete document.documentElement.dataset.theme;
++});
++afterEach(() => {
++  render(null, host);
++  host.remove();
++});
++
++describe("キュー", () => {
++  it("needs が先頭で、done は出ず、どの行にも状態の語が付く", async () => {
++    await mount(demo());
++    const r = rows();
++    expect(text(r[0].querySelector(".chip"))).toBe("needs you");
++    const words = r.map((x) => text(x.querySelector(".chip")));
++    expect(words).not.toContain("done");
++    expect(words.indexOf("running")).toBeGreaterThan(words.lastIndexOf("stale"));
++    expect(words).toContain("stale");
++  });
++
++  it("件数タイルが表示状態ごとの数を示す", async () => {
++    await mount(demo());
++    const tiles = [...host.querySelectorAll(".tile")].map((t) => text(t).replace(/\s+/g, " ").trim());
++    expect(tiles).toContain("3 needs you");
++    expect(tiles.some((t) => t.endsWith("stale"))).toBe(true);
++  });
++
++  it("番号と PR は新しいタブで開く安全なリンク", async () => {
++    await mount(demo());
++    const links = [...host.querySelectorAll<HTMLAnchorElement>(".queue a")];
++    expect(links.length).toBeGreaterThan(0);
++    for (const a of links) {
++      expect(a.target).toBe("_blank");
++      expect(a.rel).toBe("noopener noreferrer");
++      expect(a.href).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/(issues|pull)\/\d+$/);
++    }
++  });
++});
++
++describe("絞り込みと hash", () => {
++  it("タイルを押すと状態で絞られ hash に入る。hash から復元もできる", async () => {
++    await mount(demo());
++    await act(() => void (host.querySelector(".tile.s-needs") as HTMLElement).click());
++    expect(location.hash).toBe("#state=needs");
++    expect(new Set(rows().map((x) => text(x.querySelector(".chip"))))).toEqual(new Set(["needs you"]));
++
++    render(null, host);
++    history.replaceState(null, "", "#state=running");
++    await mount(demo());
++    expect(new Set(rows().map((x) => text(x.querySelector(".chip"))))).toEqual(new Set(["running"]));
++  });
++
++  it("検索で絞れる", async () => {
++    await mount(demo());
++    const input = host.querySelector("input[name=q]") as HTMLInputElement;
++    input.value = "carol";
++    await act(() => void input.dispatchEvent(new Event("input", { bubbles: true })));
++    expect(rows().length).toBe(1);
++    expect(location.hash).toContain("q=carol");
++  });
++});
++
++describe("キーボード", () => {
++  it("j/k で移動し Enter で GitHub を開く", async () => {
++    const open = vi.fn();
++    await mount(demo(), auth(), open);
++    await key("j");
++    await key("j");
++    await key("k");
++    expect(rows().filter((r) => r.classList.contains("selected")).length).toBe(1);
++    expect(rows()[0].classList.contains("selected")).toBe(true);
++    await key("Enter");
++    expect(open).toHaveBeenCalledOnce();
++    expect(open.mock.calls[0][0]).toMatch(/^https:\/\/github\.com\//);
++  });
++
++  it("n で needs に絞り、もう一度で解除、Esc で全解除", async () => {
++    await mount(demo());
++    await key("n");
++    expect(location.hash).toBe("#state=needs");
++    await key("n");
++    expect(location.hash).toBe("");
++    await key("s");
++    await key("Escape");
++    expect(location.hash).toBe("");
++  });
++
++  it("/ で検索欄に移り、入力中は他のキーが効かない", async () => {
++    await mount(demo());
++    await key("/");
++    const input = host.querySelector("input[name=q]") as HTMLInputElement;
++    expect(document.activeElement).toBe(input);
++    await key("n", input);
++    expect(location.hash).toBe("");
++  });
++
++  it("t でテーマが切り替わり localStorage に残る", async () => {
++    await mount(demo());
++    await key("t");
++    expect(document.documentElement.dataset.theme).toBe("dark");
++    expect(localStorage.getItem("hub.theme")).toBe("dark");
++    await key("t");
++    await key("t");
++    expect(document.documentElement.dataset.theme).toBeUndefined();
++    expect(localStorage.getItem("hub.theme")).toBeNull();
++  });
++
++  it("? でヘルプ、Esc で閉じる", async () => {
++    await mount(demo());
++    await key("?");
++    expect(host.querySelector("[role=dialog]")).not.toBeNull();
++    await key("Escape");
++    expect(host.querySelector("[role=dialog]")).toBeNull();
++  });
++});
++
++describe("ツリー", () => {
++  const tree = () => [...host.querySelectorAll(".tree .row")];
++  it("2 でツリー、done の部分木は畳まれ、h/l で開閉できる", async () => {
++    await mount(demo());
++    await key("2");
++    expect(tree().length).toBeGreaterThan(0);
++    expect(host.querySelector('[data-key="acme/widgets#pr21"]')).toBeNull();
++    // #5（done）を選んで l で開く
++    const keys = tree().map((r) => r.getAttribute("data-key"));
++    const target = keys.indexOf("acme/widgets#issue5");
++    for (let i = 0; i <= target; i++) await key("j");
++    await key("l");
++    expect(host.querySelector('[data-key="acme/widgets#pr21"]')).not.toBeNull();
++    await key("h");
++    expect(host.querySelector('[data-key="acme/widgets#pr21"]')).toBeNull();
++    // 親行に done/total
++    expect(text(host.querySelector('[data-key="acme/widgets#issue1"] .progress'))).toBe("1/4");
++  });
++});
++
++describe("状態表示", () => {
++  it("取得失敗のリポは前回のデータを残し「最終取得 X 前・取得失敗」と出す", async () => {
++    const [a] = demoSnapshots(NOW);
++    await mount(source({ [a.repo]: { snapshot: a, lastSuccessAt: NOW - 3 * 60_000, lastError: "boom" } }));
++    expect(rows().length).toBeGreaterThan(0);
++    expect(text(host.querySelector(".banner.fail"))).toContain("最終取得 3分前・取得失敗");
++  });
++
++  it("未ログインは連携ボタン、再ログインは帯が出て画面は残る", async () => {
++    const a = auth("signed-out");
++    await mount(demo(), a);
++    await act(() => void (host.querySelector("button.primary") as HTMLElement).click());
++    expect(a.login).toHaveBeenCalled();
++    expect(host.querySelector(".queue")).toBeNull();
++
++    render(null, host);
++    await mount(demo(), auth("reauth-required"));
++    expect(text(host.querySelector(".banner.warn"))).toContain("再ログイン");
++    expect(rows().length).toBeGreaterThan(0);
++  });
++
++  it("レート制限中と、リポ 0 件の案内", async () => {
++    await mount(source({}, { rateLimitedUntil: NOW + 60_000 }));
++    expect(text(host.querySelector(".banner.warn"))).toContain("レート制限");
++    expect(text(host.querySelector("main"))).toContain("表示できるリポジトリがありません");
++  });
++});
++
++describe("設定", () => {
++  it("running の閾値を縮めると stale が増える", async () => {
++    await mount(demo());
++    const stale = () => rows().filter((r) => text(r.querySelector(".chip")) === "stale").length;
++    const before = stale();
++    localStorage.setItem("hub.settings.v1", JSON.stringify({ runningHours: 0.1, openDays: 3 }));
++    render(null, host);
++    await mount(demo());
++    expect(stale()).toBeGreaterThan(before);
++  });
++});
++
++describe("安全な描画", () => {
++  const evil = (s: string): Node => ({
++    kind: "issue", number: 1, title: s, state: "needs", updatedAt: NOW - 1000, author: s, agent: s, agentLive: false, commenters: [], children: [
++      { kind: "pr", number: 2, title: s, state: "needs", updatedAt: NOW - 1000, author: s, agent: s, agentLive: false, commenters: [], children: [] },
++    ],
++  });
++  it("<script> や javascript: を含む入力はテキストにしかならない", async () => {
++    const payload = '<script>window.__pwn=1</script><img src=x onerror="window.__pwn=1">javascript:alert(1)';
++    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [evil(payload)] };
++    await mount(source({ "acme/x": { snapshot: snap } }));
++    await key("2");
++    expect(host.querySelector("script, img, iframe, object, embed")).toBeNull();
++    for (const el of host.querySelectorAll("*")) {
++      for (const attr of el.getAttributeNames()) expect(attr.startsWith("on")).toBe(false);
++    }
++    for (const a of host.querySelectorAll("a")) expect(a.getAttribute("href")).toMatch(/^https:\/\/github\.com\//);
++    expect(host.textContent).toContain("<script>window.__pwn=1</script>");
++    expect((window as any).__pwn).toBeUndefined();
++  });
++});
+diff --git a/src/ui/App.tsx b/src/ui/App.tsx
+index 189c01f..9e4bbe9 100644
+--- a/src/ui/App.tsx
++++ b/src/ui/App.tsx
+@@ -1,3 +1,246 @@
+-export function App() {
+-  return <h1>atomaton hub</h1>;
++import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
++import type { AuthState } from "../auth";
++import { buildQueue, buildTrees, countByDisplayState, type DisplayState, nodeUrl } from "../model/derive";
++import { type Filter, matchesFilter, parseHash, serializeHash, toggle } from "./filter";
++import { Banners, HelpDialog, LoginPanel, NoRepos, SettingsDialog } from "./Panels";
++import { FilterBar, Header, Tiles } from "./Header";
++import { Queue, rowKey } from "./Queue";
++import { applyTheme, loadSettings, loadTheme, nextTheme, saveSettings, saveTheme, toThresholds, type Settings, type ThemeChoice } from "./settings";
++import type { StoreSource } from "./source";
++import { Tree } from "./Tree";
++import { filterGroups, flattenTree } from "./tree";
++
++/** 認証モジュール（src/auth）との接点。テストでは差し替える。 */
++export interface AuthPort {
++  subscribe(listener: (s: AuthState) => void): () => void;
++  login(): void;
++  logout(): void;
++}
++
++export interface AppProps {
++  source: StoreSource;
++  auth: AuthPort;
++  /** 現在時刻。テストで固定する。 */
++  clock?: () => number;
++  loadUser?: () => Promise<string | null>;
++  loadInstallUrl?: () => Promise<string | null>;
++  openUrl?: (url: string) => void;
++}
++
++const NARROW = "(max-width: 719.98px)";
++const isNarrow = () => typeof matchMedia === "function" && matchMedia(NARROW).matches;
++const defaultOpen = (url: string) => void window.open(url, "_blank", "noopener,noreferrer");
++
++function isTyping(t: EventTarget | null): boolean {
++  const el = t as HTMLElement | null;
++  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
++}
++
++export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, openUrl = defaultOpen }: AppProps) {
++  const [authState, setAuthState] = useState<AuthState>("signed-in");
++  const [, setVersion] = useState(0);
++  const [now, setNow] = useState(clock());
++  // 狭い画面は件数タイルとキューだけで、最初は needs。hash に状態があればそれを優先する。
++  const [filter, setFilterState] = useState<Filter>(() => {
++    const f = parseHash(location.hash);
++    return isNarrow() && f.states.length === 0 ? { ...f, states: ["needs"] } : f;
++  });
++  const [view, setView] = useState<"queue" | "tree">("queue");
++  const [narrow, setNarrow] = useState(isNarrow());
++  const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
++  const [settings, setSettings] = useState<Settings>(loadSettings);
++  const [overlay, setOverlay] = useState<"help" | "settings" | null>(null);
++  const [selected, setSelected] = useState<string | null>(null);
++  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
++  const [user, setUser] = useState<string | null>(null);
++  const [installUrl, setInstallUrl] = useState<string | null>(null);
++  const searchRef = useRef<HTMLInputElement>(null);
++
++  useEffect(() => auth.subscribe(setAuthState), [auth]);
++  useEffect(() => source.subscribe(() => setVersion((v) => v + 1)), [source]);
++  useEffect(() => {
++    const id = setInterval(() => setNow(clock()), 30_000);
++    return () => clearInterval(id);
++  }, [clock]);
++  useEffect(() => applyTheme(theme), [theme]);
++  useEffect(() => {
++    if (authState === "signed-in") void loadUser?.().then(setUser, () => setUser(null));
++  }, [authState, loadUser]);
++  useEffect(() => void loadInstallUrl?.().then(setInstallUrl, () => setInstallUrl(null)), [loadInstallUrl]);
++  useEffect(() => {
++    if (typeof matchMedia !== "function") return;
++    const mq = matchMedia(NARROW);
++    const on = () => setNarrow(mq.matches);
++    mq.addEventListener("change", on);
++    return () => mq.removeEventListener("change", on);
++  }, []);
++
++  const setFilter = useCallback((f: Filter) => {
++    setFilterState(f);
++    // replaceState は hashchange を起こさない。戻るボタンの履歴を絞り込みごとに積まないためでもある。
++    history.replaceState(null, "", serializeHash(f) || location.pathname + location.search);
++  }, []);
++  useEffect(() => {
++    const on = () => setFilterState(parseHash(location.hash));
++    addEventListener("hashchange", on);
++    return () => removeEventListener("hashchange", on);
++  }, []);
++
++  const thresholds = useMemo(() => toThresholds(settings), [settings]);
++  const state = source.getState();
++  const entries = Object.entries(state.repos).filter(([, e]) => !e.excluded);
++  const snapshots = entries.flatMap(([, e]) => (e.snapshot ? [e.snapshot] : []));
++  const failed = entries.filter(([, e]) => e.lastError !== null);
++  const lastSyncAt = entries.reduce<number | null>((m, [, e]) => (e.lastSuccessAt !== null && (m === null || e.lastSuccessAt > m) ? e.lastSuccessAt : m), null);
++  const effView = narrow ? "queue" : view;
++
++  const counts = countByDisplayState(snapshots, now, thresholds);
++  const queueRows = useMemo(
++    () => buildQueue(snapshots, now, thresholds).filter((r) => matchesFilter(r, filter, now)),
++    [state, now, thresholds, filter],
++  );
++  const treeItems = useMemo(
++    () => flattenTree(filterGroups(buildTrees(snapshots, now, thresholds), filter, now), overrides),
++    [state, now, thresholds, filter, overrides],
++  );
++
++  // 選択可能な項目と、その Enter / o の挙き先。
++  const nav = useMemo(() => {
++    if (effView === "queue") return queueRows.map((r) => ({ key: rowKey(r), url: nodeUrl(r.repo, r.node), parentKey: null as string | null, hasChildren: false, expanded: false }));
++    return treeItems.map((i) => ({ key: i.key, url: i.entry ? nodeUrl(i.repo, i.entry.node) : null, parentKey: i.parentKey, hasChildren: i.hasChildren, expanded: i.expanded }));
++  }, [effView, queueRows, treeItems]);
++
++  const setOpen = (key: string, open: boolean) => setOverrides((o) => ({ ...o, [key]: open }));
++  const toggleState = (s: DisplayState) => setFilter({ ...filter, states: toggle(filter.states, s) });
++  const cycleTheme = () => {
++    const t = nextTheme(theme);
++    setTheme(t);
++    saveTheme(t);
++  };
++  const changeSettings = (s: Settings) => {
++    setSettings(s);
++    saveSettings(s);
++  };
++
++  // キー操作。毎回の描画で作り直し、最新の状態を見る。
++  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
++  keyRef.current = (e) => {
++    if (e.ctrlKey || e.metaKey || e.altKey) return;
++    if (e.key === "Escape") {
++      if (overlay) setOverlay(null);
++      else if (isTyping(e.target)) {
++        (e.target as HTMLElement).blur();
++        if (filter.q) setFilter({ ...filter, q: "" });
++      } else {
++        setFilter({ repos: [], states: [], age: null, q: "" });
++        setSelected(null);
++      }
++      return;
++    }
++    if (isTyping(e.target) || overlay) return;
++    const idx = nav.findIndex((n) => n.key === selected);
++    const cur = idx >= 0 ? nav[idx] : null;
++    switch (e.key) {
++      case "j":
++      case "ArrowDown":
++        if (nav.length) setSelected(nav[Math.min(nav.length - 1, idx + 1)].key);
++        break;
++      case "k":
++      case "ArrowUp":
++        if (nav.length) setSelected(nav[Math.max(0, idx - 1)].key);
++        break;
++      case "Enter":
++      case "o":
++        if (cur?.url) openUrl(cur.url);
++        else if (cur?.hasChildren) setOpen(cur.key, !cur.expanded);
++        break;
++      case "h":
++      case "ArrowLeft":
++        if (effView !== "tree" || !cur) break;
++        if (cur.hasChildren && cur.expanded) setOpen(cur.key, false);
++        else if (cur.parentKey) setSelected(cur.parentKey);
++        break;
++      case "l":
++      case "ArrowRight":
++        if (effView === "tree" && cur?.hasChildren && !cur.expanded) setOpen(cur.key, true);
++        break;
++      case "/":
++        searchRef.current?.focus();
++        break;
++      case "1":
++        setView("queue");
++        break;
++      case "2":
++        setView("tree");
++        break;
++      case "n":
++        toggleState("needs");
++        break;
++      case "s":
++        toggleState("stale");
++        break;
++      case "r":
++        toggleState("running");
++        break;
++      case "t":
++        cycleTheme();
++        break;
++      case "?":
++        setOverlay("help");
++        break;
++      default:
++        return;
++    }
++    e.preventDefault();
++  };
++  useEffect(() => {
++    const on = (e: KeyboardEvent) => keyRef.current(e);
++    addEventListener("keydown", on);
++    return () => removeEventListener("keydown", on);
++  }, []);
++  useEffect(() => {
++    if (selected) document.querySelector(`[data-key="${CSS.escape(selected)}"]`)?.scrollIntoView?.({ block: "nearest" });
++  }, [selected]);
++
++  const signedOut = authState === "signed-out";
++  const repoNames = entries.map(([r]) => r).sort();
++
++  return (
++    <div class="app">
++      <Header
++        lastSyncAt={lastSyncAt}
++        now={now}
++        repoCount={entries.length}
++        user={user}
++        theme={theme}
++        onTheme={cycleTheme}
++        onSettings={() => setOverlay("settings")}
++        onRefresh={() => source.refreshNow()}
++        onLogout={signedOut ? null : auth.logout}
++      />
++      <Banners auth={authState} onLogin={auth.login} failed={failed} now={now} rateLimitedUntil={state.rateLimitedUntil} />
++      {signedOut ? (
++        <LoginPanel onLogin={auth.login} installUrl={installUrl} />
++      ) : (
++        <main>
++          <Tiles counts={counts} filter={filter} onToggle={toggleState} />
++          {entries.length === 0 && !state.discovering ? (
++            <NoRepos installUrl={installUrl} />
++          ) : (
++            <>
++              <FilterBar filter={filter} repos={repoNames} view={effView} onView={setView} onChange={setFilter} searchRef={searchRef} />
++              {state.discovering && entries.length === 0 ? <p class="empty">リポジトリを探しています…</p> : null}
++              {effView === "queue" ? (
++                <Queue rows={queueRows} now={now} selectedKey={selected} onSelect={setSelected} />
++              ) : (
++                <Tree items={treeItems} now={now} selectedKey={selected} onSelect={setSelected} onToggle={(k) => setOpen(k, !treeItems.find((i) => i.key === k)?.expanded)} />
++              )}
++            </>
++          )}
++        </main>
++      )}
++      {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
++      {overlay === "settings" ? <SettingsDialog settings={settings} onChange={changeSettings} onClose={() => setOverlay(null)} /> : null}
++    </div>
++  );
+ }
+diff --git a/src/ui/Header.tsx b/src/ui/Header.tsx
+new file mode 100644
+index 0000000..afa66c3
+--- /dev/null
++++ b/src/ui/Header.tsx
+@@ -0,0 +1,106 @@
++import type { Ref } from "preact";
++import type { DisplayState, StateCounts } from "../model/derive";
++import { AGE_LABEL, type AgeBucket, type Filter, isFilterActive, toggle } from "./filter";
++import { agoJa } from "./format";
++import type { ThemeChoice } from "./settings";
++import { DISPLAY_STATES, STATE_WORD } from "./states";
++
++const THEME_LABEL: Record<ThemeChoice, string> = { auto: "自動", light: "明", dark: "暗" };
++
++export function Header(props: {
++  lastSyncAt: number | null;
++  now: number;
++  repoCount: number;
++  user: string | null;
++  theme: ThemeChoice;
++  onTheme: () => void;
++  onSettings: () => void;
++  onRefresh: () => void;
++  onLogout: (() => void) | null;
++}) {
++  return (
++    <header class="bar">
++      <h1>atomaton hub</h1>
++      <span class="meta">同期 {props.lastSyncAt === null ? "—" : agoJa(props.now - props.lastSyncAt)}</span>
++      <span class="meta">{props.repoCount} リポ</span>
++      <span class="spacer" />
++      <button type="button" onClick={props.onRefresh} title="今すぐ再取得">更新</button>
++      <button type="button" onClick={props.onTheme} title="テーマ（t）">テーマ: {THEME_LABEL[props.theme]}</button>
++      <button type="button" onClick={props.onSettings}>設定</button>
++      {props.user ? <span class="user">@{props.user}</span> : null}
++      {props.onLogout ? <button type="button" onClick={props.onLogout}>ログアウト</button> : null}
++    </header>
++  );
++}
++
++export function Tiles(props: { counts: StateCounts; filter: Filter; onToggle: (s: DisplayState) => void }) {
++  const tile = (s: DisplayState, cls: string) => (
++    <button type="button" class={`tile ${cls} s-${s}`} aria-pressed={props.filter.states.includes(s)} onClick={() => props.onToggle(s)}>
++      <b>{props.counts[s]}</b> {STATE_WORD[s]}
++    </button>
++  );
++  return (
++    <div class="tiles">
++      {tile("needs", "big")}
++      {tile("stale", "big")}
++      {tile("running", "big")}
++      {tile("open", "sub")}
++      {tile("done", "sub")}
++    </div>
++  );
++}
++
++export function FilterBar(props: {
++  filter: Filter;
++  repos: string[];
++  view: "queue" | "tree";
++  onView: (v: "queue" | "tree") => void;
++  onChange: (f: Filter) => void;
++  searchRef: Ref<HTMLInputElement>;
++}) {
++  const f = props.filter;
++  return (
++    <div class="filters">
++      <div class="views" role="group" aria-label="ビュー">
++        <button type="button" aria-pressed={props.view === "queue"} onClick={() => props.onView("queue")}>キュー</button>
++        <button type="button" aria-pressed={props.view === "tree"} onClick={() => props.onView("tree")}>ツリー</button>
++      </div>
++      <input
++        ref={props.searchRef}
++        type="search"
++        name="q"
++        placeholder="/ 検索（タイトル・#番号・リポ・エージェント・作成者）"
++        value={f.q}
++        onInput={(e) => props.onChange({ ...f, q: (e.currentTarget as HTMLInputElement).value })}
++      />
++      <details class="repo-filter">
++        <summary>リポ{f.repos.length ? `（${f.repos.length}）` : ""}</summary>
++        <div class="pop">
++          {props.repos.map((r) => (
++            <label key={r}>
++              <input type="checkbox" checked={f.repos.includes(r)} onChange={() => props.onChange({ ...f, repos: toggle(f.repos, r) })} />
++              {r}
++            </label>
++          ))}
++        </div>
++      </details>
++      <div class="chips" role="group" aria-label="状態">
++        {DISPLAY_STATES.map((s) => (
++          <button type="button" key={s} class={`s-${s}`} aria-pressed={f.states.includes(s)} onClick={() => props.onChange({ ...f, states: toggle(f.states, s) })}>
++            {STATE_WORD[s]}
++          </button>
++        ))}
++      </div>
++      <div class="chips" role="group" aria-label="古さ">
++        {(Object.keys(AGE_LABEL) as AgeBucket[]).map((a) => (
++          <button type="button" key={a} aria-pressed={f.age === a} onClick={() => props.onChange({ ...f, age: f.age === a ? null : a })}>
++            {AGE_LABEL[a]}
++          </button>
++        ))}
++      </div>
++      {isFilterActive(f) ? (
++        <button type="button" onClick={() => props.onChange({ repos: [], states: [], age: null, q: "" })}>解除</button>
++      ) : null}
++    </div>
++  );
++}
+diff --git a/src/ui/Panels.tsx b/src/ui/Panels.tsx
+new file mode 100644
+index 0000000..139adb2
+--- /dev/null
++++ b/src/ui/Panels.tsx
+@@ -0,0 +1,119 @@
++import type { AuthState } from "../auth";
++import { agoJa } from "./format";
++import { DEFAULT_SETTINGS, type Settings } from "./settings";
++import type { RepoEntry } from "./source";
++
++export function LoginPanel(props: { onLogin: () => void; installUrl: string | null }) {
++  return (
++    <section class="panel login">
++      <h2>GitHub と連携してください</h2>
++      <p>atomaton を導入したリポジトリを横断して、人の判断待ち・実行中・止まっている項目を 1 画面で見ます。</p>
++      <button type="button" class="primary" onClick={props.onLogin}>GitHub と連携</button>
++      {props.installUrl ? (
++        <p>
++          まだ App をインストールしていない場合は <a href={props.installUrl} target="_blank" rel="noopener noreferrer">GitHub App をインストール</a> してください。
++        </p>
++      ) : null}
++    </section>
++  );
++}
++
++export function NoRepos(props: { installUrl: string | null }) {
++  return (
++    <section class="panel">
++      <h2>表示できるリポジトリがありません</h2>
++      <p>GitHub App がインストールされた、`atomaton-dashboard` ブランチを持つリポジトリがここに並びます。</p>
++      {props.installUrl ? (
++        <p>
++          <a href={props.installUrl} target="_blank" rel="noopener noreferrer">GitHub App をインストール／リポジトリを追加</a>
++        </p>
++      ) : null}
++    </section>
++  );
++}
++
++export function Banners(props: {
++  auth: AuthState;
++  onLogin: () => void;
++  failed: [string, RepoEntry][];
++  now: number;
++  rateLimitedUntil: number | null;
++}) {
++  return (
++    <div class="banners">
++      {props.auth === "reauth-required" ? (
++        <div class="banner warn" role="alert">
++          <span>認証の有効期限が切れました。表示中のデータはそのままです。</span>
++          <button type="button" onClick={props.onLogin}>再ログイン</button>
++        </div>
++      ) : null}
++      {props.rateLimitedUntil !== null && props.rateLimitedUntil > props.now ? (
++        <div class="banner warn" role="status">
++          GitHub API のレート制限中です。{new Date(props.rateLimitedUntil).toLocaleTimeString()} 以降に再取得します。
++        </div>
++      ) : null}
++      {props.failed.map(([repo, e]) => (
++        <div class="banner fail" key={repo} role="status">
++          <b>{repo}</b>
++          <span>
++            {e.lastSuccessAt !== null ? `最終取得 ${agoJa(props.now - e.lastSuccessAt)}・取得失敗（前回のデータを表示中）` : "取得失敗（まだ取得できていません）"}
++          </span>
++        </div>
++      ))}
++    </div>
++  );
++}
++
++export function SettingsDialog(props: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void }) {
++  const set = (k: keyof Settings) => (e: Event) => {
++    const v = Number((e.currentTarget as HTMLInputElement).value);
++    if (Number.isFinite(v) && v > 0) props.onChange({ ...props.settings, [k]: v });
++  };
++  return (
++    <div class="dialog" role="dialog" aria-label="設定">
++      <h2>設定</h2>
++      <p>更新がこの時間を超えた running / open を stale として扱います。</p>
++      <label>
++        running を stale にするまで（時間）
++        <input type="number" min="1" step="1" name="runningHours" value={props.settings.runningHours} onInput={set("runningHours")} />
++      </label>
++      <label>
++        open を stale にするまで（日）
++        <input type="number" min="1" step="1" name="openDays" value={props.settings.openDays} onInput={set("openDays")} />
++      </label>
++      <div class="actions">
++        <button type="button" onClick={() => props.onChange(DEFAULT_SETTINGS)}>既定に戻す</button>
++        <button type="button" onClick={props.onClose}>閉じる</button>
++      </div>
++    </div>
++  );
++}
++
++const KEYS: [string, string][] = [
++  ["j / k", "下 / 上へ移動"],
++  ["Enter / o", "GitHub で開く（ツリーのリポ行は開閉）"],
++  ["h / l（← / →）", "畳む / 開く"],
++  ["/", "検索"],
++  ["Esc", "閉じる・検索と絞り込みを解除"],
++  ["1 / 2", "キュー / ツリー"],
++  ["n / s / r", "needs / stale / running で絞り込み"],
++  ["t", "テーマ切り替え"],
++  ["?", "このヘルプ"],
++];
++
++export function HelpDialog(props: { onClose: () => void }) {
++  return (
++    <div class="dialog" role="dialog" aria-label="キーボード操作">
++      <h2>キーボード操作</h2>
++      <dl>
++        {KEYS.map(([k, d]) => (
++          <div key={k}>
++            <dt><kbd>{k}</kbd></dt>
++            <dd>{d}</dd>
++          </div>
++        ))}
++      </dl>
++      <div class="actions"><button type="button" onClick={props.onClose}>閉じる</button></div>
++    </div>
++  );
++}
+diff --git a/src/ui/Queue.tsx b/src/ui/Queue.tsx
+new file mode 100644
+index 0000000..3bfc8e6
+--- /dev/null
++++ b/src/ui/Queue.tsx
+@@ -0,0 +1,52 @@
++import type { QueueRow } from "../model/derive";
++import { nodeUrl } from "../model/derive";
++import { repoShort, shortAge } from "./format";
++import { STATE_WORD } from "./states";
++import { nodeKey } from "./tree";
++
++/** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先は repo/kind/number から作った URL だけ。 */
++export function ExtLink(props: { href: string; class?: string; title?: string; children: preact.ComponentChildren }) {
++  return (
++    <a class={props.class} href={props.href} target="_blank" rel="noopener noreferrer" title={props.title}>
++      {props.children}
++    </a>
++  );
++}
++
++export const rowKey = (r: QueueRow) => nodeKey(r.repo, r.node);
++
++export function Queue(props: { rows: QueueRow[]; now: number; selectedKey: string | null; onSelect: (key: string) => void }) {
++  if (props.rows.length === 0) return <p class="empty">条件に合う項目はありません。</p>;
++  return (
++    <ol class="queue">
++      {props.rows.map((r) => {
++        const key = rowKey(r);
++        const prs = r.node.children.filter((c) => c.kind === "pr");
++        const path = r.ancestors.map((a) => `#${a.number} ${a.title}`).join(" › ");
++        return (
++          <li key={key} data-key={key} class={`row s-${r.display}${props.selectedKey === key ? " selected" : ""}`} onClick={() => props.onSelect(key)}>
++            <span class={`chip s-${r.display}`}>{STATE_WORD[r.display]}</span>
++            <span class="repo">{repoShort(r.repo)}</span>
++            <ExtLink class="num" href={nodeUrl(r.repo, r.node)}>
++              {r.node.kind === "pr" ? "PR " : ""}#{r.node.number}
++            </ExtLink>
++            <span class="title" title={r.node.title}>{r.node.title}</span>
++            <span class="brk" />
++            <span class="parent" title={path}>{path ? `› ${path}` : ""}</span>
++            <span class="agent">{r.node.agent ?? ""}</span>
++            <span class="age">{shortAge(props.now - r.node.updatedAt)}</span>
++            <span class="prs">
++              {r.node.kind === "issue" &&
++                prs.slice(0, 2).map((p) => (
++                  <ExtLink key={p.number} class="pr" href={nodeUrl(r.repo, p)} title={p.title}>
++                    PR#{p.number}
++                  </ExtLink>
++                ))}
++              {prs.length > 2 ? <span class="more">+{prs.length - 2}</span> : null}
++            </span>
++          </li>
++        );
++      })}
++    </ol>
++  );
++}
+diff --git a/src/ui/README.md b/src/ui/README.md
+index 139d896..514073b 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -1 +1,7 @@
+ UI（Preact コンポーネント）。優先キューを中心にした画面を置く。
++
++- `App.tsx` 状態・キー操作・hash の同期。`source`（ストア）と `auth` を props で受ける。
++- `filter.ts` 絞り込みと URL hash の往復（入るのは絞り込みだけ）。`tree.ts` ツリーの絞り込みと開閉。
++- `states.ts` 状態の語（`needs you` / `running` / `stale` / `open` / `done`）はここだけ。
++- `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ形。`stub.ts` は実ストアが入るまでの接続先で、入ったら消す。
++- 他リポ由来の文字列はテキストノードでだけ描く。リンク先は `derive.nodeUrl` が作った URL だけ。
+diff --git a/src/ui/Tree.tsx b/src/ui/Tree.tsx
+new file mode 100644
+index 0000000..baf72f9
+--- /dev/null
++++ b/src/ui/Tree.tsx
+@@ -0,0 +1,51 @@
++import { nodeUrl } from "../model/derive";
++import { shortAge } from "./format";
++import { ExtLink } from "./Queue";
++import { STATE_WORD } from "./states";
++import type { TreeItem } from "./tree";
++
++export function Tree(props: {
++  items: TreeItem[];
++  now: number;
++  selectedKey: string | null;
++  onSelect: (key: string) => void;
++  onToggle: (key: string) => void;
++}) {
++  if (props.items.length === 0) return <p class="empty">条件に合う項目はありません。</p>;
++  return (
++    <ul class="tree" role="tree">
++      {props.items.map((it) => {
++        const sel = props.selectedKey === it.key ? " selected" : "";
++        const toggle = (
++          <button type="button" class="fold" aria-label={it.expanded ? "畳む" : "開く"} disabled={!it.hasChildren} onClick={(e) => { e.stopPropagation(); props.onToggle(it.key); }}>
++            {it.hasChildren ? (it.expanded ? "▾" : "▸") : ""}
++          </button>
++        );
++        const indent = { "--depth": it.depth } as Record<string, number>;
++        if (!it.entry) {
++          return (
++            <li key={it.key} data-key={it.key} role="treeitem" aria-expanded={it.expanded} class={`row repo-row${sel}`} style={indent} onClick={() => props.onSelect(it.key)}>
++              {toggle}
++              <span class="repo-name">{it.repo}</span>
++            </li>
++          );
++        }
++        const e = it.entry;
++        return (
++          <li key={it.key} data-key={it.key} role="treeitem" aria-expanded={it.hasChildren ? it.expanded : undefined} class={`row s-${e.display}${sel}`} style={indent} onClick={() => props.onSelect(it.key)}>
++            {toggle}
++            <span class={`chip s-${e.display}`}>{STATE_WORD[e.display]}</span>
++            <ExtLink class="num" href={nodeUrl(it.repo, e.node)}>
++              {e.node.kind === "pr" ? "PR " : ""}#{e.node.number}
++            </ExtLink>
++            <span class="title" title={e.node.title}>{e.node.title}</span>
++            {e.progress.total > 0 ? <span class="progress" title={`子 Issue ${e.progress.total} 件中 ${e.progress.done} 件が done`}>{e.progress.done}/{e.progress.total}</span> : null}
++            {e.aggregate !== e.display && e.children.length > 0 ? <span class="agg" title="部分木で最も強い状態">{STATE_WORD[e.aggregate]}</span> : null}
++            <span class="agent">{e.node.agent ?? ""}</span>
++            <span class="age">{shortAge(props.now - e.node.updatedAt)}</span>
++          </li>
++        );
++      })}
++    </ul>
++  );
++}
+diff --git a/src/ui/filter.test.ts b/src/ui/filter.test.ts
+new file mode 100644
+index 0000000..381c84c
+--- /dev/null
++++ b/src/ui/filter.test.ts
+@@ -0,0 +1,88 @@
++import { describe, expect, it } from "vitest";
++import { buildQueue, buildTrees } from "../model/derive";
++import { EMPTY_FILTER, type Filter, matchesAge, matchesFilter, parseHash, serializeHash } from "./filter";
++import { demoSnapshots } from "./stub";
++import { filterGroups, flattenTree } from "./tree";
++
++const NOW = 1_800_000_000_000;
++const snaps = demoSnapshots(NOW);
++
++describe("hash の往復", () => {
++  it("絞り込みを hash にして同じ値に戻せる", () => {
++    const f: Filter = { repos: ["acme/widgets", "acme/legacy"], states: ["needs", "stale"], age: "7d+", q: "fix #20 & más" };
++    expect(parseHash(serializeHash(f))).toEqual(f);
++  });
++  it("空の絞り込みは空の hash、不正な値は捨てる", () => {
++    expect(serializeHash(EMPTY_FILTER)).toBe("");
++    expect(parseHash("#state=needs,bogus&age=2y")).toEqual({ ...EMPTY_FILTER, states: ["needs"] });
++  });
++  it("トークンらしい値は hash に出ない（出せる項目が絞り込みだけ）", () => {
++    expect(Object.keys(parseHash("#access_token=abc&state=needs"))).toEqual(["repos", "states", "age", "q"]);
++  });
++});
++
++describe("古さ", () => {
++  it("<1h <1d <7d は上限、7d+ は下限", () => {
++    const H = 3_600_000;
++    expect(matchesAge("1h", 59 * 60_000)).toBe(true);
++    expect(matchesAge("1h", H)).toBe(false);
++    expect(matchesAge("1d", 23 * H)).toBe(true);
++    expect(matchesAge("7d", 6 * 24 * H)).toBe(true);
++    expect(matchesAge("7d+", 7 * 24 * H)).toBe(true);
++    expect(matchesAge("7d+", 6 * 24 * H)).toBe(false);
++  });
++});
++
++describe("キューの並びと件数", () => {
++  it("needs、stale、running、open の順で、done は出ない", () => {
++    const rows = buildQueue(snaps, NOW);
++    const order = rows.map((r) => r.display);
++    const rank = { needs: 0, stale: 1, running: 2, open: 3 } as const;
++    expect(order).toEqual([...order].sort((a, b) => rank[a as keyof typeof rank] - rank[b as keyof typeof rank]));
++    expect(order).not.toContain("done");
++    expect(order[0]).toBe("needs");
++  });
++});
++
++describe("検索", () => {
++  const row = buildQueue(snaps, NOW).find((r) => r.node.number === 9)!;
++  const m = (q: string) => matchesFilter(row, { ...EMPTY_FILTER, q }, NOW);
++  it("タイトル・#番号・リポ名・エージェント・作成者に当たる", () => {
++    expect(m("threshold")).toBe(true);
++    expect(m("#9")).toBe(true);
++    expect(m("api-gateway")).toBe(true);
++    expect(m("atomaton")).toBe(true);
++    expect(m("carol")).toBe(true);
++    expect(m("nothing-here")).toBe(false);
++  });
++  it("空白区切りは AND", () => {
++    expect(m("carol threshold")).toBe(true);
++    expect(m("carol nothing-here")).toBe(false);
++  });
++});
++
++describe("ツリー", () => {
++  const groups = buildTrees(snaps, NOW);
++  it("done の部分木は初期で畳まれ、親行に done/total が出る", () => {
++    const items = flattenTree(groups, {});
++    const legacyRoot = items.find((i) => i.key === "acme/legacy#issue7")!;
++    expect(legacyRoot.aggregate).toBe("done");
++    const root = items.find((i) => i.key === "acme/widgets#issue1")!;
++    expect(root.entry!.progress).toEqual({ done: 1, total: 4 });
++    expect(items.some((i) => i.key === "acme/widgets#issue5")).toBe(true);
++    // 完了した子 Issue（#5）の PR は畳まれて見えない
++    expect(items.some((i) => i.key === "acme/widgets#pr21")).toBe(false);
++  });
++  it("上書きで開閉できる", () => {
++    expect(flattenTree(groups, { "acme/widgets#issue5": true }).some((i) => i.key === "acme/widgets#pr21")).toBe(true);
++    expect(flattenTree(groups, { "acme/widgets#issue1": false }).some((i) => i.key === "acme/widgets#issue2")).toBe(false);
++  });
++  it("絞り込みは一致したノードとその祖先を残す", () => {
++    const only = filterGroups(groups, { ...EMPTY_FILTER, states: ["needs"] }, NOW);
++    const keys = flattenTree(only, {}).map((i) => i.key);
++    expect(keys).toContain("acme/widgets#issue1");
++    expect(keys).toContain("acme/widgets#issue2");
++    expect(keys).not.toContain("acme/widgets#issue3");
++    expect(keys).not.toContain("acme/legacy#issue7");
++  });
++});
+diff --git a/src/ui/filter.ts b/src/ui/filter.ts
+new file mode 100644
+index 0000000..5f689bb
+--- /dev/null
++++ b/src/ui/filter.ts
+@@ -0,0 +1,72 @@
++import type { DisplayState } from "../model/derive";
++import type { Node } from "../model/types";
++import { DISPLAY_STATES } from "./states";
++
++export type AgeBucket = "1h" | "1d" | "7d" | "7d+";
++
++export interface Filter {
++  repos: string[];
++  states: DisplayState[];
++  age: AgeBucket | null;
++  q: string;
++}
++
++export const EMPTY_FILTER: Filter = { repos: [], states: [], age: null, q: "" };
++
++export const AGE_LABEL: Record<AgeBucket, string> = { "1h": "<1h", "1d": "<1d", "7d": "<7d", "7d+": "7d+" };
++const AGES = Object.keys(AGE_LABEL) as AgeBucket[];
++const LIMIT: Record<Exclude<AgeBucket, "7d+">, number> = { "1h": 3_600_000, "1d": 86_400_000, "7d": 7 * 86_400_000 };
++
++export const isFilterActive = (f: Filter): boolean => f.repos.length > 0 || f.states.length > 0 || f.age !== null || f.q !== "";
++
++// ---- URL の hash。入るのは絞り込みだけ（トークンや画面状態は入れない）。
++
++export function serializeHash(f: Filter): string {
++  const p = new URLSearchParams();
++  if (f.repos.length) p.set("repo", f.repos.join(","));
++  if (f.states.length) p.set("state", f.states.join(","));
++  if (f.age) p.set("age", f.age);
++  if (f.q) p.set("q", f.q);
++  const s = p.toString();
++  return s ? `#${s}` : "";
++}
++
++export function parseHash(hash: string): Filter {
++  const p = new URLSearchParams(hash.replace(/^#/, ""));
++  const list = (k: string) => (p.get(k) ?? "").split(",").filter(Boolean);
++  const age = p.get("age");
++  return {
++    repos: list("repo"),
++    states: list("state").filter((s): s is DisplayState => (DISPLAY_STATES as readonly string[]).includes(s)),
++    age: AGES.includes(age as AgeBucket) ? (age as AgeBucket) : null,
++    q: p.get("q") ?? "",
++  };
++}
++
++// ---- 一致判定
++
++export interface Filterable {
++  repo: string;
++  node: Node;
++  display: DisplayState;
++}
++
++/** 「<1h」「<1d」「<7d」は上限、「7d+」は下限。 */
++export function matchesAge(bucket: AgeBucket, ageMs: number): boolean {
++  return bucket === "7d+" ? ageMs >= LIMIT["7d"] : ageMs < LIMIT[bucket];
++}
++
++export function matchesFilter(item: Filterable, f: Filter, now: number): boolean {
++  if (f.repos.length && !f.repos.includes(item.repo)) return false;
++  if (f.states.length && !f.states.includes(item.display)) return false;
++  if (f.age && !matchesAge(f.age, now - item.node.updatedAt)) return false;
++  const tokens = f.q.toLowerCase().split(/\s+/).filter(Boolean);
++  if (!tokens.length) return true;
++  const n = item.node;
++  const hay = `${n.title} #${n.number} ${item.repo} ${n.agent ?? ""} ${n.author ?? ""}`.toLowerCase();
++  return tokens.every((t) => hay.includes(t));
++}
++
++export function toggle<T>(list: T[], v: T): T[] {
++  return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
++}
+diff --git a/src/ui/format.ts b/src/ui/format.ts
+new file mode 100644
+index 0000000..3a7f7f0
+--- /dev/null
++++ b/src/ui/format.ts
+@@ -0,0 +1,22 @@
++/** 行の経過時間。needs 5h、stale 3d のように短く。 */
++export function shortAge(ms: number): string {
++  const m = Math.floor(Math.max(0, ms) / 60_000);
++  if (m < 1) return "<1m";
++  if (m < 60) return `${m}m`;
++  const h = Math.floor(m / 60);
++  if (h < 24) return `${h}h`;
++  return `${Math.floor(h / 24)}d`;
++}
++
++/** 「42秒前」のような文。ヘッダと取得失敗の表示に使う。 */
++export function agoJa(ms: number): string {
++  const s = Math.floor(Math.max(0, ms) / 1000);
++  if (s < 60) return `${s}秒前`;
++  const m = Math.floor(s / 60);
++  if (m < 60) return `${m}分前`;
++  const h = Math.floor(m / 60);
++  if (h < 24) return `${h}時間前`;
++  return `${Math.floor(h / 24)}日前`;
++}
++
++export const repoShort = (repo: string): string => repo.slice(repo.indexOf("/") + 1);
+diff --git a/src/ui/settings.ts b/src/ui/settings.ts
+new file mode 100644
+index 0000000..383c386
+--- /dev/null
++++ b/src/ui/settings.ts
+@@ -0,0 +1,51 @@
++import type { StaleThresholds } from "../model/derive";
++
++const HOUR = 3_600_000;
++const DAY = 24 * HOUR;
++const SETTINGS_KEY = "hub.settings.v1";
++const THEME_KEY = "hub.theme";
++
++export type ThemeChoice = "auto" | "light" | "dark";
++
++/** 画面に出す単位（running は時間、open は日）で持つ。 */
++export interface Settings {
++  runningHours: number;
++  openDays: number;
++}
++
++export const DEFAULT_SETTINGS: Settings = { runningHours: 2, openDays: 3 };
++
++export const toThresholds = (s: Settings): StaleThresholds => ({ runningMs: s.runningHours * HOUR, openMs: s.openDays * DAY });
++
++const positive = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback);
++
++export function loadSettings(): Settings {
++  try {
++    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null");
++    return { runningHours: positive(raw?.runningHours, 2), openDays: positive(raw?.openDays, 3) };
++  } catch {
++    return DEFAULT_SETTINGS;
++  }
++}
++
++export function saveSettings(s: Settings): void {
++  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
++}
++
++export function loadTheme(): ThemeChoice {
++  const v = localStorage.getItem(THEME_KEY);
++  return v === "light" || v === "dark" ? v : "auto";
++}
++
++export function saveTheme(t: ThemeChoice): void {
++  if (t === "auto") localStorage.removeItem(THEME_KEY);
++  else localStorage.setItem(THEME_KEY, t);
++}
++
++export const nextTheme = (t: ThemeChoice): ThemeChoice => (t === "auto" ? "dark" : t === "dark" ? "light" : "auto");
++
++/** 手動指定のときだけ data-theme を付ける。auto は CSS の prefers-color-scheme に任せる。 */
++export function applyTheme(t: ThemeChoice): void {
++  if (t === "auto") delete document.documentElement.dataset.theme;
++  else document.documentElement.dataset.theme = t;
++}
+diff --git a/src/ui/source.ts b/src/ui/source.ts
+new file mode 100644
+index 0000000..4c48cd2
+--- /dev/null
++++ b/src/ui/source.ts
+@@ -0,0 +1,24 @@
++import type { RepoSnapshot } from "../model/types";
++
++/**
++ * UI が見るストアの形。`src/data` の公開 API（getStoreState / subscribeStore / refreshNow）と同じ形にしてあり、
++ * 実物は `fromDataStore` 相当の薄い写しで繋げる。
++ */
++export interface RepoEntry {
++  snapshot: RepoSnapshot | null;
++  lastSuccessAt: number | null;
++  lastError: string | null;
++  excluded: boolean;
++}
++
++export interface StoreState {
++  discovering: boolean;
++  repos: Record<string, RepoEntry>;
++  rateLimitedUntil: number | null;
++}
++
++export interface StoreSource {
++  subscribe(listener: () => void): () => void;
++  getState(): StoreState;
++  refreshNow(): void;
++}
+diff --git a/src/ui/states.ts b/src/ui/states.ts
+new file mode 100644
+index 0000000..c0d8e56
+--- /dev/null
++++ b/src/ui/states.ts
+@@ -0,0 +1,12 @@
++import type { DisplayState } from "../model/derive";
++
++/** 状態の語。色だけに頼らないため、画面に出す状態はすべてここを通す。 */
++export const STATE_WORD: Record<DisplayState, string> = {
++  needs: "needs you",
++  stale: "stale",
++  running: "running",
++  open: "open",
++  done: "done",
++};
++
++export const DISPLAY_STATES: readonly DisplayState[] = ["needs", "stale", "running", "open", "done"];
+diff --git a/src/ui/stub.ts b/src/ui/stub.ts
+new file mode 100644
+index 0000000..86c5838
+--- /dev/null
++++ b/src/ui/stub.ts
+@@ -0,0 +1,44 @@
++import type { Node, RepoSnapshot } from "../model/types";
++import type { StoreSource, StoreState } from "./source";
++
++/**
++ * `src/data` のストアが入るまでの接続先。fixture 由来の形のデータを返すだけで、ネットワークには出ない。
++ * 実ストアが入ったら main.tsx の接続だけをそちらへ替え、このファイルは消す。
++ */
++const H = 3_600_000;
++
++const n = (kind: Node["kind"], number: number, title: string, state: Node["state"], ageMs: number, now: number, extra: Partial<Node> = {}): Node => ({
++  kind, number, title, state, updatedAt: now - ageMs, author: "alice", agent: null, agentLive: false, commenters: [], children: [], ...extra,
++});
++
++export function demoSnapshots(now: number): RepoSnapshot[] {
++  const snap = (repo: string, roots: Node[]): RepoSnapshot => ({ version: 1, repo, source: "data.json", fetchedAt: now, roots });
++  return [
++    snap("acme/widgets", [
++      n("issue", 1, "Root epic", "open", 6 * H, now, { agent: "atomaton", children: [
++        n("issue", 2, "Child waiting for a decision", "needs", 50 * H, now, { agent: "architect", children: [n("pr", 20, "Fix for 2", "needs", 50 * H, now, { agent: "engineer" })] }),
++        n("issue", 3, "Child running", "running", 4 * 60_000, now, { agent: "engineer", agentLive: true }),
++        n("issue", 4, "Running but idle", "running", 3 * H, now, { agent: "engineer" }),
++        n("issue", 5, "Finished piece", "done", 30 * H, now, { children: [n("pr", 21, "Merged fix", "done", 30 * H, now)] }),
++      ] }),
++      n("issue", 40, "Old open question", "open", 5 * 24 * H, now, { author: "bob" }),
++    ]),
++    snap("acme/api-gateway-service", [
++      n("issue", 9, "Threshold design: what is stale?", "needs", 5 * H, now, { agent: "atomaton", author: "carol" }),
++      n("issue", 12, "README refresh", "running", 20 * 60_000, now, { agent: "engineer", agentLive: true }),
++    ]),
++    snap("acme/legacy", [n("issue", 7, "Old migration", "done", 40 * 24 * H, now)]),
++  ];
++}
++
++export function createStubSource(now: () => number = Date.now): StoreSource {
++  const t = now();
++  const state: StoreState = {
++    discovering: false,
++    rateLimitedUntil: null,
++    repos: Object.fromEntries(
++      demoSnapshots(t).map((s) => [s.repo, { snapshot: s, lastSuccessAt: t - 42_000, lastError: null, excluded: false }]),
++    ),
++  };
++  return { subscribe: () => () => {}, getState: () => state, refreshNow: () => {} };
++}
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 424a3be..8e6e8e0 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -1 +1,120 @@
+-body { font-family: system-ui, sans-serif; margin: 2rem; }
++:root {
++  color-scheme: light;
++  --ground: #f6f7f9; --paper: #fff; --line: #e5e8ed; --ink: #14181f; --ink2: #4a5360; --muted: #7a8493;
++  --run: #1d4ed8; --run-bg: #e9effd;
++  --need: #b42318; --need-bg: #fdecea;
++  --open: #0f7a48; --open-bg: #e7f4ec;
++  --done: #5a6472; --done-bg: #f1f2f4;
++  --stale: #b42318; --stale-bg: #fff3e0;
++  --sel: #e9effd;
++  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
++}
++@media (prefers-color-scheme: dark) {
++  :root:not([data-theme="light"]) {
++    color-scheme: dark;
++    --ground: #0d1014; --paper: #15191f; --line: #252b34; --ink: #e8ebf0; --ink2: #b4bcc8; --muted: #7e8a99;
++    --run: #7ba4ff; --run-bg: #1b2740; --need: #ff958a; --need-bg: #3a1e1c;
++    --open: #5bc994; --open-bg: #132c1f; --done: #95a1b0; --done-bg: #212730;
++    --stale: #f97066; --stale-bg: #3a2a14; --sel: #1b2740;
++  }
++}
++:root[data-theme="dark"] {
++  color-scheme: dark;
++  --ground: #0d1014; --paper: #15191f; --line: #252b34; --ink: #e8ebf0; --ink2: #b4bcc8; --muted: #7e8a99;
++  --run: #7ba4ff; --run-bg: #1b2740; --need: #ff958a; --need-bg: #3a1e1c;
++  --open: #5bc994; --open-bg: #132c1f; --done: #95a1b0; --done-bg: #212730;
++  --stale: #f97066; --stale-bg: #3a2a14; --sel: #1b2740;
++}
++* { box-sizing: border-box; }
++body { margin: 0; background: var(--ground); color: var(--ink); font: 13px/1.4 system-ui, sans-serif; }
++a { color: inherit; }
++button, input { font: inherit; color: inherit; }
++button { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
++button[aria-pressed="true"] { border-color: var(--run); background: var(--run-bg); }
++button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--run); outline-offset: 1px; }
++button.primary { background: var(--run); color: var(--paper); border-color: var(--run); padding: 6px 14px; font-weight: 600; }
++
++.app { max-width: 1280px; margin: 0 auto; }
++.bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--line); }
++.bar h1 { font-size: 14px; margin: 0 8px 0 0; }
++.bar .meta, .bar .user { color: var(--ink2); }
++.spacer { flex: 1; }
++
++.banners:empty { display: none; }
++.banner { display: flex; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); }
++.banner.warn { background: var(--stale-bg); color: var(--stale); }
++.banner.fail { background: var(--need-bg); color: var(--need); }
++
++main { padding: 0 12px 24px; }
++.tiles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; }
++.tile { display: inline-flex; gap: 6px; align-items: baseline; }
++.tile.big { padding: 6px 14px; font-size: 14px; border-width: 2px; }
++.tile.big b { font-size: 20px; }
++.tile.sub { color: var(--ink2); border-color: transparent; background: none; }
++.tile.s-needs.big { color: var(--need); border-color: var(--need); }
++.tile.s-stale.big { color: var(--stale); border-color: var(--stale); }
++.tile.s-running.big { color: var(--run); border-color: var(--run); }
++.tile.s-done { opacity: .75; }
++
++.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0 10px; position: sticky; top: 0; background: var(--ground); z-index: 5; }
++.filters input[type="search"] { flex: 1 1 220px; min-width: 160px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
++.views, .chips { display: inline-flex; gap: 4px; }
++.repo-filter { position: relative; }
++.repo-filter summary { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; background: var(--paper); }
++.repo-filter .pop { position: absolute; z-index: 10; min-width: 220px; max-height: 280px; overflow: auto; padding: 8px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 4px; }
++
++.queue, .tree { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
++.row { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border-bottom: 1px solid var(--line); overflow: hidden; white-space: nowrap; }
++.row:last-child { border-bottom: 0; }
++.row.selected { background: var(--sel); box-shadow: inset 3px 0 0 var(--run); }
++.row .title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
++.row .parent { flex: 0 1 28ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
++.row .repo { flex: 0 0 12ch; overflow: hidden; text-overflow: ellipsis; color: var(--ink2); }
++.row .num { flex: 0 0 7ch; }
++.row .num, .row .pr { font-family: var(--mono); font-size: 12px; text-decoration: none; color: var(--run); }
++.row .num:hover, .row .pr:hover { text-decoration: underline; }
++.row .agent { flex: 0 0 9ch; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; }
++.row .age { flex: 0 0 4ch; text-align: right; color: var(--ink2); font-family: var(--mono); font-size: 12px; }
++.row .prs { flex: 0 0 11ch; display: inline-flex; gap: 6px; }
++.row .progress, .row .agg { color: var(--ink2); font-family: var(--mono); font-size: 12px; }
++.row .brk { display: none; }
++.chip { flex: 0 0 8ch; text-align: center; font-size: 11px; font-weight: 600; border-radius: 10px; padding: 1px 6px; }
++.chip.s-needs { background: var(--need-bg); color: var(--need); }
++.chip.s-stale { background: var(--stale-bg); color: var(--stale); }
++.chip.s-running { background: var(--run-bg); color: var(--run); }
++.chip.s-open { background: var(--open-bg); color: var(--open); }
++.chip.s-done { background: var(--done-bg); color: var(--done); }
++.row.s-done { color: var(--muted); }
++.row.s-done .title { color: var(--muted); }
++.tree .row { padding-left: calc(10px + var(--depth, 0) * 18px); }
++.tree .repo-row { font-weight: 600; background: var(--ground); }
++.fold { width: 20px; padding: 0; border: 0; background: none; color: var(--ink2); }
++
++.filters .chips button.s-needs[aria-pressed="true"] { border-color: var(--need); }
++.filters .chips button.s-stale[aria-pressed="true"] { border-color: var(--stale); }
++
++.empty, .panel { padding: 24px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; margin: 12px; }
++.panel h2 { margin-top: 0; }
++.dialog { position: fixed; inset: 15% auto auto 50%; transform: translateX(-50%); width: min(460px, 92vw); padding: 16px 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); z-index: 20; }
++.dialog h2 { margin-top: 0; font-size: 15px; }
++.dialog label { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; }
++.dialog input { width: 6em; background: var(--ground); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
++.dialog dl { display: grid; gap: 4px; margin: 0; }
++.dialog dl div { display: flex; gap: 12px; }
++.dialog dt { flex: 0 0 11em; }
++.dialog dd { margin: 0; }
++.dialog kbd { font-family: var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
++.dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
++
++@media (max-width: 719.98px) {
++  .bar { flex-wrap: wrap; }
++  .row .num { flex: 0 0 auto; }
++  .bar .meta:nth-of-type(2), .bar .user, .filters .views, .filters .chips[aria-label="古さ"], .repo-filter, .bar button[title="今すぐ再取得"] { display: none; }
++  .tiles .sub { font-size: 12px; }
++  .row { height: auto; flex-wrap: wrap; padding: 6px 10px; row-gap: 2px; }
++  .row .title { order: 1; white-space: normal; flex: 1 1 0; }
++  .row .chip { order: 0; flex: 0 0 auto; }
++  .row .brk { display: block; order: 2; flex-basis: 100%; height: 0; }
++  .row .repo, .row .num, .row .parent, .row .agent, .row .age, .row .prs { order: 3; flex: 0 0 auto; font-size: 11.5px; }
++  .row .parent { flex: 0 1 auto; max-width: 100%; }
++}
+diff --git a/src/ui/tree.ts b/src/ui/tree.ts
+new file mode 100644
+index 0000000..f1df553
+--- /dev/null
++++ b/src/ui/tree.ts
+@@ -0,0 +1,53 @@
++import type { RepoGroup, TreeEntry } from "../model/derive";
++import type { State } from "../model/types";
++import { type Filter, isFilterActive, matchesFilter } from "./filter";
++
++export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
++export const repoKey = (repo: string) => `repo:${repo}`;
++
++/** 絞り込みに合うノードとその祖先だけを残す。リポの絞り込みもここで行う。 */
++export function filterGroups(groups: RepoGroup[], f: Filter, now: number): RepoGroup[] {
++  if (!isFilterActive(f)) return groups;
++  const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
++    const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
++    return children.length || matchesFilter({ repo, node: e.node, display: e.display }, f, now) ? { ...e, children } : null;
++  };
++  return groups
++    .filter((g) => !f.repos.length || f.repos.includes(g.repo))
++    .map((g) => ({ ...g, trees: g.trees.map((t) => prune(g.repo, t)).filter((t): t is TreeEntry => t !== null) }))
++    .filter((g) => g.trees.length > 0);
++}
++
++export interface TreeItem {
++  key: string;
++  parentKey: string | null;
++  depth: number;
++  repo: string;
++  /** リポ行のときは null。 */
++  entry: TreeEntry | null;
++  aggregate: State;
++  hasChildren: boolean;
++  expanded: boolean;
++}
++
++/**
++ * 見えている行を上から順に並べる。畳み状態は key → 開閉の上書きで持ち、
++ * 上書きがなければ「集約状態が done の部分木だけ畳む」。
++ */
++export function flattenTree(groups: RepoGroup[], overrides: Record<string, boolean>): TreeItem[] {
++  const out: TreeItem[] = [];
++  const walk = (repo: string, e: TreeEntry, depth: number, parentKey: string) => {
++    const key = nodeKey(repo, e.node);
++    const hasChildren = e.children.length > 0;
++    const expanded = hasChildren && (overrides[key] ?? e.aggregate !== "done");
++    out.push({ key, parentKey, depth, repo, entry: e, aggregate: e.aggregate, hasChildren, expanded });
++    if (expanded) for (const c of e.children) walk(repo, c, depth + 1, key);
++  };
++  for (const g of groups) {
++    const key = repoKey(g.repo);
++    const expanded = overrides[key] ?? true;
++    out.push({ key, parentKey: null, depth: 0, repo: g.repo, entry: null, aggregate: g.aggregate, hasChildren: g.trees.length > 0, expanded });
++    if (expanded) for (const t of g.trees) walk(g.repo, t, 1, key);
++  }
++  return out;
++}
