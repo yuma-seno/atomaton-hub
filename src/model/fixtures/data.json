@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "repo": "acme/widgets",
+  "source": "data.json",
+  "fetchedAt": 1797336000000,
+  "roots": [
+    {
+      "kind": "issue", "number": 1, "title": "Root epic", "state": "open", "updatedAt": 1796896800000,
+      "author": "alice", "agent": "atomaton", "agentLive": false, "commenters": ["bob"],
+      "children": [
+        {
+          "kind": "issue", "number": 2, "title": "Child waiting", "state": "needs", "updatedAt": 1796979600000,
+          "author": "alice", "agent": "architect", "agentLive": false, "commenters": ["bob"],
+          "children": [
+            {
+              "kind": "pr", "number": 20, "title": "Fix for 2", "state": "needs", "updatedAt": 1796979600000,
+              "author": "alice", "agent": "engineer", "agentLive": false, "commenters": [], "children": []
+            }
+          ]
+        },
+        {
+          "kind": "issue", "number": 3, "title": "Child running", "state": "running", "updatedAt": 1797321600000,
+          "author": "alice", "agent": "engineer", "agentLive": true, "commenters": [], "children": []
+        }
+      ]
+    }
+  ]
+}
