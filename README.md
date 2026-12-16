@@ -42,13 +42,30 @@ npm run build    # 型チェック + dist/ を生成
 npx wrangler dev # ビルド後、Worker + assets をローカルで確認
 ```
 
-## デプロイ
+## デプロイ（CD）
 
-```sh
-npm run build
-npx wrangler secret put GITHUB_CLIENT_SECRET
-npx wrangler deploy
-```
+配置は人が手でやらない。main へのマージで atomaton の `deploy.on_merge`（`.github/atomaton/config.yaml`）が `scripts/deploy.sh` を実行し、ビルド → `wrangler deploy` → （secret があれば）`wrangler secret put GITHUB_CLIENT_SECRET` を行う。secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_APP_CLIENT_SECRET` が未登録なら secret の設定だけを飛ばし、警告を出して配置は成功する。
+
+### 人が用意するもの
+
+1. **Cloudflare API トークン**（Cloudflare → My Profile → API Tokens）。権限は Account › **Workers Scripts: Edit**。ほかに要るものはない。アカウントに workers.dev のサブドメインが登録済みであること。
+2. **GitHub の Secrets**（Settings → Secrets and variables → Actions → Repository secrets）
+
+   | 名前 | 内容 | 状態 |
+   | --- | --- | --- |
+   | `CLOUDFLARE_API_TOKEN` | 上のトークン | 登録済み |
+   | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare のアカウント ID | 登録済み |
+   | `HUB_GITHUB_APP_CLIENT_SECRET` | GitHub App の Client secret | 未登録（下の手順 3 の後） |
+
+   GitHub の Secrets は名前が `GITHUB_` で始まれず登録できないため、`GITHUB_APP_CLIENT_SECRET` ではなく `HUB_GITHUB_APP_CLIENT_SECRET` とした。Worker 側の secret 名は `GITHUB_CLIENT_SECRET` のまま。
+3. **GitHub App の登録**（上の「GitHub App の登録手順」）。決めるのは次の値。
+   - Callback URL: `https://<公開 URL のホスト>/auth/callback`。公開 URL は初回配置後の下記 URL。
+   - 登録後に控える Client ID と slug を `wrangler.jsonc` の `vars`（`GITHUB_CLIENT_ID` / `GITHUB_APP_SLUG`）に書いてマージする。
+   - Client secret を生成して `HUB_GITHUB_APP_CLIENT_SECRET` に登録し、次の配置（何かをマージするか、Actions から再実行）で Worker に渡る。
+
+### 公開 URL
+
+初回の配置が通った後に記入する: `https://atomaton-hub.<アカウントのサブドメイン>.workers.dev`（未確定）
 
 ## トークンの扱い
 

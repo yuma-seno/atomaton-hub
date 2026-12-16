@@ -93,7 +93,16 @@ checks:
 deploy:
   # Ships when a change lands on a branch. `branches` is how you say which; leave it
   # out and it means the default branch.
-  on_merge: []
+  # main へのマージで Worker と静的アセットを Cloudflare に出す。
+  # HUB_GITHUB_APP_CLIENT_SECRET は未登録でもよい（scripts/deploy.sh が警告して飛ばす）。
+  on_merge:
+    - name: cloudflare
+      secrets:
+        - CLOUDFLARE_API_TOKEN
+        - CLOUDFLARE_ACCOUNT_ID
+        - HUB_GITHUB_APP_CLIENT_SECRET
+      commands:
+        - bash scripts/deploy.sh
   # on_merge:
   #   - name: staging
   #     branches: [develop]
