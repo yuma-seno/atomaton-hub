@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 5 | 0% | 34 | 164 | 4 | 10.0 |
-| Last 30 days | 5 | 0% | 34 | 164 | 4 | 10.0 |
-| Last year | 5 | 0% | 34 | 164 | 4 | 10.0 |
-| All time | 5 | 0% | 34 | 164 | 4 | 10.0 |
+| Last 7 days | 6 | 0% | 66 | 164 | 6 | 10.0 |
+| Last 30 days | 6 | 0% | 66 | 164 | 6 | 10.0 |
+| Last year | 6 | 0% | 66 | 164 | 6 | 10.0 |
+| All time | 6 | 0% | 66 | 164 | 6 | 10.0 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 5 |
+| `completed` | 6 |
 
 ## Last 7 days
 
@@ -36,7 +36,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 94,638 | 327,408 | 327,408 | 327,408 | 462,344 |
-| messages per session | 17 | 22 | 22 | 22 | 65 |
+| messages per session | 17 | 63 | 63 | 63 | 106 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -49,28 +49,32 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 5 | 1 | 0 | 20% |
-| `load_skill` | 4 | 0 | 0 | 0% |
-| `create_pr` | 2 | 1 | 0 | 50% |
+| `bash` | 10 | 1 | 2 | 10% |
+| `fetch` | 9 | 0 | 0 | 0% |
+| `load_skill` | 4 | 0 | 1 | 0% |
+| `create_pr` | 2 | 0 | 0 | 0% |
+| `sync_branch` | 2 | 1 | 0 | 50% |
 | `check_merge_readiness` | 1 | 0 | 0 | 0% |
-| `commit_and_push` | 1 | 0 | 0 | 0% |
+| `commit_and_push` | 1 | 0 | 1 | 0% |
 | `create_sub_issue` | 1 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
+| `get_branch` | 1 | 0 | 0 | 0% |
 | `get_pr_diff` | 1 | 0 | 0 | 0% |
 | `grep` | 1 | 0 | 0 | 0% |
 | `launch_sub_agent` | 1 | 0 | 0 | 0% |
 | `list` | 1 | 0 | 0 | 0% |
 | `merge_pr` | 1 | 0 | 0 | 0% |
 | `read` | 1 | 0 | 0 | 0% |
+| `request_close_issue` | 1 | 0 | 0 | 0% |
 | `search_code` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `edit` | 3 | 60% |
-| `open` | 1 | 20% |
-| `other` | 1 | 20% |
+| `other` | 5 | 50% |
+| `edit` | 4 | 40% |
+| `open` | 1 | 10% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
@@ -92,7 +96,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 94,638 | 327,408 | 327,408 | 327,408 | 462,344 |
-| messages per session | 17 | 22 | 22 | 22 | 65 |
+| messages per session | 17 | 63 | 63 | 63 | 106 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -105,28 +109,32 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 5 | 1 | 0 | 20% |
-| `load_skill` | 4 | 0 | 0 | 0% |
-| `create_pr` | 2 | 1 | 0 | 50% |
+| `bash` | 10 | 1 | 2 | 10% |
+| `fetch` | 9 | 0 | 0 | 0% |
+| `load_skill` | 4 | 0 | 1 | 0% |
+| `create_pr` | 2 | 0 | 0 | 0% |
+| `sync_branch` | 2 | 1 | 0 | 50% |
 | `check_merge_readiness` | 1 | 0 | 0 | 0% |
-| `commit_and_push` | 1 | 0 | 0 | 0% |
+| `commit_and_push` | 1 | 0 | 1 | 0% |
 | `create_sub_issue` | 1 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
+| `get_branch` | 1 | 0 | 0 | 0% |
 | `get_pr_diff` | 1 | 0 | 0 | 0% |
 | `grep` | 1 | 0 | 0 | 0% |
 | `launch_sub_agent` | 1 | 0 | 0 | 0% |
 | `list` | 1 | 0 | 0 | 0% |
 | `merge_pr` | 1 | 0 | 0 | 0% |
 | `read` | 1 | 0 | 0 | 0% |
+| `request_close_issue` | 1 | 0 | 0 | 0% |
 | `search_code` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `edit` | 3 | 60% |
-| `open` | 1 | 20% |
-| `other` | 1 | 20% |
+| `other` | 5 | 50% |
+| `edit` | 4 | 40% |
+| `open` | 1 | 10% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
@@ -148,7 +156,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 94,638 | 327,408 | 327,408 | 327,408 | 462,344 |
-| messages per session | 17 | 22 | 22 | 22 | 65 |
+| messages per session | 17 | 63 | 63 | 63 | 106 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -161,28 +169,32 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 5 | 1 | 0 | 20% |
-| `load_skill` | 4 | 0 | 0 | 0% |
-| `create_pr` | 2 | 1 | 0 | 50% |
+| `bash` | 10 | 1 | 2 | 10% |
+| `fetch` | 9 | 0 | 0 | 0% |
+| `load_skill` | 4 | 0 | 1 | 0% |
+| `create_pr` | 2 | 0 | 0 | 0% |
+| `sync_branch` | 2 | 1 | 0 | 50% |
 | `check_merge_readiness` | 1 | 0 | 0 | 0% |
-| `commit_and_push` | 1 | 0 | 0 | 0% |
+| `commit_and_push` | 1 | 0 | 1 | 0% |
 | `create_sub_issue` | 1 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
+| `get_branch` | 1 | 0 | 0 | 0% |
 | `get_pr_diff` | 1 | 0 | 0 | 0% |
 | `grep` | 1 | 0 | 0 | 0% |
 | `launch_sub_agent` | 1 | 0 | 0 | 0% |
 | `list` | 1 | 0 | 0 | 0% |
 | `merge_pr` | 1 | 0 | 0 | 0% |
 | `read` | 1 | 0 | 0 | 0% |
+| `request_close_issue` | 1 | 0 | 0 | 0% |
 | `search_code` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `edit` | 3 | 60% |
-| `open` | 1 | 20% |
-| `other` | 1 | 20% |
+| `other` | 5 | 50% |
+| `edit` | 4 | 40% |
+| `open` | 1 | 10% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
@@ -204,7 +216,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 94,638 | 327,408 | 327,408 | 327,408 | 462,344 |
-| messages per session | 17 | 22 | 22 | 22 | 65 |
+| messages per session | 17 | 63 | 63 | 63 | 106 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -217,28 +229,32 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 5 | 1 | 0 | 20% |
-| `load_skill` | 4 | 0 | 0 | 0% |
-| `create_pr` | 2 | 1 | 0 | 50% |
+| `bash` | 10 | 1 | 2 | 10% |
+| `fetch` | 9 | 0 | 0 | 0% |
+| `load_skill` | 4 | 0 | 1 | 0% |
+| `create_pr` | 2 | 0 | 0 | 0% |
+| `sync_branch` | 2 | 1 | 0 | 50% |
 | `check_merge_readiness` | 1 | 0 | 0 | 0% |
-| `commit_and_push` | 1 | 0 | 0 | 0% |
+| `commit_and_push` | 1 | 0 | 1 | 0% |
 | `create_sub_issue` | 1 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
+| `get_branch` | 1 | 0 | 0 | 0% |
 | `get_pr_diff` | 1 | 0 | 0 | 0% |
 | `grep` | 1 | 0 | 0 | 0% |
 | `launch_sub_agent` | 1 | 0 | 0 | 0% |
 | `list` | 1 | 0 | 0 | 0% |
 | `merge_pr` | 1 | 0 | 0 | 0% |
 | `read` | 1 | 0 | 0 | 0% |
+| `request_close_issue` | 1 | 0 | 0 | 0% |
 | `search_code` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `edit` | 3 | 60% |
-| `open` | 1 | 20% |
-| `other` | 1 | 20% |
+| `other` | 5 | 50% |
+| `edit` | 4 | 40% |
+| `open` | 1 | 10% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
