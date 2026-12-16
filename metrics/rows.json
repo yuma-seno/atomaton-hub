@@ -1,5 +1,49 @@
 [
   {
+    "path": "sessions/issue-1/architect.json",
+    "agent": "architect",
+    "messages": 17,
+    "calls": 6,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese",
+      "invariant-shape",
+      "visual-design"
+    ],
+    "reported": true,
+    "tools": {
+      "list": 1,
+      "load_skill": 3,
+      "search_code": 1,
+      "delegate_readonly": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "started": "2026-12-16T15:08:33Z",
+        "ended": "2026-12-16T15:11:17Z",
+        "seconds": 164,
+        "ended_because": "completed",
+        "messages": 17,
+        "compactions": 0,
+        "iterations": 4,
+        "server_calls": {
+          "delegate_readonly": {
+            "delegate_readonly": 1
+          },
+          "files_readonly": {
+            "list": 1
+          },
+          "search": {
+            "search_code": 1
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-1/atomaton.json",
     "agent": "atomaton",
     "messages": 4,
