@@ -1,3 +1,61 @@
+# atomaton hub
+
+atomaton を使うリポジトリの Issue / PR を横断して見る統合ダッシュボード。Vite + TypeScript + Preact のフロントと、Cloudflare Workers（静的アセット + `/api/*`）で動く。
+
+## 構成
+
+- `src/model/types.ts` — 共通の型（`RepoSnapshot` / `Node` / `State`）
+- `src/auth/` `src/data/` `src/model/` `src/ui/` — 各モジュール境界
+- `worker/index.ts` — Worker の入口。`/api/*` は現状 501 を返すだけ
+- `wrangler.jsonc` — assets（`dist`）、`run_worker_first: ["/api/*"]`、SPA フォールバック
+- `public/_headers` — CSP（ビルド時に `dist/_headers` へコピーされる）
+
+## GitHub App の登録手順
+
+GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
+
+1. **Callback URL**: `https://<host>/auth/callback`
+2. **Expire user authorization tokens**（ユーザートークンの期限あり / expiring user tokens）を有効にする
+3. **Repository permissions**: **Contents: read のみ**。他の権限は付けない
+4. **Webhook** は無効
+5. **Where can this GitHub App be installed?**: **Any account**（公開 App。他のユーザーが自分のリポジトリにインストールできる）。インストール時に「Only select repositories」でリポジトリ単位の指定ができる
+6. 作成後、Client ID と App の slug（URL の `github.com/apps/<slug>`）を控え、Client secret を生成する
+
+## 設定
+
+| 名前 | 種類 | 置き場所 |
+| --- | --- | --- |
+| `GITHUB_CLIENT_ID` | var | `wrangler.jsonc` の `vars` |
+| `GITHUB_APP_SLUG` | var | `wrangler.jsonc` の `vars` |
+| `GITHUB_CLIENT_SECRET` | secret | `npx wrangler secret put GITHUB_CLIENT_SECRET`（値をコードやファイルに置かない） |
+| `VITE_API_BASE` | ブラウザ側（ビルド時） | 既定 `/api` |
+
+ローカルで secret が要るときは `.dev.vars`（git 管理外）に書く。
+
+## ローカル開発
+
+```sh
+npm ci
+npm run dev      # Vite の開発サーバー
+npm test         # vitest
+npm run build    # 型チェック + dist/ を生成
+npx wrangler dev # ビルド後、Worker + assets をローカルで確認
+```
+
+## デプロイ
+
+```sh
+npm run build
+npx wrangler secret put GITHUB_CLIENT_SECRET
+npx wrangler deploy
+```
+
+## トークンの扱い
+
+アクセストークン・リフレッシュトークン・認可コードは、ログ・URL・コンソールに出さない。
+
+---
+
 # atomaton-template
 
 atomaton（GitHub Actions で動くエージェント配布物）を導入済みのテンプレートリポジトリです。「Use this template」からリポジトリを作ると、atomaton が入った状態で始められます。
