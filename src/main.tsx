@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { completeLogin, githubFetch, logout, startLogin, subscribeAuthState } from "./auth";
 import { getStoreState, refreshNow, start, subscribeStore } from "./data/store";
+import type { AppConfig } from "./model/types";
 import { App } from "./ui/App";
 import "./ui/style.css";
 
@@ -14,7 +15,7 @@ async function loadUser(): Promise<string | null> {
 
 async function loadInstallUrl(): Promise<string | null> {
   const res = await fetch("/api/config");
-  const slug = res.ok ? ((await res.json()) as { appSlug?: unknown }).appSlug : null;
+  const slug = res.ok ? ((await res.json()) as Partial<AppConfig>).appSlug : null;
   return typeof slug === "string" && /^[\w-]+$/.test(slug) ? `https://github.com/apps/${slug}/installations/new` : null;
 }
 

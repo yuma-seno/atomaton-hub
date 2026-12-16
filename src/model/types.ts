@@ -21,3 +21,9 @@ export interface Node {
   commenters: string[];
   children: Node[]; // PR と子 Issue を kind で区別して 1 本にまとめる
 }
+
+// Worker の GET /api/config の応答。Worker と auth/main が同じ型を使う。
+export interface AppConfig {
+  clientId: string;
+  appSlug: string;
+}

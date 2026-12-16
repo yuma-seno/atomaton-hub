@@ -77,7 +77,7 @@ function stubApi(isGood: (token: string) => boolean, onRefresh: () => Response |
 
 describe("login", () => {
   it("PKCE と state を含む認可 URL へ遷移し、verifier と state を sessionStorage に置く", async () => {
-    fetchMock.mockResolvedValue(json({ client_id: "Iv1.abc", app_slug: "hub" }));
+    fetchMock.mockResolvedValue(json({ clientId: "Iv1.abc", appSlug: "hub" }));
     const auth = await load();
     await auth.startLogin();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/config");

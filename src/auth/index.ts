@@ -2,6 +2,8 @@
 // トークンを返す関数は作らない: 呼び出し側がログや画面に出す経路を型の上で断つため。
 // 更新トークンは 1 回限りなので、更新は必ず Web Lock の中で保存値を読み直してから行う。
 
+import type { AppConfig } from "../model/types";
+
 const STORAGE_KEY = "hub.auth.v1";
 const PENDING_KEY = "hub.auth.pending";
 const LOCK_NAME = "hub-auth-refresh";
@@ -108,8 +110,8 @@ const redirectUri = () => `${location.origin}/auth/callback`;
 export async function startLogin(): Promise<void> {
   const res = await fetch(`${apiBase()}/config`);
   if (!res.ok) throw new Error(`config failed: ${res.status}`);
-  const { client_id } = (await res.json()) as { client_id?: unknown };
-  if (typeof client_id !== "string" || !client_id) throw new Error("invalid config response");
+  const { clientId } = (await res.json()) as Partial<AppConfig>;
+  if (typeof clientId !== "string" || !clientId) throw new Error("invalid config response");
 
   const state = randomString();
   const verifier = randomString();
@@ -117,7 +119,7 @@ export async function startLogin(): Promise<void> {
   sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier }));
 
   const url = new URL("https://github.com/login/oauth/authorize");
-  url.searchParams.set("client_id", client_id);
+  url.searchParams.set("client_id", clientId);
   url.searchParams.set("redirect_uri", redirectUri());
   url.searchParams.set("state", state);
   url.searchParams.set("code_challenge", challenge);
