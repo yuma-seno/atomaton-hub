@@ -6,6 +6,8 @@
 
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
+import type { AppConfig } from "../src/model/types";
+
 export interface Env {
   GITHUB_CLIENT_ID: string;
   GITHUB_APP_SLUG: string;
@@ -118,7 +120,8 @@ export default {
     if (origin !== null ? origin !== url.origin : isPost) return fail(403, "forbidden");
 
     if (pathname === "/api/config") {
-      return json({ clientId: env.GITHUB_CLIENT_ID, appSlug: env.GITHUB_APP_SLUG });
+      const config: AppConfig = { clientId: env.GITHUB_CLIENT_ID, appSlug: env.GITHUB_APP_SLUG };
+      return json(config);
     }
 
     const body = await readJson(request);
