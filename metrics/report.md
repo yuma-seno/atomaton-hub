@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 12 | 0% | 66 | 199 | 6 | 10.0 |
-| Last 30 days | 12 | 0% | 66 | 199 | 6 | 10.0 |
-| Last year | 12 | 0% | 66 | 199 | 6 | 10.0 |
-| All time | 12 | 0% | 66 | 199 | 6 | 10.0 |
+| Last 7 days | 13 | 0% | 53 | 199 | 5 | 8.3 |
+| Last 30 days | 13 | 0% | 53 | 199 | 5 | 8.3 |
+| Last year | 13 | 0% | 53 | 199 | 5 | 8.3 |
+| All time | 13 | 0% | 53 | 199 | 5 | 8.3 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 12 |
+| `completed` | 13 |
 
 ## Last 7 days
 
@@ -36,7 +36,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 118,879 | 327,408 | 327,408 | 327,408 | 712,486 |
-| messages per session | 21 | 66 | 66 | 66 | 283 |
+| messages per session | 21 | 66 | 66 | 66 | 290 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -64,12 +64,12 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `sync_branch` | 3 | 2 | 0 | 66.7% |
 | `edit` | 2 | 0 | 0 | 0% |
 | `launch_sub_agent` | 2 | 0 | 0 | 0% |
+| `request_close_issue` | 2 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
 | `get_pr_diff` | 1 | 0 | 0 | 0% |
 | `grep` | 1 | 0 | 0 | 0% |
 | `list` | 1 | 0 | 0 | 0% |
 | `read` | 1 | 0 | 0 | 0% |
-| `request_close_issue` | 1 | 0 | 0 | 0% |
 | `search_code` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
@@ -101,7 +101,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 118,879 | 327,408 | 327,408 | 327,408 | 712,486 |
-| messages per session | 21 | 66 | 66 | 66 | 283 |
+| messages per session | 21 | 66 | 66 | 66 | 290 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -129,12 +129,12 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `sync_branch` | 3 | 2 | 0 | 66.7% |
 | `edit` | 2 | 0 | 0 | 0% |
 | `launch_sub_agent` | 2 | 0 | 0 | 0% |
+| `request_close_issue` | 2 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
 | `get_pr_diff` | 1 | 0 | 0 | 0% |
 | `grep` | 1 | 0 | 0 | 0% |
 | `list` | 1 | 0 | 0 | 0% |
 | `read` | 1 | 0 | 0 | 0% |
-| `request_close_issue` | 1 | 0 | 0 | 0% |
 | `search_code` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
@@ -166,7 +166,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 118,879 | 327,408 | 327,408 | 327,408 | 712,486 |
-| messages per session | 21 | 66 | 66 | 66 | 283 |
+| messages per session | 21 | 66 | 66 | 66 | 290 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -194,12 +194,12 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `sync_branch` | 3 | 2 | 0 | 66.7% |
 | `edit` | 2 | 0 | 0 | 0% |
 | `launch_sub_agent` | 2 | 0 | 0 | 0% |
+| `request_close_issue` | 2 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
 | `get_pr_diff` | 1 | 0 | 0 | 0% |
 | `grep` | 1 | 0 | 0 | 0% |
 | `list` | 1 | 0 | 0 | 0% |
 | `read` | 1 | 0 | 0 | 0% |
-| `request_close_issue` | 1 | 0 | 0 | 0% |
 | `search_code` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
@@ -231,7 +231,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 118,879 | 327,408 | 327,408 | 327,408 | 712,486 |
-| messages per session | 21 | 66 | 66 | 66 | 283 |
+| messages per session | 21 | 66 | 66 | 66 | 290 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -259,12 +259,12 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `sync_branch` | 3 | 2 | 0 | 66.7% |
 | `edit` | 2 | 0 | 0 | 0% |
 | `launch_sub_agent` | 2 | 0 | 0 | 0% |
+| `request_close_issue` | 2 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
 | `get_pr_diff` | 1 | 0 | 0 | 0% |
 | `grep` | 1 | 0 | 0 | 0% |
 | `list` | 1 | 0 | 0 | 0% |
 | `read` | 1 | 0 | 0 | 0% |
-| `request_close_issue` | 1 | 0 | 0 | 0% |
 | `search_code` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
