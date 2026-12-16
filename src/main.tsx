@@ -1,11 +1,10 @@
 import { render } from "preact";
 import { completeLogin, githubFetch, logout, startLogin, subscribeAuthState } from "./auth";
+import { getStoreState, refreshNow, start, subscribeStore } from "./data/store";
 import { App } from "./ui/App";
-import { createStubSource } from "./ui/stub";
 import "./ui/style.css";
 
-// TODO(#10 のマージ後): createStubSource を src/data の実ストア（subscribeStore / getStoreState / refreshNow）に替える。
-const source = createStubSource();
+const source = { subscribe: subscribeStore, getState: getStoreState, refreshNow: () => void refreshNow() };
 
 async function loadUser(): Promise<string | null> {
   const res = await githubFetch("/user");
@@ -22,6 +21,7 @@ async function loadInstallUrl(): Promise<string | null> {
 async function main() {
   // 失敗しても画面は出す。未ログインとして見え、ログインをやり直せる。
   if (location.pathname === "/auth/callback") await completeLogin().catch(() => {});
+  start();
   render(
     <App
       source={source}

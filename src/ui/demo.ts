@@ -1,10 +1,6 @@
 import type { Node, RepoSnapshot } from "../model/types";
-import type { StoreSource, StoreState } from "./source";
 
-/**
- * `src/data` のストアが入るまでの接続先。fixture 由来の形のデータを返すだけで、ネットワークには出ない。
- * 実ストアが入ったら main.tsx の接続だけをそちらへ替え、このファイルは消す。
- */
+/** テスト用のデモデータ（fixture 形）。本番のコードからは読まない。 */
 const H = 3_600_000;
 
 const n = (kind: Node["kind"], number: number, title: string, state: Node["state"], ageMs: number, now: number, extra: Partial<Node> = {}): Node => ({
@@ -29,16 +25,4 @@ export function demoSnapshots(now: number): RepoSnapshot[] {
     ]),
     snap("acme/legacy", [n("issue", 7, "Old migration", "done", 40 * 24 * H, now)]),
   ];
-}
-
-export function createStubSource(now: () => number = Date.now): StoreSource {
-  const t = now();
-  const state: StoreState = {
-    discovering: false,
-    rateLimitedUntil: null,
-    repos: Object.fromEntries(
-      demoSnapshots(t).map((s) => [s.repo, { snapshot: s, lastSuccessAt: t - 42_000, lastError: null, excluded: false }]),
-    ),
-  };
-  return { subscribe: () => () => {}, getState: () => state, refreshNow: () => {} };
 }
