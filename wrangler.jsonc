@@ -9,7 +9,7 @@
     "not_found_handling": "single-page-application"
   },
   "vars": {
-    "GITHUB_CLIENT_ID": "REPLACE_WITH_CLIENT_ID",
-    "GITHUB_APP_SLUG": "REPLACE_WITH_APP_SLUG"
+    "GITHUB_CLIENT_ID": "Iv23liVfOjnYEx1kJ1o8",
+    "GITHUB_APP_SLUG": "atomaton-hub"
   }
 }
