@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T11:11:39.203Z",
-  "runNumber": "63",
+  "generatedAt": "2026-12-17T11:12:37.276Z",
+  "runNumber": "65",
   "issues": [
     {
       "number": 36,
@@ -17,55 +17,6 @@
       },
       "updatedAt": "2026-12-17T11:10:57Z",
       "prs": []
-    },
-    {
-      "number": 39,
-      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 42,
-          "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/42",
-          "state": "done",
-          "parent": 39,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:10:02Z",
-          "prs": [
-            {
-              "number": 44,
-              "title": "フォルダ整理：fixtures 移動・README 構成節・.gitignore",
-              "url": "https://github.com/yuma-seno/atomaton-hub/pull/44",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:08:00Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-17T11:11:20Z",
-      "prs": [
-        {
-          "number": 46,
-          "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/46",
-          "state": "OPEN",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:10:55Z"
-        }
-      ]
     },
     {
       "number": 34,
@@ -127,7 +78,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-17T11:10:59Z",
+      "updatedAt": "2026-12-17T11:12:36Z",
       "prs": [
         {
           "number": 45,
@@ -137,6 +88,55 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-17T11:11:35Z"
+        }
+      ]
+    },
+    {
+      "number": 39,
+      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 42,
+          "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/42",
+          "state": "done",
+          "parent": 39,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:10:02Z",
+          "prs": [
+            {
+              "number": 44,
+              "title": "フォルダ整理：fixtures 移動・README 構成節・.gitignore",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/44",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:08:00Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-17T11:11:20Z",
+      "prs": [
+        {
+          "number": 46,
+          "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/46",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:10:55Z"
         }
       ]
     },
