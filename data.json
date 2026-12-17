@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:52:16.646Z",
+  "generatedAt": "2026-12-17T16:53:44.510Z",
   "runNumber": "85",
   "issues": [
     {
@@ -88,16 +88,16 @@
         "done": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-17T16:49:56Z",
+      "updatedAt": "2026-12-17T16:52:52Z",
       "prs": [
         {
           "number": 54,
           "title": "Dashboard UI rebuild: list/card views, issue dialog, English UI, notifications (#36)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/54",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T16:52:14Z"
+          "updatedAt": "2026-12-17T16:53:39Z"
         }
       ]
     },
