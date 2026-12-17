@@ -3062,5 +3062,38 @@
         "loop_recoveries": 0
       }
     ]
+  },
+  {
+    "path": "sessions/pr-33/reviewer.json",
+    "agent": "reviewer",
+    "messages": 11,
+    "calls": 2,
+    "failed": 1,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "check_merge_readiness": 1,
+      "get_check_runs": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "started": "2026-12-17T15:55:06Z",
+        "ended": "2026-12-17T15:55:19Z",
+        "seconds": 13,
+        "ended_because": "completed",
+        "messages": 11,
+        "compactions": 0,
+        "iterations": 2,
+        "server_calls": {
+          "github": {
+            "check_merge_readiness": 1,
+            "get_check_runs": 1
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
   }
 ]
