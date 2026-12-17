@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:40:07.809Z",
+  "generatedAt": "2026-12-17T16:43:17.371Z",
   "runNumber": "81",
   "issues": [
     {
@@ -22,8 +22,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T16:40:06Z",
-          "prs": []
+          "updatedAt": "2026-12-17T16:43:16Z",
+          "prs": [
+            {
+              "number": 53,
+              "title": "Notifications UI: unread badge, panel, mark all as read",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/53",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T16:42:47Z"
+            }
+          ]
         },
         {
           "number": 48,
