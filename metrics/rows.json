@@ -1475,9 +1475,9 @@
     ]
   },
   {
-    "path": "sessions/issue-36/designer.json",
+    "path": "sessions/issue-36/archive/designer-1.json",
     "agent": "designer",
-    "messages": 108,
+    "messages": 110,
     "calls": 49,
     "failed": 2,
     "refused": 0,
@@ -1566,6 +1566,125 @@
           },
           "shell": {
             "bash": 5
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
+    "path": "sessions/issue-36/designer.json",
+    "agent": "designer",
+    "messages": 127,
+    "calls": 57,
+    "failed": 2,
+    "refused": 0,
+    "skills": [
+      "screenshot",
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "load_skill": 2,
+      "get_issue": 1,
+      "get_issue_comments": 1,
+      "list": 1,
+      "bash": 35,
+      "write": 4,
+      "read": 9,
+      "publish_draft": 4
+    },
+    "acts": {
+      "other": 32,
+      "edit": 3
+    },
+    "runs": [
+      {
+        "started": "2026-12-17T10:35:43Z",
+        "ended": "2026-12-17T10:39:58Z",
+        "seconds": 255,
+        "ended_because": "completed",
+        "messages": 72,
+        "compactions": 0,
+        "iterations": 28,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "list": 1,
+            "read": 9,
+            "write": 1
+          },
+          "github": {
+            "get_issue": 1,
+            "get_issue_comments": 1
+          },
+          "shell": {
+            "bash": 18
+          }
+        },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-17T10:55:37Z",
+        "ended": "2026-12-17T10:58:21Z",
+        "seconds": 164,
+        "ended_because": "completed",
+        "messages": 91,
+        "compactions": 0,
+        "iterations": 16,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "write": 1
+          },
+          "shell": {
+            "bash": 6
+          }
+        },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-17T11:05:25Z",
+        "ended": "2026-12-17T11:08:18Z",
+        "seconds": 173,
+        "ended_because": "completed",
+        "messages": 108,
+        "compactions": 0,
+        "iterations": 18,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "write": 1
+          },
+          "shell": {
+            "bash": 5
+          }
+        },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-17T11:16:23Z",
+        "ended": "2026-12-17T11:18:54Z",
+        "seconds": 151,
+        "ended_because": "failed",
+        "messages": 127,
+        "compactions": 0,
+        "iterations": 19,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "write": 1
+          },
+          "shell": {
+            "bash": 6
           }
         },
         "loop_recoveries": 0
