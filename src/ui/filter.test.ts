@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildQueue, buildTrees } from "../model/derive";
 import { demoSnapshots } from "./fixtures/demo";
 import { EMPTY_FILTER, type Filter, matchesFilter, parseHash, serializeHash } from "./filter";
-import { filterGroups, flattenTree } from "./tree";
+import { childSummary, filterGroups, flattenTree } from "./tree";
 
 const NOW = 1_800_000_000_000;
 const snaps = demoSnapshots(NOW);
@@ -52,26 +52,37 @@ describe("検索", () => {
 
 describe("ツリー", () => {
   const groups = buildTrees(snaps, NOW);
-  it("done の部分木は初期で畳まれ、親行に done/total が出る", () => {
+  it("needs を含む枝だけ開き、done の部分木と done だけのリポは畳まれる", () => {
     const items = flattenTree(groups, {});
-    const legacyRoot = items.find((i) => i.key === "acme/legacy#issue7")!;
-    expect(legacyRoot.aggregate).toBe("done");
+    expect(items.some((i) => i.key === "acme/legacy#issue7")).toBe(false);
+    expect(items.find((i) => i.key === "repo:acme/legacy")!.expanded).toBe(false);
     const root = items.find((i) => i.key === "acme/widgets#issue1")!;
     expect(root.entry!.progress).toEqual({ done: 1, total: 4 });
     expect(items.some((i) => i.key === "acme/widgets#issue5")).toBe(true);
     // 完了した子 Issue（#5）の PR は畳まれて見えない
     expect(items.some((i) => i.key === "acme/widgets#pr21")).toBe(false);
   });
-  it("上書きで開閉できる", () => {
+  it("上書きと expandAll で開閉できる", () => {
     expect(flattenTree(groups, { "acme/widgets#issue5": true }).some((i) => i.key === "acme/widgets#pr21")).toBe(true);
     expect(flattenTree(groups, { "acme/widgets#issue1": false }).some((i) => i.key === "acme/widgets#issue2")).toBe(false);
+    expect(flattenTree(groups, {}, true).some((i) => i.key === "acme/legacy#issue7")).toBe(true);
+  });
+  it("畳んだ行の要約は直下の子 Issue と PR の数", () => {
+    const e = (key: string) => flattenTree(groups, {}, true).find((i) => i.key === key)!.entry!;
+    expect(childSummary(e("acme/widgets#issue1"))).toBe("4 children");
+    expect(childSummary(e("acme/widgets#issue5"))).toBe("1 PR");
+    expect(childSummary(e("acme/widgets#issue3"))).toBe("");
   });
   it("絞り込みは一致したノードとその祖先を残す", () => {
     const only = filterGroups(groups, { ...EMPTY_FILTER, q: "waiting" });
-    const keys = flattenTree(only, {}).map((i) => i.key);
+    const keys = flattenTree(only, {}, true).map((i) => i.key);
     expect(keys).toContain("acme/widgets#issue1");
     expect(keys).toContain("acme/widgets#issue2");
     expect(keys).not.toContain("acme/widgets#issue3");
     expect(keys).not.toContain("acme/legacy#issue7");
+  });
+  it("状態の絞り込みはその状態のノードと祖先を残す", () => {
+    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, "stale"), {}, true).map((i) => i.key);
+    expect(keys).toEqual(["repo:acme/widgets", "acme/widgets#issue1", "acme/widgets#issue4", "acme/widgets#issue40"]);
   });
 });

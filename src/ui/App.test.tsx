@@ -37,13 +37,17 @@ async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string
 }
 const key = (k: string, target: EventTarget = document.body) =>
   act(() => void target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
-const rows = (sec?: string) => [...host.querySelectorAll(`${sec ? `#sec-${sec} ` : ""}.queue .row`)];
 const text = (el: Element | null) => el?.textContent ?? "";
 const compact = (el: Element | null) => text(el).replace(/\s+/g, " ").trim();
 const click = (el: Element | null) => act(() => void (el as HTMLElement).click());
+const rows = () => [...host.querySelectorAll(".row")];
+const rowKeys = () => rows().map((r) => r.getAttribute("data-key"));
+const row = (k: string) => host.querySelector(`.row[data-key="${k}"]`);
+const button = (label: string) => [...host.querySelectorAll<HTMLElement>("button")].find((b) => compact(b) === label) ?? null;
+const dialog = () => host.querySelector('.dlg[role="dialog"]');
 const menuItem = async (label: string) => {
-  await click(host.querySelector('button[aria-label="メニュー"]'));
-  await click([...host.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => text(x) === label) ?? null);
+  await click(host.querySelector('button[aria-label="Menu"]'));
+  await click([...host.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => text(x).startsWith(label)) ?? null);
 };
 
 beforeEach(() => {
@@ -58,292 +62,364 @@ afterEach(() => {
   host.remove();
 });
 
-describe("区画とサマリー", () => {
-  it("要対応・止まっているは初期展開、進行中とそのほかは初期畳み", async () => {
+describe("headline and filters", () => {
+  it("the headline counts the items that need you", async () => {
     await mount(demo());
-    const open = (id: string) => host.querySelector(`#sec-${id} .section-head`)!.getAttribute("aria-expanded");
-    expect([open("needs"), open("stale"), open("running"), open("rest")]).toEqual(["true", "true", "false", "false"]);
-    expect(rows("needs").length).toBe(3);
-    expect(rows("stale").length).toBeGreaterThan(0);
-    expect(rows("running").length).toBe(0);
-    expect(rows("rest").length).toBe(0);
+    expect(compact(host.querySelector("h1"))).toBe("3 items need your turn");
+    expect(compact(host.querySelector(".hero p"))).toBe("2 stalled · 2 in progress");
   });
 
-  it("サマリーは要対応・止まっている・進行中の 3 つだけで、語と件数が出る", async () => {
-    await mount(demo());
-    const tiles = [...host.querySelectorAll(".tile")].map((t) => compact(t));
-    expect(tiles.length).toBe(3);
-    expect(tiles[0]).toBe("3 要対応");
-    expect(tiles[1]).toMatch(/^\d+ 止まっている$/);
-    expect(tiles[2]).toMatch(/^\d+ 進行中$/);
-    expect(text(host.querySelector("main"))).toContain("要対応");
-  });
-
-  it("進行中の見出しは畳んだままリポジトリ別の件数を出し、押すと行が出る", async () => {
-    await mount(demo());
-    expect(text(host.querySelector("#sec-running .hint"))).toContain("acme/api-gateway-service 1");
-    await click(host.querySelector("#sec-running .section-head"));
-    expect(rows("running").length).toBeGreaterThan(0);
-  });
-
-  it("サマリーを押すと畳んだ区画が開く", async () => {
-    await mount(demo());
-    await click(host.querySelector(".tile.s-running"));
-    expect(rows("running").length).toBeGreaterThan(0);
-  });
-
-  it("要対応は待ちが長い順", async () => {
-    await mount(demo());
-    expect(rows("needs").map((r) => r.getAttribute("data-key"))).toEqual(["acme/widgets#2", "acme/widgets#20", "acme/api-gateway-service#9"]);
-  });
-
-  it("そのほか open・完了を開くと open と完了が並び、状態の語が付く", async () => {
-    await mount(demo());
-    await click(host.querySelector("#sec-rest .section-head"));
-    const words = rows("rest").map((r) => text(r.querySelector(".chip")));
-    expect(words).toContain("open");
-    expect(words).toContain("完了");
-  });
-
-  it("状態チップ・古さ・常設のリポ一覧は画面に無い", async () => {
-    await mount(demo());
-    expect(host.querySelector(".chips, .repo-list, .banner.fail")).toBeNull();
-    expect(compact(host)).not.toMatch(/<1h|7d\+|読めているリポジトリ/);
-  });
-});
-
-describe("行", () => {
-  it("2 段で、親の道筋と PR は開いたときだけ出る", async () => {
-    await mount(demo());
-    const r = rows("needs")[1]; // PR #20
-    expect(r.querySelector(".line1 .title")).not.toBeNull();
-    // リポ・番号・経過時間・エージェントの順（間隔は CSS の gap）
-    expect([...r.querySelectorAll(".line2 > span, .line2 > a")].map((x) => text(x))).toEqual(["widgets", "PR #20", "2d", "engineer"]);
-    expect(r.querySelector(".detail")).toBeNull();
-    await click(r);
-    expect(text(r.querySelector(".detail"))).toContain("#1 Root epic");
-    await click(r);
-    expect(r.querySelector(".detail")).toBeNull();
-  });
-
-  it("番号と PR は新しいタブで開く安全なリンク", async () => {
-    await mount(demo());
-    await click(rows("needs")[0]);
-    const links = [...host.querySelectorAll<HTMLAnchorElement>(".queue a")];
-    expect(links.length).toBeGreaterThan(0);
-    for (const a of links) {
-      expect(a.target).toBe("_blank");
-      expect(a.rel).toBe("noopener noreferrer");
-      expect(a.href).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/(issues|pull)\/\d+$/);
-    }
-  });
-
-  it("changed に含まれる行にだけ印が付く", async () => {
-    await mount(demo({ changed: ["acme/widgets#2"] }));
-    expect(rows("needs").filter((r) => r.querySelector(".changed")).map((r) => r.getAttribute("data-key"))).toEqual(["acme/widgets#2"]);
-  });
-});
-
-describe("検索とリポジトリ", () => {
-  it("検索で絞れて hash に入る。hash から復元もできる", async () => {
-    await mount(demo());
-    const input = host.querySelector("input[name=q]") as HTMLInputElement;
-    input.value = "carol";
-    await act(() => void input.dispatchEvent(new Event("input", { bubbles: true })));
-    expect(rows().length).toBe(1);
-    expect(location.hash).toContain("q=carol");
-
+  it("says so when nothing needs you, and uses the singular for one", async () => {
+    const one: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [] };
+    await mount(source({ "acme/x": { snapshot: one } }));
+    expect(compact(host.querySelector("h1"))).toBe("Nothing needs your turn");
     render(null, host);
-    history.replaceState(null, "", "#repo=acme/legacy");
+    const snap = demoSnapshots(NOW)[1];
+    await mount(source({ [snap.repo]: { snapshot: { ...snap, roots: [snap.roots[0]] } } }));
+    expect(compact(host.querySelector("h1"))).toBe("1 item needs your turn");
+  });
+
+  it("the status filter keeps matching items and their ancestors, with counts on the buttons", async () => {
     await mount(demo());
-    expect(rows("needs").length).toBe(0);
-    expect(compact(host.querySelector(".tile.s-needs"))).toBe("0 要対応");
+    const seg = [...host.querySelectorAll('[aria-label="Status"] button')].map((b) => compact(b));
+    expect(seg).toEqual(["All 11", "Needs you 3", "Stalled 2", "In progress 2"]);
+    await click(button("Stalled 2"));
+    expect(rowKeys()).toEqual(["acme/widgets#issue1", "acme/widgets#issue4", "acme/widgets#issue40"]);
+    await click(button("Clear"));
+    expect(rows().length).toBeGreaterThan(3);
+  });
+
+  it("search narrows the tree, writes the hash and restores from it", async () => {
+    await mount(demo());
+    const input = host.querySelector<HTMLInputElement>('input[name="q"]')!;
+    await act(() => {
+      input.value = "threshold";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(rowKeys()).toEqual(["acme/api-gateway-service#issue9"]);
+    expect(location.hash).toBe("#q=threshold");
+    render(null, host);
+    await mount(demo());
+    expect(rowKeys()).toEqual(["acme/api-gateway-service#issue9"]);
+  });
+
+  it("filters by repository", async () => {
+    await mount(demo());
+    await click(host.querySelector(".repo-filter input[type=checkbox]"));
+    expect([...host.querySelectorAll(".rh .rn")].map((x) => text(x))).toEqual(["api-gateway-service"]);
   });
 });
 
-describe("キーボード", () => {
-  it("j/k で移動し Enter で GitHub を開く", async () => {
-    const open = vi.fn();
-    await mount(demo(), auth(), open);
-    await key("j");
-    await key("j");
-    await key("k");
-    expect(rows().filter((r) => r.classList.contains("selected")).length).toBe(1);
-    expect(rows()[0].classList.contains("selected")).toBe(true);
-    await key("Enter");
-    expect(open).toHaveBeenCalledOnce();
-    expect(open.mock.calls[0][0]).toMatch(/^https:\/\/github\.com\//);
+describe("list view", () => {
+  it("is the default, with repositories as headers over a status column", async () => {
+    await mount(demo());
+    expect(host.querySelector(".list")).not.toBeNull();
+    expect(host.querySelector(".cards")).toBeNull();
+    expect([...host.querySelectorAll(".rh .rn")].map((x) => text(x))).toEqual(["api-gateway-service", "widgets", "legacy"]);
+    const st = text(row("acme/widgets#issue2")!.querySelector(".st"));
+    expect(st).toBe("Needs you");
+    expect(row("acme/widgets#issue2")!.querySelector(".st svg")).not.toBeNull();
   });
 
-  it("l で行の詳細が開き h で閉じる", async () => {
+  it("opens only the branches that contain needs; the rest are collapsed with a summary", async () => {
+    await mount(demo());
+    // Repositories with needs are open; the done-only repository is not.
+    expect(row("acme/legacy#issue7")).toBeNull();
+    // #5 is done: its PR stays hidden and the row says what is inside.
+    expect(row("acme/widgets#pr21")).toBeNull();
+    expect(compact(row("acme/widgets#issue5")!.querySelector(".nt"))).toBe("1 PR");
+    // #2 contains needs, so its PR is shown.
+    expect(row("acme/widgets#pr20")).not.toBeNull();
+  });
+
+  it("collapsing a branch shows its summary; the chevron expands it again", async () => {
+    await mount(demo());
+    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
+    expect(row("acme/widgets#issue2")).toBeNull();
+    expect(compact(row("acme/widgets#issue1")!.querySelector(".nt"))).toBe("4 children");
+    expect(dialog()).toBeNull();
+    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
+    expect(row("acme/widgets#issue2")).not.toBeNull();
+    // A collapsed repository opens from its header.
+    await click(host.querySelector('.rh[data-key="repo:acme/legacy"]'));
+    expect(row("acme/legacy#issue7")).not.toBeNull();
+  });
+
+  it("marks changed rows only", async () => {
+    await mount(demo({ changed: ["acme/widgets#2"] }));
+    expect(row("acme/widgets#issue2")!.querySelector(".changed")).not.toBeNull();
+    expect(host.querySelectorAll(".changed").length).toBe(1);
+  });
+});
+
+describe("card view", () => {
+  it("switching to Card works and is remembered across reloads", async () => {
+    await mount(demo());
+    await click(button("Card"));
+    expect(host.querySelector(".cards")).not.toBeNull();
+    expect(host.querySelector(".list")).toBeNull();
+    expect(localStorage.getItem("hub.view")).toBe("card");
+    render(null, host);
+    await mount(demo());
+    expect(host.querySelector(".cards")).not.toBeNull();
+    expect(host.querySelector('[aria-label="View"] button[aria-pressed="true"]')!.textContent).toBe("Card");
+    await click(button("List"));
+    expect(localStorage.getItem("hub.view")).toBe("list");
+    expect(host.querySelector(".list")).not.toBeNull();
+  });
+
+  it("one card per repository: orange when it needs you, a small grey card when nothing does", async () => {
+    localStorage.setItem("hub.view", "card");
+    await mount(demo());
+    const cards = [...host.querySelectorAll(".card")];
+    expect(cards.length).toBe(3);
+    expect(cards.map((c) => c.className)).toEqual(["card u", "card u", "card calm-card"]);
+    expect(compact(cards[2].querySelector(".calm"))).toBe("Nothing needs you · 1 item");
+    expect(cards[2].querySelector(".row")).toBeNull();
+    expect(cards[0].querySelector(".rh")!.textContent).toBe("api-gateway-serviceNeeds you 1In progress 12 items");
+    // The same expansion rule applies inside a card.
+    expect(cards[1].querySelector('.row[data-key="acme/widgets#pr20"]')).not.toBeNull();
+    expect(cards[1].querySelector('.row[data-key="acme/widgets#pr21"]')).toBeNull();
+  });
+});
+
+describe("issue dialog", () => {
+  it("opens from a row with the reason, the child tree and recent activity", async () => {
+    await mount(demo());
+    await click(row("acme/widgets#issue2"));
+    const d = dialog()!;
+    expect(d).not.toBeNull();
+    expect(text(d.querySelector("h2"))).toBe("Child waiting for a decision");
+    expect(compact(d.querySelector(".sub"))).toBe("#2 · acme/widgets");
+    expect(compact(d.querySelector(".ask"))).toBe("This issue is waiting for your input. 1 item below also needs you.");
+    expect(d.querySelector('.row[data-key="acme/widgets#pr20"]')).not.toBeNull();
+    expect([...d.querySelectorAll(".act li")].map(text)).toEqual(["Updated 2d ago", "Opened by @alice", "Agent: architect"]);
+  });
+
+  it("explains a stalled item without claiming it needs a decision", async () => {
+    await mount(demo());
+    await click(row("acme/widgets#issue4"));
+    expect(compact(dialog()!.querySelector(".ask"))).toBe("No update for 3h. It may be stalled.");
+  });
+
+  it("closes with the ✕ button, Esc and a click on the backdrop; a click inside stays open", async () => {
+    await mount(demo());
+    const open = () => click(row("acme/widgets#issue2"));
+    await open();
+    await click(dialog()!.querySelector('button[aria-label="Close"]'));
+    expect(dialog()).toBeNull();
+    await open();
+    await key("Escape");
+    expect(dialog()).toBeNull();
+    await open();
+    await click(dialog()!.querySelector("h2"));
+    expect(dialog()).not.toBeNull();
+    await click(host.querySelector(".ov"));
+    expect(dialog()).toBeNull();
+  });
+
+  it("Open in new tab hands the GitHub URL to openUrl", async () => {
+    const opened: string[] = [];
+    await mount(demo(), auth(), (u) => opened.push(u));
+    await click(row("acme/widgets#pr20"));
+    await click(button("Open in new tab"));
+    expect(opened).toEqual(["https://github.com/acme/widgets/pull/20"]);
+  });
+
+  it("a child row switches the dialog to that item", async () => {
+    await mount(demo());
+    await click(row("acme/widgets#issue1"));
+    await click(dialog()!.querySelector('.row[data-key="acme/widgets#issue3"]'));
+    expect(text(dialog()!.querySelector("h2"))).toBe("Child running");
+  });
+
+  it("works from a card too", async () => {
+    localStorage.setItem("hub.view", "card");
+    await mount(demo());
+    await click(row("acme/widgets#issue2"));
+    expect(dialog()).not.toBeNull();
+  });
+});
+
+describe("keyboard", () => {
+  it("j/k move the selection, Enter opens the dialog and Esc closes it", async () => {
     await mount(demo());
     await key("j");
-    await key("l");
-    expect(rows()[0].querySelector(".detail")).not.toBeNull();
-    await key("h");
-    expect(rows()[0].querySelector(".detail")).toBeNull();
+    expect(host.querySelector(".selected")!.getAttribute("data-key")).toBe("repo:acme/api-gateway-service");
+    await key("j");
+    await key("Enter");
+    expect(text(dialog()!.querySelector("h2"))).toBe("Threshold design: what is stale?");
+    await key("Escape");
+    expect(dialog()).toBeNull();
   });
 
-  it("/ で検索欄に移り、入力中は他のキーが効かない", async () => {
+  it("h and l collapse and expand the selected branch", async () => {
+    await mount(demo());
+    await click(host.querySelector('.rh[data-key="repo:acme/widgets"]'));
+    expect(row("acme/widgets#issue1")).toBeNull();
+    for (let i = 0; i < 4; i++) await key("j");
+    expect(host.querySelector(".selected")!.getAttribute("data-key")).toBe("repo:acme/widgets");
+    await key("l");
+    expect(row("acme/widgets#issue1")).not.toBeNull();
+    await key("h");
+    expect(row("acme/widgets#issue1")).toBeNull();
+  });
+
+  it("/ focuses search and typing there does not trigger shortcuts", async () => {
     await mount(demo());
     await key("/");
-    const input = host.querySelector("input[name=q]") as HTMLInputElement;
+    const input = host.querySelector<HTMLInputElement>('input[name="q"]')!;
     expect(document.activeElement).toBe(input);
     await key("t", input);
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
-  it("t でテーマが切り替わり localStorage に残る", async () => {
+  it("t cycles the theme and remembers it", async () => {
     await mount(demo());
     await key("t");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(localStorage.getItem("hub.theme")).toBe("dark");
     await key("t");
+    expect(document.documentElement.dataset.theme).toBe("light");
     await key("t");
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(localStorage.getItem("hub.theme")).toBeNull();
   });
 
-  it("? でヘルプ、Esc で閉じる", async () => {
+  it("? opens help and Esc closes it", async () => {
     await mount(demo());
     await key("?");
-    expect(host.querySelector("[role=dialog]")).not.toBeNull();
+    expect(host.querySelector('[role="dialog"][aria-label="Keyboard shortcuts"]')).not.toBeNull();
     await key("Escape");
-    expect(host.querySelector("[role=dialog]")).toBeNull();
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
   });
 });
 
-describe("ツリー（メニューから）", () => {
-  const tree = () => [...host.querySelectorAll(".tree .row")];
-  it("メニューでツリーに切り替わり、done の部分木は畳まれ、h/l で開閉できる", async () => {
-    await mount(demo());
-    await menuItem("ツリー表示");
-    expect(host.querySelector("#sec-needs")).toBeNull();
-    expect(tree().length).toBeGreaterThan(0);
-    expect(host.querySelector('[data-key="acme/widgets#pr21"]')).toBeNull();
-    const keys = tree().map((r) => r.getAttribute("data-key"));
-    const target = keys.indexOf("acme/widgets#issue5");
-    for (let i = 0; i <= target; i++) await key("j");
-    await key("l");
-    expect(host.querySelector('[data-key="acme/widgets#pr21"]')).not.toBeNull();
-    await key("h");
-    expect(host.querySelector('[data-key="acme/widgets#pr21"]')).toBeNull();
-    expect(text(host.querySelector('[data-key="acme/widgets#issue1"] .progress'))).toBe("1/4");
-    await menuItem("一覧表示に戻る");
-    expect(host.querySelector("#sec-needs")).not.toBeNull();
-  });
-});
+describe("header and loading", () => {
+  const upd = () => compact(host.querySelector("header .upd"));
 
-describe("ヘッダーと読み込み中の見せ方", () => {
-  const meta = () => compact(host.querySelector("header .meta"));
-
-  it("通常は「同期 ○分前」だけで、更新中でも前回のデータでもない", async () => {
+  it("shows when the data was last updated", async () => {
     await mount(demo({ lastSyncAt: NOW - 3 * 60_000 }));
-    expect(meta()).toBe("同期 3分前");
-    expect(compact(host.querySelector("header"))).not.toMatch(/更新中|前回のデータ/);
+    expect(upd()).toBe("Last updated 3m ago");
   });
 
-  it("refreshing 中は「更新中… done/total」", async () => {
-    await mount(demo({ refreshing: true, progress: { done: 1, total: 3 } }));
-    expect(meta()).toBe("更新中… 1/3");
-  });
-
-  it("fromCache 中は「前回のデータ」と明示する", async () => {
-    await mount(demo({ fromCache: true, refreshing: true, progress: { done: 0, total: 3 }, lastSyncAt: NOW - 10 * 60_000 }));
-    expect(compact(host.querySelector("header"))).toContain("前回のデータ（10分前）");
-    expect(compact(host.querySelector("header"))).toContain("更新中… 0/3");
-  });
-
-  it("キャッシュありの取得中は、空の状態や骨組みを挟まず行をそのまま出す", async () => {
-    await mount(demo({ fromCache: true, refreshing: true, progress: { done: 0, total: 3 } }));
-    expect(rows("needs").length).toBe(3);
+  it("shows progress while refreshing, and keeps the cached rows on screen", async () => {
+    await mount(demo({ fromCache: true, refreshing: true, progress: { done: 3, total: 7 } }));
+    expect(upd()).toBe("Updating 3/7");
+    expect(row("acme/widgets#issue2")).not.toBeNull();
     expect(host.querySelector(".skeleton, .empty")).toBeNull();
-    expect(text(host.querySelector("main"))).not.toContain("表示できるリポジトリがありません");
   });
 
-  it("キャッシュなしの取得中は骨組みと「読み込み中 n/m」だけ", async () => {
+  it("leaves no slot rendered for notifications, and puts fetch status in the menu only", async () => {
+    await mount(demo());
+    expect(host.querySelector("header .fail-badge, .repo-list")).toBeNull();
+    expect([...host.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label"))).toEqual(["Theme: Auto", "Menu"]);
+  });
+
+  it("without a cache, shows only a skeleton and the progress", async () => {
     await mount(source({}, { refreshing: true, progress: { done: 1, total: 4 } }));
-    expect(compact(host.querySelector(".skeleton"))).toContain("読み込み中 1/4");
-    expect(host.querySelector(".tiles, .queue, .section")).toBeNull();
-    expect(text(host.querySelector("main"))).not.toContain("表示できるリポジトリがありません");
+    expect(compact(host.querySelector(".skeleton"))).toContain("Loading 1/4");
+    expect(host.querySelector(".hero, .list, .cards")).toBeNull();
   });
 });
 
-describe("取得失敗", () => {
+describe("fetch failures", () => {
   const failing = (n: number) => {
     const snaps = demoSnapshots(NOW);
     const repos = Object.fromEntries(snaps.map((s, i) => [s.repo, i < n ? { snapshot: s, lastSuccessAt: NOW - 3 * 60_000, lastError: "boom" } : { snapshot: s }]));
     return source(repos, { failed: snaps.slice(0, n).map((s) => s.repo) });
   };
 
-  it("失敗が複数でもバナーは積まず、ヘッダーに「⚠ n 件失敗」を 1 つだけ出す", async () => {
-    await mount(failing(2));
-    const badges = [...host.querySelectorAll("header .fail-badge")];
-    expect(badges.length).toBe(1);
-    expect(compact(badges[0])).toBe("⚠ 2 件失敗");
-    expect(host.querySelector(".banner")).toBeNull();
-  });
-
-  it("失敗リポは前回のデータを表示し「前回 ○分前」を添える。詳細は取得状況に出る", async () => {
+  it("shows the previous data with its age, and details in the menu's fetch status", async () => {
     await mount(failing(1));
-    const failedRow = rows().find((r) => r.getAttribute("data-key")!.startsWith("acme/widgets#"))!;
-    expect(compact(failedRow.querySelector(".line2"))).toContain("前回 3分前");
-    await menuItem("取得状況");
-    const li = [...host.querySelectorAll('.repo-list li')].find((x) => text(x).includes("acme/widgets"))!;
+    expect(compact(host.querySelector('.rh[data-key="repo:acme/widgets"]'))).toContain("Showing data from 3m ago");
+    expect(host.querySelector(".banner")).toBeNull();
+    await menuItem("Fetch status (1 failed)");
+    const li = [...host.querySelectorAll(".repo-list li")].find((x) => text(x).includes("acme/widgets"))!;
     expect(li.getAttribute("data-status")).toBe("failed");
-    expect(text(li)).toContain("前回 3分前のデータを表示中");
+    expect(text(li)).toContain("showing data from 3m ago");
   });
 
-  it("失敗が無ければ ⚠ は出ない", async () => {
+  it("the menu shows no failure count when everything was fetched", async () => {
     await mount(demo());
-    expect(host.querySelector(".fail-badge")).toBeNull();
+    await click(host.querySelector('button[aria-label="Menu"]'));
+    expect([...host.querySelectorAll("[role=menuitem]")].map((x) => text(x))).toEqual(["Refresh now", "Fetch status", "Settings", "Keyboard shortcuts"].concat(["Log out"]));
   });
 });
 
-describe("認証とリポジトリ 0 件", () => {
-  it("未ログインは連携ボタン、再ログインは帯が出て画面は残る", async () => {
+describe("auth and empty states", () => {
+  it("signed out shows the connect button; re-auth shows a banner and keeps the data", async () => {
     const a = auth("signed-out");
     await mount(demo(), a);
     await click(host.querySelector("button.primary"));
     expect(a.login).toHaveBeenCalled();
-    expect(host.querySelector(".queue")).toBeNull();
+    expect(host.querySelector(".list")).toBeNull();
 
     render(null, host);
     await mount(demo(), auth("reauth-required"));
-    expect(text(host.querySelector(".banner.warn"))).toContain("再ログイン");
+    expect(text(host.querySelector(".banner.warn"))).toContain("Sign in again");
     expect(rows().length).toBeGreaterThan(0);
   });
 
-  it("レート制限中と、リポ 0 件の案内", async () => {
+  it("rate limit and zero repositories", async () => {
     await mount(source({}, { rateLimitedUntil: NOW + 60_000 }));
-    expect(text(host.querySelector(".banner.warn"))).toContain("レート制限");
-    expect(text(host.querySelector("main"))).toContain("表示できるリポジトリがありません");
+    expect(text(host.querySelector(".banner.warn"))).toContain("Rate-limited");
+    expect(text(host.querySelector("main"))).toContain("No repositories to show");
+  });
+
+  it("says so when the filters match nothing", async () => {
+    history.replaceState(null, "", "/#q=zzzz");
+    await mount(demo());
+    expect(text(host.querySelector(".empty"))).toBe("Nothing matches the current filters.");
   });
 });
 
-describe("設定", () => {
-  it("running の閾値を縮めると stale が増える", async () => {
+describe("settings", () => {
+  it("a shorter running threshold makes more items Stalled", async () => {
     await mount(demo());
-    const stale = () => rows("stale").length;
-    const before = stale();
+    const stalled = () => compact(host.querySelector(".hero p"));
+    expect(stalled()).toBe("2 stalled · 2 in progress");
     localStorage.setItem("hub.settings.v1", JSON.stringify({ runningHours: 0.1, openDays: 3 }));
     render(null, host);
     await mount(demo());
-    expect(stale()).toBeGreaterThan(before);
+    expect(stalled()).toBe("3 stalled · 1 in progress");
   });
 });
 
-describe("安全な描画", () => {
+describe("English only", () => {
+  const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
+  it("no Japanese in the rendered screens", async () => {
+    await mount(demo({ failed: ["acme/widgets"] }));
+    await click(row("acme/widgets#issue2"));
+    expect(host.textContent).not.toMatch(JA);
+    await key("Escape");
+    for (const item of ["Fetch status", "Settings", "Keyboard shortcuts"]) {
+      await menuItem(item);
+      expect(host.textContent).not.toMatch(JA);
+      await key("Escape");
+    }
+    await click(button("Card"));
+    expect(host.textContent).not.toMatch(JA);
+    render(null, host);
+    await mount(source({}));
+    expect(host.textContent).not.toMatch(JA);
+    render(null, host);
+    await mount(demo(), auth("signed-out"));
+    expect(host.textContent).not.toMatch(JA);
+  });
+});
+
+describe("safe rendering", () => {
   const evil = (s: string): Node => ({
-    kind: "issue", number: 1, title: s, state: "needs", updatedAt: NOW - 1000, author: s, agent: s, agentLive: false, commenters: [], children: [
+    kind: "issue", number: 1, title: s, state: "needs", updatedAt: NOW - 1000, author: s, agent: s, agentLive: false, commenters: [s], children: [
       { kind: "pr", number: 2, title: s, state: "needs", updatedAt: NOW - 1000, author: s, agent: s, agentLive: false, commenters: [], children: [] },
     ],
   });
-  it("<script> や javascript: を含む入力はテキストにしかならない", async () => {
+  it("<script> and javascript: in input only ever become text", async () => {
     const payload = '<script>window.__pwn=1</script><img src=x onerror="window.__pwn=1">javascript:alert(1)';
     const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [evil(payload)] };
     await mount(source({ "acme/x": { snapshot: snap } }));
-    await menuItem("ツリー表示");
+    await click(row("acme/x#issue1"));
     expect(host.querySelector("script, img, iframe, object, embed")).toBeNull();
     for (const el of host.querySelectorAll("*")) {
       for (const attr of el.getAttributeNames()) expect(attr.startsWith("on")).toBe(false);
@@ -354,7 +430,7 @@ describe("安全な描画", () => {
   });
 });
 
-describe("リポジトリの追加・変更の導線", () => {
+describe("adding and changing repositories", () => {
   const INSTALL = "https://github.com/apps/atomaton-hub/installations/new";
   const mountWith = async (src: StoreSource, installUrl: string | null = INSTALL) => {
     await act(() => {
@@ -362,22 +438,22 @@ describe("リポジトリの追加・変更の導線", () => {
     });
   };
 
-  it("追加・変更のリンクはメニューにあり、installUrl を新しいタブで開く。未設定なら出ない", async () => {
+  it("the link lives in the menu and opens installUrl in a new tab; it is absent when unset", async () => {
     await mountWith(demo());
-    await click(host.querySelector('button[aria-label="メニュー"]'));
+    await click(host.querySelector('button[aria-label="Menu"]'));
     const l = host.querySelector<HTMLAnchorElement>("header a.install-link")!;
     expect(l.getAttribute("href")).toBe(INSTALL);
     expect(l.target).toBe("_blank");
     expect(l.rel).toBe("noopener noreferrer");
     render(null, host);
     await mountWith(demo(), null);
-    await click(host.querySelector('button[aria-label="メニュー"]'));
+    await click(host.querySelector('button[aria-label="Menu"]'));
     expect(host.querySelector("a.install-link")).toBeNull();
   });
 
-  it("リポジトリが 0 件ならインストールを案内する", async () => {
+  it("with zero repositories it points to the installation", async () => {
     await mountWith(source({}));
-    expect(text(host.querySelector("main"))).toContain("GitHub App をインストール");
+    expect(text(host.querySelector("main"))).toContain("Install the GitHub App");
     const a = [...host.querySelectorAll<HTMLAnchorElement>("main a")].find((x) => x.getAttribute("href") === INSTALL);
     expect(a).toBeTruthy();
   });
