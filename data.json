@@ -1,8 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T07:33:57.091Z",
+  "generatedAt": "2026-12-17T10:29:51.487Z",
+  "runNumber": "6",
   "issues": [
+    {
+      "number": 34,
+      "title": "ダッシュボードの作り直し：前回の内容を保持して即表示、並びを安定させ、認知負荷を下げる",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/34",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:29:50Z",
+      "prs": []
+    },
     {
       "number": 19,
       "title": "Cloudflare への配置（CD）を Atomaton の deploy で組む",
@@ -240,7 +255,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T07:33:46Z",
+      "updatedAt": "2026-12-17T07:33:58Z",
       "prs": [
         {
           "number": 32,
