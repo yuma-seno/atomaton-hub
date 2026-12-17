@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:41:20.971Z",
+  "generatedAt": "2026-12-17T10:42:20.703Z",
   "runNumber": "51",
   "issues": [
     {
@@ -43,14 +43,14 @@
           "number": 35,
           "title": "データ層：前回の内容を localStorage に保持し、取得中と表示用の状態を分ける",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/35",
-          "state": "running",
+          "state": "done",
           "parent": 34,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:41:20Z",
+          "updatedAt": "2026-12-17T10:42:18Z",
           "prs": [
             {
               "number": 38,
@@ -65,10 +65,10 @@
         }
       ],
       "progress": {
-        "done": 0,
+        "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T10:33:25Z",
+      "updatedAt": "2026-12-17T10:41:52Z",
       "prs": []
     },
     {
@@ -296,6 +296,20 @@
           "updatedAt": "2026-12-16T16:04:21Z"
         }
       ]
+    },
+    {
+      "number": 39,
+      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:41:35Z",
+      "prs": []
     },
     {
       "number": 31,
