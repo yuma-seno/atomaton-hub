@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:43:55.600Z",
-  "runNumber": "52",
+  "generatedAt": "2026-12-17T10:44:40.784Z",
+  "runNumber": "53",
   "issues": [
     {
       "number": 36,
@@ -19,6 +19,20 @@
       "prs": []
     },
     {
+      "number": 39,
+      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:44:29Z",
+      "prs": []
+    },
+    {
       "number": 34,
       "title": "ダッシュボードの作り直し：前回の内容を保持して即表示、並びを安定させ、認知負荷を下げる",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/34",
@@ -29,14 +43,14 @@
           "number": 41,
           "title": "UI の作り直し：要対応・止まっているものを最初に見せ、進行中を畳む",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/41",
-          "state": "open",
+          "state": "running",
           "parent": 34,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:43:26Z",
+          "updatedAt": "2026-12-17T10:44:39Z",
           "prs": []
         },
         {
@@ -94,20 +108,6 @@
           "updatedAt": "2026-12-17T10:43:15Z"
         }
       ]
-    },
-    {
-      "number": 39,
-      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T10:42:52Z",
-      "prs": []
     },
     {
       "number": 19,
