@@ -1,13 +1,27 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:34:37.826Z",
+  "generatedAt": "2026-12-17T10:35:25.940Z",
   "runNumber": "8",
   "issues": [
     {
       "number": 37,
       "title": "favicon に atomaton のロゴを設定する",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/37",
+      "state": "needs",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:35:24Z",
+      "prs": []
+    },
+    {
+      "number": 36,
+      "title": "ダッシュボードの UI 案を 3 つ、見た目で比べられる形で出す（#34 の UI 側）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/36",
       "state": "running",
       "parent": null,
       "children": [],
@@ -15,7 +29,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T10:34:37Z",
+      "updatedAt": "2026-12-17T10:35:24Z",
       "prs": []
     },
     {
@@ -272,20 +286,6 @@
           "updatedAt": "2026-12-16T16:04:21Z"
         }
       ]
-    },
-    {
-      "number": 36,
-      "title": "ダッシュボードの UI 案を 3 つ、見た目で比べられる形で出す（#34 の UI 側）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/36",
-      "state": "open",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T10:33:23Z",
-      "prs": []
     },
     {
       "number": 31,
