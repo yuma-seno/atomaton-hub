@@ -1291,6 +1291,44 @@
     ]
   },
   {
+    "path": "sessions/issue-37/engineer.json",
+    "agent": "engineer",
+    "messages": 18,
+    "calls": 7,
+    "failed": 1,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "bash": 5,
+      "fetch": 2
+    },
+    "acts": {
+      "other": 3,
+      "search": 2
+    },
+    "runs": [
+      {
+        "started": "2026-12-17T10:34:43Z",
+        "ended": "2026-12-17T10:34:59Z",
+        "seconds": 16,
+        "ended_because": "completed",
+        "messages": 18,
+        "compactions": 0,
+        "iterations": 8,
+        "server_calls": {
+          "shell": {
+            "bash": 5
+          },
+          "web": {
+            "fetch": 2
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-4/engineer.json",
     "agent": "engineer",
     "messages": 39,
