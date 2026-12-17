@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:32:08.396Z",
-  "runNumber": "76",
+  "generatedAt": "2026-12-17T16:33:27.221Z",
+  "runNumber": "73",
   "issues": [
     {
       "number": 36,
@@ -11,30 +11,6 @@
       "state": "running",
       "parent": null,
       "children": [
-        {
-          "number": 49,
-          "title": "Notifications core: detect newly needs-you / stalled items, keep read state in localStorage",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/49",
-          "state": "running",
-          "parent": 36,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T16:32:07Z",
-          "prs": [
-            {
-              "number": 51,
-              "title": "Notifications core: detect newly needs/stale items, read state in localStorage",
-              "url": "https://github.com/yuma-seno/atomaton-hub/pull/51",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T16:30:49Z"
-            }
-          ]
-        },
         {
           "number": 48,
           "title": "UI rebuild: list/card views of the repo tree, issue dialog, English UI",
@@ -46,8 +22,42 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T16:25:27Z",
-          "prs": []
+          "updatedAt": "2026-12-17T16:33:26Z",
+          "prs": [
+            {
+              "number": 52,
+              "title": "UI rebuild: list/card views, issue dialog, English UI",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/52",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T16:32:55Z"
+            }
+          ]
+        },
+        {
+          "number": 49,
+          "title": "Notifications core: detect newly needs-you / stalled items, keep read state in localStorage",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/49",
+          "state": "running",
+          "parent": 36,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T16:32:13Z",
+          "prs": [
+            {
+              "number": 51,
+              "title": "Notifications core: detect newly needs/stale items, read state in localStorage",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/51",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T16:30:49Z"
+            }
+          ]
         },
         {
           "number": 50,
