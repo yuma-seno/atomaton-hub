@@ -1,69 +1,71 @@
 import type { Ref } from "preact";
 import { useState } from "preact/hooks";
 import { type Filter, isFilterActive, toggle } from "./filter";
-import { agoJa } from "./format";
-import type { ThemeChoice } from "./settings";
+import { ago } from "./format";
+import type { ThemeChoice, ViewChoice } from "./settings";
 import { STATE_WORD } from "./states";
+import type { StatusFilter } from "./tree";
 
-const THEME_LABEL: Record<ThemeChoice, string> = { auto: "自動", light: "明", dark: "暗" };
+const THEME_LABEL: Record<ThemeChoice, string> = { auto: "Auto", light: "Light", dark: "Dark" };
 
 export interface HeaderProps {
   refreshing: boolean;
   progress: { done: number; total: number };
-  fromCache: boolean;
   lastSyncAt: number | null;
   now: number;
   failedCount: number;
   user: string | null;
   installUrl: string | null;
   theme: ThemeChoice;
-  treeView: boolean;
   onTheme: () => void;
   onRefresh: () => void;
   onSettings: () => void;
   onStatus: () => void;
   onHelp: () => void;
-  onToggleTree: () => void;
   onLogout: (() => void) | null;
 }
 
-/** 1 行: タイトル・更新状態・（失敗があれば）⚠・更新・テーマ・メニュー。 */
+/** 1 行: タイトル・更新状態・（通知ベル用の空き）・テーマ・メニュー。取得状況はメニューの中だけ。 */
 export function Header(p: HeaderProps) {
   const [menu, setMenu] = useState(false);
   const item = (fn: () => void) => () => {
     setMenu(false);
     fn();
   };
+  const pct = p.progress.total ? Math.round((p.progress.done / p.progress.total) * 100) : 0;
   return (
-    <header class="bar">
-      <h1>atomaton hub</h1>
-      <span class="meta">
-        {p.refreshing
-          ? `更新中… ${p.progress.done}/${p.progress.total}`
-          : p.fromCache
-            ? null
-            : `同期 ${p.lastSyncAt === null ? "—" : agoJa(p.now - p.lastSyncAt)}`}
+    <header class="top">
+      <b>atomaton hub</b>
+      <span class="sp" />
+      <span class="upd" role="status">
+        {p.refreshing ? (
+          <>
+            Updating {p.progress.done}/{p.progress.total}
+            <i style={{ "--pct": `${pct}%` } as Record<string, string>} />
+          </>
+        ) : p.lastSyncAt === null ? (
+          "Not updated yet"
+        ) : (
+          `Last updated ${ago(p.now - p.lastSyncAt)}`
+        )}
       </span>
-      {p.fromCache ? <span class="meta cached">前回のデータ{p.lastSyncAt !== null ? `（${agoJa(p.now - p.lastSyncAt)}）` : ""}</span> : null}
-      <span class="spacer" />
-      {p.failedCount > 0 ? (
-        <button type="button" class="fail-badge" onClick={p.onStatus} title="取得状況を開く">⚠ {p.failedCount} 件失敗</button>
-      ) : null}
-      <button type="button" onClick={p.onRefresh} title="今すぐ再取得">更新</button>
-      <button type="button" onClick={p.onTheme} title="テーマ（t）">テーマ: {THEME_LABEL[p.theme]}</button>
+      {/* 通知ベルの場所（更新状態とテーマの間）。通知機能が入るまで描かない。 */}
+      <button type="button" class="btn" onClick={p.onTheme} title="Theme (t)" aria-label={`Theme: ${THEME_LABEL[p.theme]}`}>
+        {THEME_LABEL[p.theme]}
+      </button>
       <div class="menu">
-        <button type="button" aria-label="メニュー" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+        <button type="button" class="btn" aria-label="Menu" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
         {menu ? (
           <div class="menu-pop" role="menu">
             {p.user ? <span class="user">@{p.user}</span> : null}
-            <button type="button" role="menuitem" onClick={item(p.onToggleTree)}>{p.treeView ? "一覧表示に戻る" : "ツリー表示"}</button>
-            <button type="button" role="menuitem" onClick={item(p.onStatus)}>取得状況</button>
-            <button type="button" role="menuitem" onClick={item(p.onSettings)}>設定</button>
-            <button type="button" role="menuitem" onClick={item(p.onHelp)}>キーボード操作</button>
+            <button type="button" role="menuitem" onClick={item(p.onRefresh)}>Refresh now</button>
+            <button type="button" role="menuitem" onClick={item(p.onStatus)}>Fetch status{p.failedCount ? ` (${p.failedCount} failed)` : ""}</button>
+            <button type="button" role="menuitem" onClick={item(p.onSettings)}>Settings</button>
+            <button type="button" role="menuitem" onClick={item(p.onHelp)}>Keyboard shortcuts</button>
             {p.installUrl ? (
-              <a class="install-link" role="menuitem" href={p.installUrl} target="_blank" rel="noopener noreferrer">リポジトリを追加・変更する</a>
+              <a class="install-link" role="menuitem" href={p.installUrl} target="_blank" rel="noopener noreferrer">Add or change repositories</a>
             ) : null}
-            {p.onLogout ? <button type="button" role="menuitem" onClick={item(p.onLogout)}>ログアウト</button> : null}
+            {p.onLogout ? <button type="button" role="menuitem" onClick={item(p.onLogout)}>Log out</button> : null}
           </div>
         ) : null}
       </div>
@@ -71,39 +73,58 @@ export function Header(p: HeaderProps) {
   );
 }
 
-export type SectionId = "needs" | "stale" | "running" | "rest";
-
-/** 要対応・止まっている・進行中の件数。押すとその区画へ。色だけに頼らず語を添える。 */
-export function Summary(props: { counts: { needs: number; stale: number; running: number }; onJump: (id: SectionId) => void }) {
-  const tile = (id: "needs" | "stale" | "running") => (
-    <button type="button" class={`tile s-${id}`} onClick={() => props.onJump(id)}>
-      <b>{props.counts[id]}</b> {STATE_WORD[id]}
-    </button>
-  );
+/** 見出し「N items need your turn」と、リスト / カードの切り替え。 */
+export function Hero(props: { needs: number; stale: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
+  const n = props.needs;
   return (
-    <div class="tiles">
-      {tile("needs")}
-      {tile("stale")}
-      {tile("running")}
+    <div class="hero">
+      <div>
+        <h1>
+          {n === 0 ? (
+            "Nothing needs your turn"
+          ) : (
+            <>
+              <span>{n}</span> {n === 1 ? "item needs" : "items need"} your turn
+            </>
+          )}
+        </h1>
+        <p>{props.stale} stalled · {props.running} in progress</p>
+      </div>
+      <div class="seg" role="group" aria-label="View">
+        {(["list", "card"] as const).map((v) => (
+          <button key={v} type="button" class={props.view === v ? "on" : ""} aria-pressed={props.view === v} onClick={() => props.onView(v)}>
+            {v === "list" ? "List" : "Card"}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-/** 絞り込みは検索とリポジトリだけ。 */
-export function FilterBar(props: { filter: Filter; repos: string[]; onChange: (f: Filter) => void; searchRef: Ref<HTMLInputElement> }) {
+const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "stale", "running"];
+
+/** 絞り込みは状態・リポジトリ・検索。 */
+export function FilterBar(props: {
+  filter: Filter;
+  status: StatusFilter;
+  counts: Record<StatusFilter, number>;
+  repos: string[];
+  onChange: (f: Filter) => void;
+  onStatus: (s: StatusFilter) => void;
+  searchRef: Ref<HTMLInputElement>;
+}) {
   const f = props.filter;
   return (
-    <div class="filters">
-      <input
-        ref={props.searchRef}
-        type="search"
-        name="q"
-        placeholder="/ 検索（タイトル・#番号・リポ・エージェント・作成者）"
-        value={f.q}
-        onInput={(e) => props.onChange({ ...f, q: (e.currentTarget as HTMLInputElement).value })}
-      />
+    <div class="fl">
+      <div class="seg" role="group" aria-label="Status">
+        {STATUS_OPTIONS.map((s) => (
+          <button key={s} type="button" class={props.status === s ? "on" : ""} aria-pressed={props.status === s} onClick={() => props.onStatus(s)}>
+            {s === "all" ? "All" : STATE_WORD[s]} {props.counts[s]}
+          </button>
+        ))}
+      </div>
       <details class="repo-filter">
-        <summary>リポ{f.repos.length ? `（${f.repos.length}）` : ""}</summary>
+        <summary>Repository{f.repos.length ? ` (${f.repos.length})` : ""}</summary>
         <div class="pop">
           {props.repos.map((r) => (
             <label key={r}>
@@ -113,7 +134,19 @@ export function FilterBar(props: { filter: Filter; repos: string[]; onChange: (f
           ))}
         </div>
       </details>
-      {isFilterActive(f) ? <button type="button" onClick={() => props.onChange({ repos: [], q: "" })}>解除</button> : null}
+      <input
+        ref={props.searchRef}
+        class="q"
+        type="search"
+        name="q"
+        placeholder="Search title, #number, repo, agent, author"
+        aria-label="Search"
+        value={f.q}
+        onInput={(e) => props.onChange({ ...f, q: (e.currentTarget as HTMLInputElement).value })}
+      />
+      {isFilterActive(f) || props.status !== "all" ? (
+        <button type="button" class="btn" onClick={() => { props.onChange({ repos: [], q: "" }); props.onStatus("all"); }}>Clear</button>
+      ) : null}
     </div>
   );
 }
