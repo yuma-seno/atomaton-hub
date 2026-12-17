@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "repo": "yuma-seno/atomaton-hub",
+  "generatedAt": "2026-12-17T04:38:48.932Z",
+  "issues": [
+    {
+      "number": 19,
+      "title": "Cloudflare への配置（CD）を Atomaton の deploy で組む",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/19",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-16T16:07:06Z",
+      "prs": [
+        {
+          "number": 20,
+          "title": "Cloudflare への配置（CD）を deploy.on_merge で組む",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/20",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-16T16:18:47Z"
+        }
+      ]
+    },
+    {
+      "number": 1,
+      "title": "統合ダッシュボードの初版を作る（GitHub 連携ログイン・Issue ツリーの横断表示）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/1",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 16,
+          "title": "auth の startLogin が /api/config の応答キーを読み違えている（#13 の修正）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/16",
+          "state": "done",
+          "parent": 1,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T15:59:28Z",
+          "prs": [
+            {
+              "number": 17,
+              "title": "auth: /api/config の応答キーを Worker に合わせる（#16）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/17",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T15:56:21Z"
+            }
+          ]
+        },
+        {
+          "number": 11,
+          "title": "UI と結線：優先キュー・ツリー・絞り込み・キーボード・テーマ・モバイル",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/11",
+          "state": "done",
+          "parent": 1,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T15:49:43Z",
+          "prs": [
+            {
+              "number": 15,
+              "title": "UI を実ストア（src/data）に接続（#11 の追従）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/15",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T15:48:45Z"
+            },
+            {
+              "number": 14,
+              "title": "UI：優先キュー・ツリー・絞り込み・キーボード・テーマ・モバイル（#11）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/14",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T15:43:32Z"
+            }
+          ]
+        },
+        {
+          "number": 10,
+          "title": "発見とポーリング：installations → data.json/index.html の ETag 取得とリポ別ストア",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/10",
+          "state": "done",
+          "parent": 1,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T15:41:31Z",
+          "prs": [
+            {
+              "number": 12,
+              "title": "data: 発見とポーリングのストア（installations → data.json/index.html）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/12",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T15:40:01Z"
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "title": "正規化と導出：index.html / data.json → RepoSnapshot、model/derive.ts",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/6",
+          "state": "done",
+          "parent": 1,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T15:33:30Z",
+          "prs": [
+            {
+              "number": 9,
+              "title": "正規化と導出：normalize.ts / derive.ts",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/9",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T15:29:46Z"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "title": "認証クライアント：ログイン・callback・githubFetch・トークン更新（ブラウザ側）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/5",
+          "state": "done",
+          "parent": 1,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T15:29:55Z",
+          "prs": [
+            {
+              "number": 8,
+              "title": "認証クライアント：ログイン・callback・githubFetch・トークン更新（#5）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/8",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T15:28:51Z"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "title": "Worker：/api/config・/api/token・/api/refresh（トークン交換と更新の中継）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/4",
+          "state": "done",
+          "parent": 1,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T15:29:11Z",
+          "prs": [
+            {
+              "number": 7,
+              "title": "Worker: /api/config・/api/token・/api/refresh",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/7",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T15:28:05Z"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "title": "骨組み・wrangler 設定・共通の型（RepoSnapshot）・README",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/2",
+          "state": "done",
+          "parent": 1,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T15:21:01Z",
+          "prs": [
+            {
+              "number": 3,
+              "title": "骨組み・wrangler 設定・RepoSnapshot 型・README",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/3",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T15:19:14Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 7,
+        "total": 7
+      },
+      "updatedAt": "2026-12-16T16:01:17Z",
+      "prs": [
+        {
+          "number": 18,
+          "title": "統合ダッシュボードの初版（GitHub 連携ログイン・Issue ツリーの横断表示）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/18",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-16T16:04:21Z"
+        }
+      ]
+    },
+    {
+      "number": 27,
+      "title": "Restore the local changes v0.45.0 overwrote",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/27",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T04:37:48Z",
+      "prs": []
+    },
+    {
+      "number": 30,
+      "title": "Restore the local changes v0.45.1 overwrote",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/30",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T04:37:46Z",
+      "prs": []
+    },
+    {
+      "number": 13,
+      "title": "auth の startLogin が /api/config の応答キーを読み違えている（client_id と clientId）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/13",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T01:34:41Z",
+      "prs": []
+    },
+    {
+      "number": 25,
+      "title": "ログイン後に、読めるリポジトリの一覧と追加・変更の導線を出す",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/25",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T01:34:19Z",
+      "prs": [
+        {
+          "number": 26,
+          "title": "ログイン後に読めているリポジトリの一覧と追加・変更リンクを出す",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/26",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T01:33:08Z"
+        }
+      ]
+    },
+    {
+      "number": 21,
+      "title": "GitHub App の Client ID と slug を設定して、ログインできるようにする",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/21",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T01:22:32Z",
+      "prs": [
+        {
+          "number": 22,
+          "title": "GitHub App の Client ID と slug を設定する",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/22",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-16T17:57:07Z"
+        }
+      ]
+    }
+  ]
+}
