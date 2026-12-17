@@ -4,6 +4,9 @@ import { buildTrees, countByDisplayState, nodeUrl, type TreeEntry } from "../mod
 import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
 import { FilterBar, Header, Hero } from "./Header";
 import { IssueDialog } from "./IssueDialog";
+import { Bell, type NotifyPort, useUnread } from "./Notifications";
+import { notifications } from "../notify/store";
+import type { NotifyEvent } from "../notify/store";
 import { Banners, HelpDialog, LoginPanel, NoRepos, SettingsDialog, Skeleton, StatusDialog } from "./Panels";
 import { applyTheme, loadSettings, loadTheme, loadView, nextTheme, saveSettings, saveTheme, saveView, toThresholds, type Settings, type ThemeChoice, type ViewChoice } from "./settings";
 import type { StoreSource } from "./source";
@@ -25,6 +28,7 @@ export interface AppProps {
   loadUser?: () => Promise<string | null>;
   loadInstallUrl?: () => Promise<string | null>;
   openUrl?: (url: string) => void;
+  notify?: NotifyPort;
 }
 
 const defaultOpen = (url: string) => void window.open(url, "_blank", "noopener,noreferrer");
@@ -34,7 +38,7 @@ function isTyping(t: EventTarget | null): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 }
 
-export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, openUrl = defaultOpen }: AppProps) {
+export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, openUrl = defaultOpen, notify = notifications }: AppProps) {
   const [authState, setAuthState] = useState<AuthState>("signed-in");
   const [, setVersion] = useState(0);
   const [now, setNow] = useState(clock());
@@ -126,6 +130,16 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
     setSettings(s);
     saveSettings(s);
   };
+  // 通知の行: 今のデータにあればダイアログ、無ければ GitHub を新しいタブで（/issues/N は PR にも転送される）。
+  const openEvent = (e: NotifyEvent) => {
+    const hit = [...lookup].find(([, v]) => v.repo === e.repo && v.entry.node.number === e.number);
+    if (hit) openRow(hit[0]);
+    else openUrl(`https://github.com/${e.repo}/issues/${e.number}`);
+  };
+  const unread = useUnread(notify);
+  useEffect(() => {
+    document.title = unread > 0 ? `(${unread}) atomaton hub` : "atomaton hub";
+  }, [unread]);
   const openRow = (key: string) => {
     setSelected(key);
     setDialogKey(key);
@@ -216,6 +230,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         failedCount={state.failed.length}
         user={user}
         installUrl={installUrl}
+        bell={<Bell store={notify} now={now} onOpen={openEvent} />}
         theme={theme}
         onTheme={cycleTheme}
         onRefresh={() => source.refreshNow()}
