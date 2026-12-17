@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:42:52.519Z",
-  "runNumber": "52",
+  "generatedAt": "2026-12-17T10:42:53.994Z",
+  "runNumber": "9",
   "issues": [
     {
       "number": 36,
@@ -16,6 +16,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-17T10:40:30Z",
+      "prs": []
+    },
+    {
+      "number": 39,
+      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:42:52Z",
       "prs": []
     },
     {
@@ -296,20 +310,6 @@
           "updatedAt": "2026-12-16T16:04:21Z"
         }
       ]
-    },
-    {
-      "number": 39,
-      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
-      "state": "open",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T10:42:47Z",
-      "prs": []
     },
     {
       "number": 31,
