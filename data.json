@@ -1,8 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T11:22:31.457Z",
-  "runNumber": "66",
+  "generatedAt": "2026-12-17T11:25:55.796Z",
   "issues": [
     {
       "number": 36,
@@ -136,7 +135,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:22:29Z"
+          "updatedAt": "2026-12-17T11:22:36Z"
         }
       ]
     },
@@ -144,14 +143,14 @@
       "number": 19,
       "title": "Cloudflare への配置（CD）を Atomaton の deploy で組む",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/19",
-      "state": "running",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-16T16:07:06Z",
+      "updatedAt": "2026-12-17T11:23:18Z",
       "prs": [
         {
           "number": 20,
@@ -168,7 +167,7 @@
       "number": 1,
       "title": "統合ダッシュボードの初版を作る（GitHub 連携ログイン・Issue ツリーの横断表示）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/1",
-      "state": "running",
+      "state": "done",
       "parent": null,
       "children": [
         {
@@ -353,7 +352,7 @@
         "done": 7,
         "total": 7
       },
-      "updatedAt": "2026-12-16T16:01:17Z",
+      "updatedAt": "2026-12-17T11:22:56Z",
       "prs": [
         {
           "number": 18,
