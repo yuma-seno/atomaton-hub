@@ -1,4 +1,4 @@
-import type { Ref } from "preact";
+import type { ComponentChildren, Ref } from "preact";
 import { useState } from "preact/hooks";
 import { type Filter, isFilterActive, toggle } from "./filter";
 import { ago } from "./format";
@@ -16,6 +16,8 @@ export interface HeaderProps {
   failedCount: number;
   user: string | null;
   installUrl: string | null;
+  /** 通知ベル（更新状態とテーマの間）。 */
+  bell: ComponentChildren;
   theme: ThemeChoice;
   onTheme: () => void;
   onRefresh: () => void;
@@ -25,7 +27,7 @@ export interface HeaderProps {
   onLogout: (() => void) | null;
 }
 
-/** 1 行: タイトル・更新状態・（通知ベル用の空き）・テーマ・メニュー。取得状況はメニューの中だけ。 */
+/** 1 行: タイトル・更新状態・通知ベル・テーマ・メニュー。取得状況はメニューの中だけ。 */
 export function Header(p: HeaderProps) {
   const [menu, setMenu] = useState(false);
   const item = (fn: () => void) => () => {
@@ -49,7 +51,7 @@ export function Header(p: HeaderProps) {
           `Last updated ${ago(p.now - p.lastSyncAt)}`
         )}
       </span>
-      {/* 通知ベルの場所（更新状態とテーマの間）。通知機能が入るまで描かない。 */}
+      {p.bell}
       <button type="button" class="btn" onClick={p.onTheme} title="Theme (t)" aria-label={`Theme: ${THEME_LABEL[p.theme]}`}>
         {THEME_LABEL[p.theme]}
       </button>

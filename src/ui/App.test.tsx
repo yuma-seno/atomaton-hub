@@ -310,10 +310,10 @@ describe("header and loading", () => {
     expect(host.querySelector(".skeleton, .empty")).toBeNull();
   });
 
-  it("leaves no slot rendered for notifications, and puts fetch status in the menu only", async () => {
+  it("puts the bell between the update status and the theme button, and fetch status in the menu only", async () => {
     await mount(demo());
     expect(host.querySelector("header .fail-badge, .repo-list")).toBeNull();
-    expect([...host.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label"))).toEqual(["Theme: Auto", "Menu"]);
+    expect([...host.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label"))).toEqual(["Notifications, 0 unread", "Theme: Auto", "Menu"]);
   });
 
   it("without a cache, shows only a skeleton and the progress", async () => {
