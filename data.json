@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:49:48.031Z",
-  "runNumber": "56",
+  "generatedAt": "2026-12-17T10:50:50.301Z",
+  "runNumber": "55",
   "issues": [
     {
       "number": 36,
@@ -17,6 +17,30 @@
       },
       "updatedAt": "2026-12-17T10:40:30Z",
       "prs": []
+    },
+    {
+      "number": 37,
+      "title": "favicon に atomaton のロゴを設定する",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/37",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:50:06Z",
+      "prs": [
+        {
+          "number": 40,
+          "title": "favicon に atomaton のロゴを設定する",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/40",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T10:50:46Z"
+        }
+      ]
     },
     {
       "number": 39,
@@ -36,8 +60,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:49:47Z",
-          "prs": []
+          "updatedAt": "2026-12-17T10:50:41Z",
+          "prs": [
+            {
+              "number": 44,
+              "title": "フォルダ整理：fixtures 移動・README 構成節・.gitignore",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/44",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T10:50:38Z"
+            }
+          ]
         }
       ],
       "progress": {
@@ -109,30 +143,6 @@
       },
       "updatedAt": "2026-12-17T10:43:54Z",
       "prs": []
-    },
-    {
-      "number": 37,
-      "title": "favicon に atomaton のロゴを設定する",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/37",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T10:43:43Z",
-      "prs": [
-        {
-          "number": 40,
-          "title": "favicon に atomaton のロゴを設定する",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/40",
-          "state": "OPEN",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T10:49:33Z"
-        }
-      ]
     },
     {
       "number": 19,
