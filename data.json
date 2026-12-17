@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:29:43.677Z",
+  "generatedAt": "2026-12-17T16:30:53.551Z",
   "runNumber": "75",
   "issues": [
     {
@@ -22,16 +22,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T16:27:27Z",
+          "updatedAt": "2026-12-17T16:30:08Z",
           "prs": [
             {
               "number": 51,
               "title": "Notifications core: detect newly needs/stale items, read state in localStorage",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/51",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T16:29:41Z"
+              "updatedAt": "2026-12-17T16:30:49Z"
             }
           ]
         },
