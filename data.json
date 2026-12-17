@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T11:01:59.485Z",
+  "generatedAt": "2026-12-17T11:03:08.613Z",
   "runNumber": "58",
   "issues": [
     {
@@ -15,7 +15,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T10:58:59Z",
+      "updatedAt": "2026-12-17T11:02:36Z",
       "prs": []
     },
     {
@@ -75,16 +75,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:49:02Z",
+          "updatedAt": "2026-12-17T11:02:24Z",
           "prs": [
             {
               "number": 43,
               "title": "UI の作り直し：要対応・止まっているを最初に見せ、進行中を畳む",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/43",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:01:57Z"
+              "updatedAt": "2026-12-17T11:03:04Z"
             }
           ]
         },
