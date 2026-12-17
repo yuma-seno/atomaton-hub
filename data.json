@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:10:50.023Z",
-  "runNumber": "31",
+  "generatedAt": "2026-12-17T16:23:18.286Z",
+  "runNumber": "32",
   "issues": [
     {
       "number": 36,
       "title": "ダッシュボードの UI 案を 3 つ、見た目で比べられる形で出す（#34 の UI 側）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/36",
-      "state": "needs",
+      "state": "running",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T16:10:48Z",
+      "updatedAt": "2026-12-17T16:23:17Z",
       "prs": []
     },
     {
       "number": 47,
       "title": "Restore the local changes v0.45.2 overwrote",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/47",
-      "state": "open",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T15:54:01Z",
+      "updatedAt": "2026-12-17T16:23:14Z",
       "prs": []
     },
     {
