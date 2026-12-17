@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildQueue, buildTrees } from "../model/derive";
 import { EMPTY_FILTER, type Filter, matchesAge, matchesFilter, parseHash, serializeHash } from "./filter";
-import { demoSnapshots } from "./demo";
+import { demoSnapshots } from "./fixtures/demo";
 import { filterGroups, flattenTree } from "./tree";
 
 const NOW = 1_800_000_000_000;

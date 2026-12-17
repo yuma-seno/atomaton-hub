@@ -1,4 +1,4 @@
-import type { Node, RepoSnapshot } from "../model/types";
+import type { Node, RepoSnapshot } from "../../model/types";
 
 /** テスト用のデモデータ（fixture 形）。本番のコードからは読まない。 */
 const H = 3_600_000;

@@ -6,7 +6,7 @@ import type { AuthState } from "../auth";
 import type { Node, RepoSnapshot } from "../model/types";
 import { App, type AuthPort } from "./App";
 import type { RepoEntry, StoreSource, StoreState } from "./source";
-import { demoSnapshots } from "./demo";
+import { demoSnapshots } from "./fixtures/demo";
 
 const NOW = 1_800_000_000_000;
 let host: HTMLElement;
