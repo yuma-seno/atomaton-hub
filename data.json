@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T11:10:34.563Z",
+  "generatedAt": "2026-12-17T11:11:21.355Z",
   "runNumber": "64",
   "issues": [
     {
@@ -15,7 +15,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T11:08:51Z",
+      "updatedAt": "2026-12-17T11:10:57Z",
       "prs": []
     },
     {
@@ -54,8 +54,18 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T11:10:34Z",
-      "prs": []
+      "updatedAt": "2026-12-17T11:11:20Z",
+      "prs": [
+        {
+          "number": 46,
+          "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/46",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:10:55Z"
+        }
+      ]
     },
     {
       "number": 34,
@@ -117,16 +127,16 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-17T11:06:11Z",
+      "updatedAt": "2026-12-17T11:10:59Z",
       "prs": [
         {
           "number": 45,
           "title": "ダッシュボードの作り直し：前回の内容を保持して即表示、並びを安定、認知負荷を下げる (#34)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/45",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:10:29Z"
+          "updatedAt": "2026-12-17T11:11:14Z"
         }
       ]
     },
