@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T11:28:03.808Z",
-  "runNumber": "67",
+  "generatedAt": "2026-12-17T11:32:00.473Z",
+  "runNumber": "68",
   "issues": [
     {
       "number": 36,
@@ -136,7 +136,31 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:27:55Z"
+          "updatedAt": "2026-12-17T11:31:56Z"
+        }
+      ]
+    },
+    {
+      "number": 19,
+      "title": "Cloudflare への配置（CD）を Atomaton の deploy で組む",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/19",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:30:26Z",
+      "prs": [
+        {
+          "number": 20,
+          "title": "Cloudflare への配置（CD）を deploy.on_merge で組む",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/20",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-16T16:18:47Z"
         }
       ]
     },
@@ -329,7 +353,7 @@
         "done": 7,
         "total": 7
       },
-      "updatedAt": "2026-12-17T11:26:43Z",
+      "updatedAt": "2026-12-17T11:28:18Z",
       "prs": [
         {
           "number": 18,
@@ -339,30 +363,6 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-16T16:04:21Z"
-        }
-      ]
-    },
-    {
-      "number": 19,
-      "title": "Cloudflare への配置（CD）を Atomaton の deploy で組む",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/19",
-      "state": "done",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T11:23:18Z",
-      "prs": [
-        {
-          "number": 20,
-          "title": "Cloudflare への配置（CD）を deploy.on_merge で組む",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/20",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-16T16:18:47Z"
         }
       ]
     },
