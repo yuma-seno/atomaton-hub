@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T11:40:36.796Z",
+  "generatedAt": "2026-12-17T11:41:38.912Z",
   "runNumber": "70",
   "issues": [
     {
@@ -127,16 +127,16 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T11:11:20Z",
+      "updatedAt": "2026-12-17T11:40:59Z",
       "prs": [
         {
           "number": 46,
           "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/46",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:40:34Z"
+          "updatedAt": "2026-12-17T11:41:35Z"
         }
       ]
     },
