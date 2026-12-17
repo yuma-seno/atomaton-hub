@@ -6,11 +6,11 @@ export const nodeKey = (repo: string, n: { kind: string; number: number }) => `$
 export const repoKey = (repo: string) => `repo:${repo}`;
 
 /** 絞り込みに合うノードとその祖先だけを残す。リポの絞り込みもここで行う。 */
-export function filterGroups(groups: RepoGroup[], f: Filter, now: number): RepoGroup[] {
+export function filterGroups(groups: RepoGroup[], f: Filter): RepoGroup[] {
   if (!isFilterActive(f)) return groups;
   const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
     const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
-    return children.length || matchesFilter({ repo, node: e.node, display: e.display }, f, now) ? { ...e, children } : null;
+    return children.length || matchesFilter({ repo, node: e.node }, f) ? { ...e, children } : null;
   };
   return groups
     .filter((g) => !f.repos.length || f.repos.includes(g.repo))
