@@ -1456,6 +1456,44 @@
     ]
   },
   {
+    "path": "sessions/pr-23/engineer.json",
+    "agent": "engineer",
+    "messages": 13,
+    "calls": 3,
+    "failed": 1,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "bash": 2,
+      "commit_and_push": 1
+    },
+    "acts": {
+      "other": 1,
+      "edit": 1
+    },
+    "runs": [
+      {
+        "started": "2026-12-17T02:09:12Z",
+        "ended": "2026-12-17T02:09:29Z",
+        "seconds": 17,
+        "ended_because": "completed",
+        "messages": 13,
+        "compactions": 0,
+        "iterations": 4,
+        "server_calls": {
+          "github": {
+            "commit_and_push": 1
+          },
+          "shell": {
+            "bash": 2
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/pr-24/reviewer.json",
     "agent": "reviewer",
     "messages": 11,
