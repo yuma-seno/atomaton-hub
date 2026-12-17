@@ -1,22 +1,9 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T11:25:55.796Z",
+  "generatedAt": "2026-12-17T11:26:08.333Z",
+  "runNumber": "22",
   "issues": [
-    {
-      "number": 36,
-      "title": "ダッシュボードの UI 案を 3 つ、見た目で比べられる形で出す（#34 の UI 側）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/36",
-      "state": "needs",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T11:21:28Z",
-      "prs": []
-    },
     {
       "number": 34,
       "title": "ダッシュボードの作り直し：前回の内容を保持して即表示、並びを安定させ、認知負荷を下げる",
@@ -89,6 +76,20 @@
           "updatedAt": "2026-12-17T11:11:35Z"
         }
       ]
+    },
+    {
+      "number": 36,
+      "title": "ダッシュボードの UI 案を 3 つ、見た目で比べられる形で出す（#34 の UI 側）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/36",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:26:07Z",
+      "prs": []
     },
     {
       "number": 39,
