@@ -1826,7 +1826,7 @@
     ]
   },
   {
-    "path": "sessions/issue-36/designer.json",
+    "path": "sessions/issue-36/archive/designer-4.json",
     "agent": "designer",
     "messages": 135,
     "calls": 59,
@@ -1968,6 +1968,53 @@
         "server_calls": {
           "shell": {
             "bash": 1
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
+    "path": "sessions/issue-36/designer.json",
+    "agent": "designer",
+    "messages": 50,
+    "calls": 20,
+    "failed": 2,
+    "refused": 0,
+    "skills": [
+      "screenshot"
+    ],
+    "reported": true,
+    "tools": {
+      "bash": 14,
+      "load_skill": 1,
+      "write": 1,
+      "read": 3,
+      "publish_draft": 1
+    },
+    "acts": {
+      "other": 11,
+      "edit": 3
+    },
+    "runs": [
+      {
+        "started": "2026-12-17T15:16:11Z",
+        "ended": "2026-12-17T15:18:48Z",
+        "seconds": 157,
+        "ended_because": "completed",
+        "messages": 50,
+        "compactions": 0,
+        "iterations": 20,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 3,
+            "write": 1
+          },
+          "shell": {
+            "bash": 14
           }
         },
         "loop_recoveries": 0
