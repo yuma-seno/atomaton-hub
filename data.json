@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:43:44.689Z",
-  "runNumber": "17",
+  "generatedAt": "2026-12-17T10:43:55.600Z",
+  "runNumber": "52",
   "issues": [
     {
       "number": 36,
@@ -17,30 +17,6 @@
       },
       "updatedAt": "2026-12-17T10:40:30Z",
       "prs": []
-    },
-    {
-      "number": 37,
-      "title": "favicon に atomaton のロゴを設定する",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/37",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T10:43:43Z",
-      "prs": [
-        {
-          "number": 40,
-          "title": "favicon に atomaton のロゴを設定する",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/40",
-          "state": "OPEN",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T10:43:15Z"
-        }
-      ]
     },
     {
       "number": 34,
@@ -92,8 +68,32 @@
         "done": 1,
         "total": 2
       },
-      "updatedAt": "2026-12-17T10:43:29Z",
+      "updatedAt": "2026-12-17T10:43:54Z",
       "prs": []
+    },
+    {
+      "number": 37,
+      "title": "favicon に atomaton のロゴを設定する",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/37",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:43:43Z",
+      "prs": [
+        {
+          "number": 40,
+          "title": "favicon に atomaton のロゴを設定する",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/40",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T10:43:15Z"
+        }
+      ]
     },
     {
       "number": 39,
