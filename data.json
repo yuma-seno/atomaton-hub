@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:35:25.248Z",
-  "runNumber": "7",
+  "generatedAt": "2026-12-17T10:37:48.670Z",
+  "runNumber": "49",
   "issues": [
     {
       "number": 37,
@@ -50,8 +50,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:34:07Z",
-          "prs": []
+          "updatedAt": "2026-12-17T10:37:47Z",
+          "prs": [
+            {
+              "number": 38,
+              "title": "データ層: キャッシュ保持と、取得中/表示用の状態分離 (#35)",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/38",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T10:37:21Z"
+            }
+          ]
         }
       ],
       "progress": {
