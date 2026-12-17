@@ -81,7 +81,37 @@ function compareQueue(a: QueueRow, b: QueueRow): number {
   // needs / stale は待ちが長い（更新が古い）順、running / open は新しい順
   const waitingFirst = a.display === "needs" || a.display === "stale";
   const byAge = waitingFirst ? a.node.updatedAt - b.node.updatedAt : b.node.updatedAt - a.node.updatedAt;
-  return byAge || a.repo.localeCompare(b.repo) || a.node.number - b.node.number;
+  // 同順位は (repo, number) で決める。入力の並び（取得の到着順）に依存させない。
+  return byAge || (a.repo < b.repo ? -1 : a.repo > b.repo ? 1 : 0) || a.node.number - b.node.number;
+}
+
+/** 行の識別子。repo 内で番号は Issue と PR で共有なので (repo, number) で一意。 */
+export function nodeKey(repo: string, node: Pick<Node, "number">): string {
+  return `${repo}#${node.number}`;
+}
+
+/**
+ * 前回の表示から新規になった、または状態が変わったノードの識別子。
+ * 前回のスナップショットが無いリポは比べる相手がないので、全部が新規とは数えない。
+ */
+export function changedNodeKeys(prev: Record<string, RepoSnapshot | null>, next: Record<string, RepoSnapshot | null>): string[] {
+  const out: string[] = [];
+  for (const [repo, snap] of Object.entries(next)) {
+    const before = prev[repo];
+    if (!snap || !before) continue;
+    const old = new Map<number, State>();
+    const index = (node: Node) => {
+      old.set(node.number, node.state);
+      node.children.forEach(index);
+    };
+    before.roots.forEach(index);
+    const visit = (node: Node) => {
+      if (old.get(node.number) !== node.state) out.push(nodeKey(repo, node));
+      node.children.forEach(visit);
+    };
+    snap.roots.forEach(visit);
+  }
+  return out.sort();
 }
 
 function toRef(node: Node): AncestorRef {

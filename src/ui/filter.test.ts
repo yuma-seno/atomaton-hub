@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildQueue, buildTrees } from "../model/derive";
-import { EMPTY_FILTER, type Filter, matchesAge, matchesFilter, parseHash, serializeHash } from "./filter";
 import { demoSnapshots } from "./fixtures/demo";
+import { EMPTY_FILTER, type Filter, matchesFilter, parseHash, serializeHash } from "./filter";
 import { filterGroups, flattenTree } from "./tree";
 
 const NOW = 1_800_000_000_000;
@@ -9,27 +9,16 @@ const snaps = demoSnapshots(NOW);
 
 describe("hash の往復", () => {
   it("絞り込みを hash にして同じ値に戻せる", () => {
-    const f: Filter = { repos: ["acme/widgets", "acme/legacy"], states: ["needs", "stale"], age: "7d+", q: "fix #20 & más" };
+    const f: Filter = { repos: ["acme/widgets", "acme/legacy"], q: "fix #20 & más" };
     expect(parseHash(serializeHash(f))).toEqual(f);
   });
   it("空の絞り込みは空の hash、不正な値は捨てる", () => {
     expect(serializeHash(EMPTY_FILTER)).toBe("");
-    expect(parseHash("#state=needs,bogus&age=2y")).toEqual({ ...EMPTY_FILTER, states: ["needs"] });
+    // 廃止した state / age は読まない
+    expect(parseHash("#state=needs,bogus&age=2y")).toEqual(EMPTY_FILTER);
   });
   it("トークンらしい値は hash に出ない（出せる項目が絞り込みだけ）", () => {
-    expect(Object.keys(parseHash("#access_token=abc&state=needs"))).toEqual(["repos", "states", "age", "q"]);
-  });
-});
-
-describe("古さ", () => {
-  it("<1h <1d <7d は上限、7d+ は下限", () => {
-    const H = 3_600_000;
-    expect(matchesAge("1h", 59 * 60_000)).toBe(true);
-    expect(matchesAge("1h", H)).toBe(false);
-    expect(matchesAge("1d", 23 * H)).toBe(true);
-    expect(matchesAge("7d", 6 * 24 * H)).toBe(true);
-    expect(matchesAge("7d+", 7 * 24 * H)).toBe(true);
-    expect(matchesAge("7d+", 6 * 24 * H)).toBe(false);
+    expect(Object.keys(parseHash("#access_token=abc&state=needs"))).toEqual(["repos", "q"]);
   });
 });
 
@@ -46,7 +35,7 @@ describe("キューの並びと件数", () => {
 
 describe("検索", () => {
   const row = buildQueue(snaps, NOW).find((r) => r.node.number === 9)!;
-  const m = (q: string) => matchesFilter(row, { ...EMPTY_FILTER, q }, NOW);
+  const m = (q: string) => matchesFilter(row, { ...EMPTY_FILTER, q });
   it("タイトル・#番号・リポ名・エージェント・作成者に当たる", () => {
     expect(m("threshold")).toBe(true);
     expect(m("#9")).toBe(true);
@@ -78,7 +67,7 @@ describe("ツリー", () => {
     expect(flattenTree(groups, { "acme/widgets#issue1": false }).some((i) => i.key === "acme/widgets#issue2")).toBe(false);
   });
   it("絞り込みは一致したノードとその祖先を残す", () => {
-    const only = filterGroups(groups, { ...EMPTY_FILTER, states: ["needs"] }, NOW);
+    const only = filterGroups(groups, { ...EMPTY_FILTER, q: "waiting" });
     const keys = flattenTree(only, {}).map((i) => i.key);
     expect(keys).toContain("acme/widgets#issue1");
     expect(keys).toContain("acme/widgets#issue2");
