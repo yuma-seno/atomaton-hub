@@ -1,8 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T04:38:51.208Z",
+  "generatedAt": "2026-12-17T07:28:37.700Z",
+  "runNumber": "5",
   "issues": [
+    {
+      "number": 31,
+      "title": "README の URL を yuma-seno.workers.dev に合わせる",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/31",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T07:28:37Z",
+      "prs": []
+    },
     {
       "number": 19,
       "title": "Cloudflare への配置（CD）を Atomaton の deploy で組む",
