@@ -4,11 +4,12 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ�
 
 ## 構成
 
-- `src/model/types.ts` — 共通の型（`RepoSnapshot` / `Node` / `State`）
-- `src/auth/` `src/data/` `src/model/` `src/ui/` — 各モジュール境界
-- `worker/index.ts` — Worker の入口。`/api/*` は現状 501 を返すだけ
-- `wrangler.jsonc` — assets（`dist`）、`run_worker_first: ["/api/*"]`、SPA フォールバック
-- `public/_headers` — CSP（ビルド時に `dist/_headers` へコピーされる）
+- `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
+- テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
+- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` を扱う
+- `public/` — 中身は `dist/` にそのままコピーされる。今は CSP を書いた `_headers` のみ
+- `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
+- ルートの設定ファイル、`index.html`、`.github/**` はビルド・デプロイ・atomaton の仕組みが決まった場所から読むので動かさない
 
 ## GitHub App の登録手順
 
@@ -73,11 +74,11 @@ https://atomaton-hub.yuma-seno.workers.dev
 
 ---
 
-# atomaton-template
+# atomaton の導入メモ
 
 atomaton（GitHub Actions で動くエージェント配布物）を導入済みのテンプレートリポジトリです。「Use this template」からリポジトリを作ると、atomaton が入った状態で始められます。
 
-- 導入バージョン: v0.27.0
+- 導入バージョンは `.github/atomaton-release.json` を見る
 
 ## 作った後にやること
 
