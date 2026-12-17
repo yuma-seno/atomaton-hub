@@ -32,17 +32,27 @@ export function NoRepos(props: { installUrl: string | null }) {
   );
 }
 
-export function RepoList(props: { entries: [string, RepoEntry][]; installUrl: string | null }) {
+/** メニューの「取得状況」。読めたリポ・失敗したリポ（前回のデータを表示中）を出す。 */
+export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; now: number; installUrl: string | null; onClose: () => void }) {
   const sorted = [...props.entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return (
-    <section class="panel repo-list" aria-label="読めているリポジトリ">
-      <h2>読めているリポジトリ（{sorted.length}）</h2>
+    <div class="dialog repo-list" role="dialog" aria-label="取得状況">
+      <h2>取得状況（{sorted.length}）</h2>
       <ul>
         {sorted.map(([repo, e]) => {
-          const failed = e.lastError !== null;
+          const failed = props.failed.includes(repo);
           return (
             <li key={repo} class={failed ? "failed" : "ok"} data-status={failed ? "failed" : "ok"}>
-              <b>{repo}</b> <span>{failed ? "読めなかった（取得失敗）" : e.snapshot ? "読めた" : "読み込み中"}</span>
+              <b>{repo}</b>{" "}
+              <span>
+                {failed
+                  ? e.lastSuccessAt !== null
+                    ? `取得失敗（前回 ${agoJa(props.now - e.lastSuccessAt)}のデータを表示中）`
+                    : "読めなかった（取得失敗）"
+                  : e.snapshot
+                    ? "読めた"
+                    : "読み込み中"}
+              </span>
             </li>
           );
         })}
@@ -52,17 +62,13 @@ export function RepoList(props: { entries: [string, RepoEntry][]; installUrl: st
           <a href={props.installUrl} target="_blank" rel="noopener noreferrer">リポジトリを追加・変更する</a>
         </p>
       ) : null}
-    </section>
+      <div class="actions"><button type="button" onClick={props.onClose}>閉じる</button></div>
+    </div>
   );
 }
 
-export function Banners(props: {
-  auth: AuthState;
-  onLogin: () => void;
-  failed: [string, RepoEntry][];
-  now: number;
-  rateLimitedUntil: number | null;
-}) {
+/** 認証切れとレート制限だけ。取得失敗はここに積まず、ヘッダーの ⚠ 1 つにまとめる。 */
+export function Banners(props: { auth: AuthState; onLogin: () => void; now: number; rateLimitedUntil: number | null }) {
   return (
     <div class="banners">
       {props.auth === "reauth-required" ? (
@@ -76,14 +82,16 @@ export function Banners(props: {
           GitHub API のレート制限中です。{new Date(props.rateLimitedUntil).toLocaleTimeString()} 以降に再取得します。
         </div>
       ) : null}
-      {props.failed.map(([repo, e]) => (
-        <div class="banner fail" key={repo} role="status">
-          <b>{repo}</b>
-          <span>
-            {e.lastSuccessAt !== null ? `最終取得 ${agoJa(props.now - e.lastSuccessAt)}・取得失敗（前回のデータを表示中）` : "取得失敗（まだ取得できていません）"}
-          </span>
-        </div>
-      ))}
+    </div>
+  );
+}
+
+/** キャッシュが無い読み込み中。骨組みと進み具合だけを出す。 */
+export function Skeleton(props: { progress: { done: number; total: number } }) {
+  return (
+    <div class="skeleton" role="status" aria-label="読み込み中">
+      <p>読み込み中 {props.progress.done}/{props.progress.total}</p>
+      {[0, 1, 2].map((i) => <div class="bone" key={i} />)}
     </div>
   );
 }
@@ -96,13 +104,13 @@ export function SettingsDialog(props: { settings: Settings; onChange: (s: Settin
   return (
     <div class="dialog" role="dialog" aria-label="設定">
       <h2>設定</h2>
-      <p>更新がこの時間を超えた running / open を stale として扱います。</p>
+      <p>更新がこの時間を超えた進行中・open を「止まっている」として扱います。</p>
       <label>
-        running を stale にするまで（時間）
+        進行中を「止まっている」にするまで（時間）
         <input type="number" min="1" step="1" name="runningHours" value={props.settings.runningHours} onInput={set("runningHours")} />
       </label>
       <label>
-        open を stale にするまで（日）
+        open を「止まっている」にするまで（日）
         <input type="number" min="1" step="1" name="openDays" value={props.settings.openDays} onInput={set("openDays")} />
       </label>
       <div class="actions">
@@ -116,11 +124,9 @@ export function SettingsDialog(props: { settings: Settings; onChange: (s: Settin
 const KEYS: [string, string][] = [
   ["j / k", "下 / 上へ移動"],
   ["Enter / o", "GitHub で開く（ツリーのリポ行は開閉）"],
-  ["h / l（← / →）", "畳む / 開く"],
+  ["h / l（← / →）", "畳む / 開く（行の親の道筋と PR・ツリー）"],
   ["/", "検索"],
   ["Esc", "閉じる・検索と絞り込みを解除"],
-  ["1 / 2", "キュー / ツリー"],
-  ["n / s / r", "needs / stale / running で絞り込み"],
   ["t", "テーマ切り替え"],
   ["?", "このヘルプ"],
 ];

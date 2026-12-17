@@ -2,8 +2,10 @@
 // トークンは扱わない: GitHub への要求は githubFetch だけを通し、URL・トークンはログにも lastError にも出さない。
 
 import { githubFetch, subscribeAuthState, type AuthState } from "../auth";
+import { changedNodeKeys } from "../model/derive";
 import { parseDataJson, parseIndexHtml, type NormalizeResult } from "../model/normalize";
 import type { RepoSnapshot } from "../model/types";
+import { clearCache, loadCache, saveCache } from "./cache";
 
 export interface RepoState {
   /** 失敗しても前回の値を残す。失敗を「空」として扱わないため。 */
@@ -16,8 +18,21 @@ export interface RepoState {
 
 export interface StoreState {
   discovering: boolean;
+  /** 表示用。取得 1 周が終わった時にだけ丸ごと差し替わる（途中のリポの到着では変わらない）。 */
   repos: Record<string, RepoState>;
   rateLimitedUntil: number | null;
+  /** 取得 1 周の進み。done は取得を終えた数（成功・失敗・対象外）、total は対象数。 */
+  progress: { done: number; total: number };
+  /** 取得中（発見を含む）。 */
+  refreshing: boolean;
+  /** repos がまだ前回の保存値のとき true。1 周終わると false。 */
+  fromCache: boolean;
+  /** repos を最後に差し替えた（キャッシュ由来ならその保存時の）時刻。 */
+  lastSyncAt: number | null;
+  /** repos のうち直近の取得に失敗したリポ（前回の内容は repos に残る）。 */
+  failed: string[];
+  /** 直近の差し替えで新規になった・状態が変わったノードの nodeKey（derive.ts）。 */
+  changed: string[];
 }
 
 export const POLL_INTERVAL_MS = 60_000;
@@ -34,7 +49,34 @@ class RateLimited extends Error {
 }
 class NotFound extends Error {}
 
-let state: StoreState = { discovering: false, repos: {}, rateLimitedUntil: null };
+// 保存値のユーザー。取得のたびに /user で確かめ、違えば消す。null は保存値なし。
+let owner: string | null = null;
+let verified = false;
+// 取得中の写し。1 周が終わるまで state.repos には入れない。
+let work: Record<string, RepoState> = {};
+// ユーザー切替・ログアウトのたびに進める。古い周が新しい状態へ書き込むのを防ぐ。
+let epoch = 0;
+
+const cache = loadCache();
+if (cache) owner = cache.login;
+
+function emptyState(): StoreState {
+  return {
+    discovering: false,
+    repos: {},
+    rateLimitedUntil: null,
+    progress: { done: 0, total: 0 },
+    refreshing: false,
+    fromCache: false,
+    lastSyncAt: null,
+    failed: [],
+    changed: [],
+  };
+}
+
+let state: StoreState = cache
+  ? { ...emptyState(), repos: cache.repos, fromCache: true, lastSyncAt: cache.syncedAt, failed: failedOf(cache.repos) }
+  : emptyState();
 const listeners = new Set<() => void>();
 // リポごとの ETag。どのファイルの ETag かを持つ（別ファイルへ If-None-Match を送らないため）。
 const etags = new Map<string, { source: "data.json" | "index.html"; etag: string }>();
@@ -60,10 +102,57 @@ function setState(patch: Partial<StoreState>) {
   for (const l of [...listeners]) l();
 }
 
+function failedOf(repos: Record<string, RepoState>): string[] {
+  return Object.keys(repos).filter((n) => !repos[n].excluded && repos[n].lastError !== null).sort();
+}
+
 function patchRepo(name: string, patch: Partial<RepoState>) {
-  const cur = state.repos[name];
-  if (!cur) return;
-  setState({ repos: { ...state.repos, [name]: { ...cur, ...patch } } });
+  const cur = work[name];
+  if (cur) work[name] = { ...cur, ...patch };
+}
+
+/** 保存値も表示も捨てる。前のユーザーの内容を残さない。 */
+function reset() {
+  epoch++;
+  owner = null;
+  verified = false;
+  work = {};
+  etags.clear();
+  lastDiscoveryAt = null;
+  clearCache();
+  setState({ ...emptyState(), discovering: state.discovering, rateLimitedUntil: state.rateLimitedUntil });
+}
+
+/** 取得 1 周の結果を表示用へ 1 回だけ入れる。 */
+function commit() {
+  const repos = work;
+  const snaps = (r: Record<string, RepoState>) => Object.fromEntries(Object.entries(r).map(([n, v]) => [n, v.snapshot]));
+  const now = Date.now();
+  setState({
+    repos,
+    fromCache: false,
+    lastSyncAt: now,
+    failed: failedOf(repos),
+    changed: changedNodeKeys(snaps(state.repos), snaps(repos)),
+  });
+  if (owner !== null) saveCache({ login: owner, syncedAt: now, repos });
+}
+
+/** 今のトークンのユーザーを確かめる。保存値が別人のものなら捨てる。確かめられなければ false。 */
+async function verifyUser(): Promise<boolean> {
+  if (verified) return true;
+  let login: unknown = null;
+  try {
+    const res = await api("/user", { headers: { accept: "application/vnd.github+json" } });
+    if (res.ok) login = ((await res.json()) as { login?: unknown }).login;
+  } catch (e) {
+    if (e instanceof RateLimited) throw e;
+  }
+  if (typeof login !== "string") return false;
+  if (owner !== null && owner !== login) reset();
+  owner = login;
+  verified = true;
+  return true;
 }
 
 const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
@@ -123,12 +212,12 @@ async function discover() {
     const repos: Record<string, RepoState> = {};
     for (const name of names) {
       // 除外は解除して再確認させる。
-      const prev = state.repos[name];
+      const prev = work[name];
       repos[name] = prev ? { ...prev, excluded: false } : { snapshot: null, lastSuccessAt: null, lastError: null, excluded: false };
     }
     for (const name of etags.keys()) if (!names.has(name)) etags.delete(name);
     lastDiscoveryAt = Date.now();
-    setState({ repos });
+    work = repos;
   } catch (e) {
     if (e instanceof RateLimited) throw e;
     // 失敗したら前回の一覧を保ち、次の周期で再試行する。
@@ -160,7 +249,7 @@ async function fetchRepo(repo: string) {
   let failure = "invalid dashboard data";
 
   for (const file of sources) {
-    const etag = known?.source === file && state.repos[repo]?.snapshot ? known.etag : null;
+    const etag = known?.source === file && work[repo]?.snapshot ? known.etag : null;
     let r;
     try {
       r = await readFile(repo, file, etag);
@@ -193,23 +282,33 @@ async function fetchRepo(repo: string) {
   throw new Error(failure);
 }
 
-async function pool(names: string[]) {
+/** 全部取り終えたら true。止められた（非表示・ログアウト・レート制限）なら false。 */
+async function pool(names: string[]): Promise<boolean> {
   const queue = [...names];
+  let completed = true;
+  let done = 0;
+  const finish = () => setState({ progress: { done: ++done, total: names.length } });
   const worker = async () => {
     for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
-      if (!active() || state.rateLimitedUntil !== null) return;
+      if (!active() || state.rateLimitedUntil !== null) {
+        completed = false;
+        return;
+      }
       try {
         await fetchRepo(name);
       } catch (e) {
         if (e instanceof RateLimited) {
           setState({ rateLimitedUntil: e.until });
+          completed = false;
           return;
         }
         patchRepo(name, { lastError: e instanceof Error ? e.message : "fetch failed" });
       }
+      finish();
     }
   };
   await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, names.length) }, worker));
+  return completed;
 }
 
 // ---------------------------------------------------------------- 周期
@@ -217,12 +316,21 @@ async function pool(names: string[]) {
 async function runCycle() {
   if (state.rateLimitedUntil !== null && state.rateLimitedUntil <= Date.now()) setState({ rateLimitedUntil: null });
   if (state.rateLimitedUntil !== null) return;
+  setState({ refreshing: true });
   try {
+    if (!(await verifyUser())) return;
+    const mine = epoch;
+    work = { ...state.repos };
     if (lastDiscoveryAt === null || Date.now() - lastDiscoveryAt >= DISCOVERY_INTERVAL_MS) await discover();
-    const names = Object.keys(state.repos).filter((n) => !state.repos[n].excluded);
-    await pool(names);
+    const names = Object.keys(work).filter((n) => !work[n].excluded);
+    setState({ progress: { done: 0, total: names.length } });
+    if ((await pool(names)) && mine === epoch) commit();
+    else lastDiscoveryAt = null; // 途中で止まった周の発見結果は表示に入らない。次の周で発見し直す。
   } catch (e) {
     if (e instanceof RateLimited) setState({ rateLimitedUntil: e.until });
+    lastDiscoveryAt = null;
+  } finally {
+    setState({ refreshing: false });
   }
 }
 
@@ -253,7 +361,12 @@ function onVisibility() {
 function onAuth(next: AuthState) {
   auth = next;
   if (next === "signed-in") void cycle();
-  else schedule();
+  else {
+    // 次に signed-in になるトークンが同じユーザーとは限らない。確かめ直す。
+    verified = false;
+    if (next === "signed-out") reset();
+    schedule();
+  }
 }
 
 // ---------------------------------------------------------------- 公開
