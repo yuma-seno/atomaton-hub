@@ -1,17 +1,17 @@
 import type { AuthState } from "../auth";
-import { agoJa } from "./format";
+import { ago } from "./format";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
 import type { RepoEntry } from "./source";
 
 export function LoginPanel(props: { onLogin: () => void; installUrl: string | null }) {
   return (
     <section class="panel login">
-      <h2>GitHub と連携してください</h2>
-      <p>atomaton を導入したリポジトリを横断して、人の判断待ち・実行中・止まっている項目を 1 画面で見ます。</p>
-      <button type="button" class="primary" onClick={props.onLogin}>GitHub と連携</button>
+      <h2>Connect to GitHub</h2>
+      <p>See what is waiting for you, in progress or stalled across every repository that uses atomaton, on one screen.</p>
+      <button type="button" class="primary" onClick={props.onLogin}>Connect GitHub</button>
       {props.installUrl ? (
         <p>
-          まだ App をインストールしていない場合は <a href={props.installUrl} target="_blank" rel="noopener noreferrer">GitHub App をインストール</a> してください。
+          If you have not installed the app yet, <a href={props.installUrl} target="_blank" rel="noopener noreferrer">install the GitHub App</a>.
         </p>
       ) : null}
     </section>
@@ -21,11 +21,11 @@ export function LoginPanel(props: { onLogin: () => void; installUrl: string | nu
 export function NoRepos(props: { installUrl: string | null }) {
   return (
     <section class="panel">
-      <h2>表示できるリポジトリがありません</h2>
-      <p>まず GitHub App をインストールしてください。インストールのときに hub に読ませるリポジトリを選びます。`atomaton-dashboard` ブランチを持つリポジトリがここに並びます。</p>
+      <h2>No repositories to show</h2>
+      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here.</p>
       {props.installUrl ? (
         <p>
-          <a href={props.installUrl} target="_blank" rel="noopener noreferrer">GitHub App をインストール／リポジトリを追加</a>
+          <a href={props.installUrl} target="_blank" rel="noopener noreferrer">Install the GitHub App or add repositories</a>
         </p>
       ) : null}
     </section>
@@ -36,8 +36,8 @@ export function NoRepos(props: { installUrl: string | null }) {
 export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; now: number; installUrl: string | null; onClose: () => void }) {
   const sorted = [...props.entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return (
-    <div class="dialog repo-list" role="dialog" aria-label="取得状況">
-      <h2>取得状況（{sorted.length}）</h2>
+    <div class="dialog repo-list" role="dialog" aria-label="Fetch status">
+      <h2>Fetch status ({sorted.length})</h2>
       <ul>
         {sorted.map(([repo, e]) => {
           const failed = props.failed.includes(repo);
@@ -47,11 +47,11 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
               <span>
                 {failed
                   ? e.lastSuccessAt !== null
-                    ? `取得失敗（前回 ${agoJa(props.now - e.lastSuccessAt)}のデータを表示中）`
-                    : "読めなかった（取得失敗）"
+                    ? `Fetch failed (showing data from ${ago(props.now - e.lastSuccessAt)})`
+                    : "Could not be read (fetch failed)"
                   : e.snapshot
-                    ? "読めた"
-                    : "読み込み中"}
+                    ? "Read"
+                    : "Loading"}
               </span>
             </li>
           );
@@ -59,10 +59,10 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
       </ul>
       {props.installUrl ? (
         <p>
-          <a href={props.installUrl} target="_blank" rel="noopener noreferrer">リポジトリを追加・変更する</a>
+          <a href={props.installUrl} target="_blank" rel="noopener noreferrer">Add or change repositories</a>
         </p>
       ) : null}
-      <div class="actions"><button type="button" onClick={props.onClose}>閉じる</button></div>
+      <div class="actions"><button type="button" onClick={props.onClose}>Close</button></div>
     </div>
   );
 }
@@ -73,13 +73,13 @@ export function Banners(props: { auth: AuthState; onLogin: () => void; now: numb
     <div class="banners">
       {props.auth === "reauth-required" ? (
         <div class="banner warn" role="alert">
-          <span>認証の有効期限が切れました。表示中のデータはそのままです。</span>
-          <button type="button" onClick={props.onLogin}>再ログイン</button>
+          <span>Your sign-in has expired. The data on screen is unchanged.</span>
+          <button type="button" onClick={props.onLogin}>Sign in again</button>
         </div>
       ) : null}
       {props.rateLimitedUntil !== null && props.rateLimitedUntil > props.now ? (
         <div class="banner warn" role="status">
-          GitHub API のレート制限中です。{new Date(props.rateLimitedUntil).toLocaleTimeString()} 以降に再取得します。
+          Rate-limited by the GitHub API. The next fetch is after {new Date(props.rateLimitedUntil).toLocaleTimeString()}.
         </div>
       ) : null}
     </div>
@@ -89,8 +89,8 @@ export function Banners(props: { auth: AuthState; onLogin: () => void; now: numb
 /** キャッシュが無い読み込み中。骨組みと進み具合だけを出す。 */
 export function Skeleton(props: { progress: { done: number; total: number } }) {
   return (
-    <div class="skeleton" role="status" aria-label="読み込み中">
-      <p>読み込み中 {props.progress.done}/{props.progress.total}</p>
+    <div class="skeleton" role="status" aria-label="Loading">
+      <p>Loading {props.progress.done}/{props.progress.total}</p>
       {[0, 1, 2].map((i) => <div class="bone" key={i} />)}
     </div>
   );
@@ -102,39 +102,39 @@ export function SettingsDialog(props: { settings: Settings; onChange: (s: Settin
     if (Number.isFinite(v) && v > 0) props.onChange({ ...props.settings, [k]: v });
   };
   return (
-    <div class="dialog" role="dialog" aria-label="設定">
-      <h2>設定</h2>
-      <p>更新がこの時間を超えた進行中・open を「止まっている」として扱います。</p>
+    <div class="dialog" role="dialog" aria-label="Settings">
+      <h2>Settings</h2>
+      <p>In progress and open items not updated for longer than this are treated as Stalled.</p>
       <label>
-        進行中を「止まっている」にするまで（時間）
+        Mark In progress as Stalled after (hours)
         <input type="number" min="1" step="1" name="runningHours" value={props.settings.runningHours} onInput={set("runningHours")} />
       </label>
       <label>
-        open を「止まっている」にするまで（日）
+        Mark Open as Stalled after (days)
         <input type="number" min="1" step="1" name="openDays" value={props.settings.openDays} onInput={set("openDays")} />
       </label>
       <div class="actions">
-        <button type="button" onClick={() => props.onChange(DEFAULT_SETTINGS)}>既定に戻す</button>
-        <button type="button" onClick={props.onClose}>閉じる</button>
+        <button type="button" onClick={() => props.onChange(DEFAULT_SETTINGS)}>Reset to defaults</button>
+        <button type="button" onClick={props.onClose}>Close</button>
       </div>
     </div>
   );
 }
 
 const KEYS: [string, string][] = [
-  ["j / k", "下 / 上へ移動"],
-  ["Enter / o", "GitHub で開く（ツリーのリポ行は開閉）"],
-  ["h / l（← / →）", "畳む / 開く（行の親の道筋と PR・ツリー）"],
-  ["/", "検索"],
-  ["Esc", "閉じる・検索と絞り込みを解除"],
-  ["t", "テーマ切り替え"],
-  ["?", "このヘルプ"],
+  ["j / k", "Move down / up"],
+  ["Enter / o", "Open details (repository rows expand or collapse)"],
+  ["h / l (← / →)", "Collapse / expand"],
+  ["/", "Search"],
+  ["Esc", "Close; clear search and filters"],
+  ["t", "Change theme"],
+  ["?", "This help"],
 ];
 
 export function HelpDialog(props: { onClose: () => void }) {
   return (
-    <div class="dialog" role="dialog" aria-label="キーボード操作">
-      <h2>キーボード操作</h2>
+    <div class="dialog" role="dialog" aria-label="Keyboard shortcuts">
+      <h2>Keyboard shortcuts</h2>
       <dl>
         {KEYS.map(([k, d]) => (
           <div key={k}>
@@ -143,7 +143,7 @@ export function HelpDialog(props: { onClose: () => void }) {
           </div>
         ))}
       </dl>
-      <div class="actions"><button type="button" onClick={props.onClose}>閉じる</button></div>
+      <div class="actions"><button type="button" onClick={props.onClose}>Close</button></div>
     </div>
   );
 }

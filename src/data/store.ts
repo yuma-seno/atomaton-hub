@@ -5,6 +5,7 @@ import { githubFetch, subscribeAuthState, type AuthState } from "../auth";
 import { changedNodeKeys } from "../model/derive";
 import { parseDataJson, parseIndexHtml, type NormalizeResult } from "../model/normalize";
 import type { RepoSnapshot } from "../model/types";
+import { notifications } from "../notify/store";
 import { clearCache, loadCache, saveCache } from "./cache";
 
 export interface RepoState {
@@ -128,13 +129,16 @@ function commit() {
   const repos = work;
   const snaps = (r: Record<string, RepoState>) => Object.fromEntries(Object.entries(r).map(([n, v]) => [n, v.snapshot]));
   const now = Date.now();
+  const before = snaps(state.repos);
+  const after = snaps(repos);
   setState({
     repos,
     fromCache: false,
     lastSyncAt: now,
     failed: failedOf(repos),
-    changed: changedNodeKeys(snaps(state.repos), snaps(repos)),
+    changed: changedNodeKeys(before, after),
   });
+  notifications.ingest(before, after);
   if (owner !== null) saveCache({ login: owner, syncedAt: now, repos });
 }
 

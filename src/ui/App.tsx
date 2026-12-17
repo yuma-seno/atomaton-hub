@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AuthState } from "../auth";
-import { buildQueue, buildTrees, nodeUrl } from "../model/derive";
-import { type Filter, matchesFilter, parseHash, serializeHash } from "./filter";
+import { buildTrees, countByDisplayState, nodeUrl, type TreeEntry } from "../model/derive";
+import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
+import { FilterBar, Header, Hero } from "./Header";
+import { IssueDialog } from "./IssueDialog";
+import { Bell, type NotifyPort, useUnread } from "./Notifications";
+import { notifications } from "../notify/store";
+import type { NotifyEvent } from "../notify/store";
 import { Banners, HelpDialog, LoginPanel, NoRepos, SettingsDialog, Skeleton, StatusDialog } from "./Panels";
-import { FilterBar, Header, type SectionId, Summary } from "./Header";
-import { doneRows, type ListRow, Queue, repoCounts, rowKey, Section } from "./Queue";
-import { applyTheme, loadSettings, loadTheme, nextTheme, saveSettings, saveTheme, toThresholds, type Settings, type ThemeChoice } from "./settings";
+import { applyTheme, loadSettings, loadTheme, loadView, nextTheme, saveSettings, saveTheme, saveView, toThresholds, type Settings, type ThemeChoice, type ViewChoice } from "./settings";
 import type { StoreSource } from "./source";
-import { Tree } from "./Tree";
-import { filterGroups, flattenTree } from "./tree";
+import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, type StatusFilter, type TreeItem } from "./tree";
+import { CardView, ListView } from "./Views";
 
 /** 認証モジュール（src/auth）との接点。テストでは差し替える。 */
 export interface AuthPort {
@@ -25,10 +28,9 @@ export interface AppProps {
   loadUser?: () => Promise<string | null>;
   loadInstallUrl?: () => Promise<string | null>;
   openUrl?: (url: string) => void;
+  notify?: NotifyPort;
 }
 
-/** 初期の開閉。進行中と、そのほかは畳む。幅によらず同じ（スマホでも要対応と止まっているだけ開く）。 */
-const INITIAL_OPEN: Record<SectionId, boolean> = { needs: true, stale: true, running: false, rest: false };
 const defaultOpen = (url: string) => void window.open(url, "_blank", "noopener,noreferrer");
 
 function isTyping(t: EventTarget | null): boolean {
@@ -36,18 +38,17 @@ function isTyping(t: EventTarget | null): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 }
 
-export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, openUrl = defaultOpen }: AppProps) {
+export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, openUrl = defaultOpen, notify = notifications }: AppProps) {
   const [authState, setAuthState] = useState<AuthState>("signed-in");
   const [, setVersion] = useState(0);
   const [now, setNow] = useState(clock());
   const [filter, setFilterState] = useState<Filter>(() => parseHash(location.hash));
-  const [view, setView] = useState<"queue" | "tree">("queue");
-  const [open, setOpenSections] = useState(INITIAL_OPEN);
-  const [jump, setJump] = useState<SectionId | null>(null);
-  const [rowOpen, setRowOpen] = useState<Record<string, boolean>>({});
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [view, setViewState] = useState<ViewChoice>(loadView);
   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [overlay, setOverlay] = useState<"help" | "settings" | "status" | null>(null);
+  const [dialogKey, setDialogKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [user, setUser] = useState<string | null>(null);
@@ -65,10 +66,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
     if (authState === "signed-in") void loadUser?.().then(setUser, () => setUser(null));
   }, [authState, loadUser]);
   useEffect(() => void loadInstallUrl?.().then(setInstallUrl, () => setInstallUrl(null)), [loadInstallUrl]);
-  useEffect(() => {
-    if (jump) document.getElementById(`sec-${jump}`)?.scrollIntoView?.({ block: "start" });
-    setJump(null);
-  }, [jump]);
 
   const setFilter = useCallback((f: Filter) => {
     setFilterState(f);
@@ -88,39 +85,42 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const changed = useMemo(() => new Set(state.changed), [state.changed]);
   const failedAt = new Map(state.failed.map((r) => [r, state.repos[r]?.lastSuccessAt ?? null]));
 
-  const sections = useMemo(() => {
-    const keep = (r: ListRow) => matchesFilter(r, filter);
-    const queue = buildQueue(snapshots, now, thresholds).filter(keep);
-    const of = (d: string) => queue.filter((r) => r.display === d);
-    return {
-      needs: of("needs"),
-      stale: of("stale"),
-      running: of("running"),
-      rest: [...of("open"), ...doneRows(snapshots).filter(keep)] as ListRow[],
+  // 取得中は state が差し替わるまで同じ並びを保つ（#35）。並びは buildTrees が決める。
+  const allGroups = useMemo(() => buildTrees(snapshots, now, thresholds), [state, now, thresholds]);
+  const counts = useMemo(() => countByDisplayState(snapshots, now, thresholds), [state, now, thresholds]);
+  const statusCounts: Record<StatusFilter, number> = {
+    all: countEntries(allGroups.flatMap((g) => g.trees)).total,
+    needs: counts.needs,
+    stale: counts.stale,
+    running: counts.running,
+  };
+  const expandAll = status !== "all" || isFilterActive(filter);
+  const groups = useMemo(() => filterGroups(allGroups, filter, status), [allGroups, filter, status]);
+  const lookup = useMemo(() => {
+    const m = new Map<string, { repo: string; entry: TreeEntry }>();
+    const walk = (repo: string, e: TreeEntry) => {
+      m.set(nodeKey(repo, e.node), { repo, entry: e });
+      e.children.forEach((c) => walk(repo, c));
     };
-  }, [state, now, thresholds, filter]);
-  const treeItems = useMemo(
-    () => flattenTree(filterGroups(buildTrees(snapshots, now, thresholds), filter), overrides),
-    [state, now, thresholds, filter, overrides],
+    for (const g of allGroups) g.trees.forEach((t) => walk(g.repo, t));
+    return m;
+  }, [allGroups]);
+
+  // 見えている行。キー操作の移動先。カードは needs / stalled の無いリポを畳む。
+  const items: TreeItem[] = useMemo(
+    () =>
+      view === "list"
+        ? flattenTree(groups, overrides, expandAll)
+        : groups.flatMap((g) => (!expandAll && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null))),
+    [view, groups, overrides, expandAll],
   );
 
-  // 選択可能な項目と、その Enter / o の挙き先。見えている行だけ。
-  const nav = useMemo(() => {
-    if (view === "queue") {
-      const rows = (Object.keys(sections) as SectionId[]).flatMap((id) => (open[id] ? sections[id] : []));
-      return rows.map((r) => ({ key: rowKey(r), url: nodeUrl(r.repo, r.node), parentKey: null as string | null, hasChildren: true, expanded: !!rowOpen[rowKey(r)] }));
-    }
-    return treeItems.map((i) => ({ key: i.key, url: i.entry ? nodeUrl(i.repo, i.entry.node) : null, parentKey: i.parentKey, hasChildren: i.hasChildren, expanded: i.expanded }));
-  }, [view, sections, open, rowOpen, treeItems]);
-
   const setOpen = (key: string, o: boolean) => setOverrides((v) => ({ ...v, [key]: o }));
-  const toggleSection = (id: SectionId) => setOpenSections((o) => ({ ...o, [id]: !o[id] }));
-  const jumpTo = (id: SectionId) => {
-    setOpenSections((o) => ({ ...o, [id]: true }));
-    setJump(id);
+  const toggleKey = (key: string) => setOpen(key, !items.find((i) => i.key === key)?.expanded);
+  const setView = (v: ViewChoice) => {
+    setViewState(v);
+    saveView(v);
   };
-  // 行は queue では詳細の開閉、tree では子の開閉。
-  const setExpanded = (key: string, o: boolean) => (view === "queue" ? setRowOpen((v) => ({ ...v, [key]: o })) : setOpen(key, o));
   const cycleTheme = () => {
     const t = nextTheme(theme);
     setTheme(t);
@@ -130,48 +130,66 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
     setSettings(s);
     saveSettings(s);
   };
+  // 通知の行: 今のデータにあればダイアログ、無ければ GitHub を新しいタブで（/issues/N は PR にも転送される）。
+  const openEvent = (e: NotifyEvent) => {
+    const hit = [...lookup].find(([, v]) => v.repo === e.repo && v.entry.node.number === e.number);
+    if (hit) openRow(hit[0]);
+    else openUrl(`https://github.com/${e.repo}/issues/${e.number}`);
+  };
+  const unread = useUnread(notify);
+  useEffect(() => {
+    document.title = unread > 0 ? `(${unread}) atomaton hub` : "atomaton hub";
+  }, [unread]);
+  const openRow = (key: string) => {
+    setSelected(key);
+    setDialogKey(key);
+  };
 
   // キー操作。毎回の描画で作り直し、最新の状態を見る。
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape") {
-      if (overlay) setOverlay(null);
+      if (dialogKey) setDialogKey(null);
+      else if (overlay) setOverlay(null);
       else if (isTyping(e.target)) {
         (e.target as HTMLElement).blur();
         if (filter.q) setFilter({ ...filter, q: "" });
       } else {
         setFilter({ repos: [], q: "" });
+        setStatus("all");
         setSelected(null);
       }
       return;
     }
-    if (isTyping(e.target) || overlay) return;
-    const idx = nav.findIndex((n) => n.key === selected);
-    const cur = idx >= 0 ? nav[idx] : null;
+    if (isTyping(e.target) || overlay || dialogKey) return;
+    const idx = items.findIndex((n) => n.key === selected);
+    const cur = idx >= 0 ? items[idx] : null;
     switch (e.key) {
       case "j":
       case "ArrowDown":
-        if (nav.length) setSelected(nav[Math.min(nav.length - 1, idx + 1)].key);
+        if (items.length) setSelected(items[Math.min(items.length - 1, idx + 1)].key);
         break;
       case "k":
       case "ArrowUp":
-        if (nav.length) setSelected(nav[Math.max(0, idx - 1)].key);
+        if (items.length) setSelected(items[Math.max(0, idx - 1)].key);
         break;
       case "Enter":
       case "o":
-        if (cur?.url) openUrl(cur.url);
+        // フォーカス中のボタンやリンクは自分の動作を持つ。
+        if ((e.target as HTMLElement).closest?.("button, a, [role=button]")) return;
+        if (cur?.entry) setDialogKey(cur.key);
         else if (cur?.hasChildren) setOpen(cur.key, !cur.expanded);
         break;
       case "h":
       case "ArrowLeft":
         if (!cur) break;
-        if (cur.hasChildren && cur.expanded) setExpanded(cur.key, false);
+        if (cur.hasChildren && cur.expanded) setOpen(cur.key, false);
         else if (cur.parentKey) setSelected(cur.parentKey);
         break;
       case "l":
       case "ArrowRight":
-        if (cur?.hasChildren && !cur.expanded) setExpanded(cur.key, true);
+        if (cur?.hasChildren && !cur.expanded) setOpen(cur.key, true);
         break;
       case "/":
         searchRef.current?.focus();
@@ -199,38 +217,26 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const signedOut = authState === "signed-out";
   const repoNames = entries.map(([r]) => r).sort();
   const loading = entries.length === 0 && (state.refreshing || state.discovering);
-
-  // 行を押すと選択し、親の道筋と PR を開閉する。
-  const pickRow = (key: string) => {
-    setSelected(key);
-    setRowOpen((v) => ({ ...v, [key]: !v[key] }));
-  };
-
-  const section = (id: SectionId, label: string, empty: string, showState = false) => (
-    <Section id={id} label={label} count={sections[id].length} open={open[id]} onToggle={() => toggleSection(id)} hint={repoCounts(sections[id])}>
-      <Queue rows={sections[id]} now={now} selectedKey={selected} expanded={rowOpen} changed={changed} failedAt={failedAt} showState={showState} empty={empty} onSelect={pickRow} />
-    </Section>
-  );
+  const dialog = dialogKey ? lookup.get(dialogKey) : undefined;
+  const shared = { now, selectedKey: selected, changed, failedAt, onOpen: openRow, onToggle: toggleKey };
 
   return (
     <div class="app">
       <Header
         refreshing={state.refreshing}
         progress={state.progress}
-        fromCache={state.fromCache}
         lastSyncAt={state.lastSyncAt}
         now={now}
         failedCount={state.failed.length}
         user={user}
         installUrl={installUrl}
+        bell={<Bell store={notify} now={now} onOpen={openEvent} />}
         theme={theme}
-        treeView={view === "tree"}
         onTheme={cycleTheme}
         onRefresh={() => source.refreshNow()}
         onSettings={() => setOverlay("settings")}
         onStatus={() => setOverlay("status")}
         onHelp={() => setOverlay("help")}
-        onToggleTree={() => setView(view === "tree" ? "queue" : "tree")}
         onLogout={signedOut ? null : auth.logout}
       />
       <Banners auth={authState} onLogin={auth.login} now={now} rateLimitedUntil={state.rateLimitedUntil} />
@@ -244,22 +250,22 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
             <NoRepos installUrl={installUrl} />
           ) : (
             <>
-              <Summary counts={{ needs: sections.needs.length, stale: sections.stale.length, running: sections.running.length }} onJump={jumpTo} />
-              <FilterBar filter={filter} repos={repoNames} onChange={setFilter} searchRef={searchRef} />
-              {view === "queue" ? (
-                <>
-                  {section("needs", "要対応", "いま判断を待っているものはありません。")}
-                  {section("stale", "止まっている", "止まっているものはありません。")}
-                  {section("running", "進行中", "進行中のものはありません。")}
-                  {section("rest", "そのほか open・完了", "該当するものはありません。", true)}
-                </>
+              <Hero needs={counts.needs} stale={counts.stale} running={counts.running} view={view} onView={setView} />
+              <FilterBar filter={filter} status={status} counts={statusCounts} repos={repoNames} onChange={setFilter} onStatus={setStatus} searchRef={searchRef} />
+              {groups.length === 0 ? (
+                <p class="empty">Nothing matches the current filters.</p>
+              ) : view === "list" ? (
+                <ListView {...shared} groups={groups} items={items} />
               ) : (
-                <Tree items={treeItems} now={now} selectedKey={selected} onSelect={setSelected} onToggle={(k) => setOpen(k, !treeItems.find((i) => i.key === k)?.expanded)} />
+                <CardView {...shared} groups={groups} overrides={overrides} expandAll={expandAll} />
               )}
             </>
           )}
         </main>
       )}
+      {dialog ? (
+        <IssueDialog repo={dialog.repo} entry={dialog.entry} now={now} changed={changed} onOpenTab={openUrl} onSelect={setDialogKey} onClose={() => setDialogKey(null)} />
+      ) : null}
       {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
       {overlay === "settings" ? <SettingsDialog settings={settings} onChange={changeSettings} onClose={() => setOverlay(null)} /> : null}
       {overlay === "status" ? <StatusDialog entries={entries} failed={state.failed} now={now} installUrl={installUrl} onClose={() => setOverlay(null)} /> : null}
