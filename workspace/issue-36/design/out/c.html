@@ -1,0 +1,46 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>案C コンパクト一覧＋絞り込み</title><style>
+:root{--bg:#f4f6f8;--sf:#fff;--sf2:#f0f2f5;--tx:#1b1f24;--mu:#566170;--ln:#dfe3e8;
+--needs:#c62828;--needs-bg:#fdeceb;--stale:#a85a00;--stale-bg:#fff1dc;--running:#1565c0;--running-bg:#e6f0fc;--open:#566170;--open-bg:#eceff3;--done:#2e7d32;--done-bg:#e7f4e8;--ac:#1565c0}
+:root[data-theme=dark]{--bg:#0e1115;--sf:#171b21;--sf2:#1e242c;--tx:#e8ebef;--mu:#9aa5b3;--ln:#2a313a;
+--needs:#ff8a80;--needs-bg:#3b1c1d;--stale:#ffb74d;--stale-bg:#392a12;--running:#7db9f5;--running-bg:#14263b;--open:#9aa5b3;--open-bg:#232a33;--done:#86cd8a;--done-bg:#17291a;--ac:#7db9f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1115;--sf:#171b21;--sf2:#1e242c;--tx:#e8ebef;--mu:#9aa5b3;--ln:#2a313a;
+--needs:#ff8a80;--needs-bg:#3b1c1d;--stale:#ffb74d;--stale-bg:#392a12;--running:#7db9f5;--running-bg:#14263b;--open:#9aa5b3;--open-bg:#232a33;--done:#86cd8a;--done-bg:#17291a;--ac:#7db9f5}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.55 "Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:var(--mw,780px);margin:0 auto;padding:0 16px 40px}
+header{position:sticky;top:0;background:var(--sf);border-bottom:1px solid var(--ln);z-index:2}
+.hd{max-width:var(--mw,780px);margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.brand{font-weight:700;letter-spacing:.01em}
+.upd{margin-left:auto;display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--mu)}
+.upd b{color:var(--tx);font-weight:500}
+.upd .sp{display:inline-block;width:10px;height:10px;border:2px solid var(--ac);border-right-color:transparent;border-radius:50%;align-self:center}
+.ic{display:flex;gap:4px}.ic span{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--mu);font-size:16px}
+.ic span:hover{background:var(--sf2)}
+.bar{height:3px;background:var(--ln)}.bar i{display:block;height:100%;background:var(--ac);width:43%}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.pill.needs{color:var(--needs);background:var(--needs-bg)}.pill.stale{color:var(--stale);background:var(--stale-bg)}
+.pill.running{color:var(--running);background:var(--running-bg)}.pill.open{color:var(--open);background:var(--open-bg)}.pill.done{color:var(--done);background:var(--done-bg)}
+.mu{color:var(--mu)}.ref{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--mu);margin-top:18px;text-align:center}
+@media (max-width:640px){.hd{padding:9px 12px;gap:8px}.upd small{display:none}.wrap{padding:0 12px 32px}}
+:root{--mw:980px}
+.tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:16px 0 10px}
+.fs{display:flex;gap:8px}.f{border:1px solid var(--ln);background:var(--sf);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:500;white-space:nowrap}.f b{font-variant-numeric:tabular-nums;margin-left:4px}
+.f.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.in{margin-left:auto;display:flex;gap:8px}.in span{border:1px solid var(--ln);background:var(--sf);border-radius:8px;padding:4px 12px;font-size:13px;color:var(--mu)}
+ul{list-style:none;padding:0;background:var(--sf);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.r{display:grid;grid-template-columns:116px 140px 46px 1fr 74px 56px;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--ln);font-size:14px}
+.r:last-child{border-bottom:0}.r.done,.r.open{color:var(--mu)}
+.rp,.n,.ag{font-size:12px;color:var(--mu)}.tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt em{font-style:normal;font-size:11px;border:1px solid var(--ln);border-radius:4px;padding:0 4px;color:var(--mu)}
+.age{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:13px}.r.needs .age{color:var(--needs)}.r.stale .age{color:var(--stale)}
+.r.needs{box-shadow:inset 4px 0 0 var(--needs)}.r.stale{box-shadow:inset 4px 0 0 var(--stale)}
+@media (max-width:640px){.in{margin-left:0;width:100%}.in span{flex:1}.fs{width:100%;overflow-x:auto}.tb{gap:8px}
+.r{grid-template-columns:auto 1fr auto;grid-template-areas:"p rp age" "t t t";gap:2px 8px;padding:10px 12px}
+.r .pill{grid-area:p;justify-self:start}.r .rp{grid-area:rp}.r .n,.r .ag{display:none}.r .tt{grid-area:t;white-space:normal;font-size:15px}.r .age{grid-area:age}}
+</style></head><body><header><div class="hd" style="--mw:980px"><div class="brand">atomaton hub</div>
+<div class="upd"><span class="sp"></span><b>更新中… 3/7</b><small>前回（3分前）の内容を表示中</small></div>
+<div class="ic"><span title="再取得">⟳</span><span title="テーマ">☾</span><span title="メニュー：取得状況・設定">⋯</span></div></div><div class="bar"><i></i></div></header><main class="wrap"><div class="tb"><div class="fs"><span class="f on">すべて<b>16</b></span><span class="f">要対応<b>4</b></span><span class="f">止まっている<b>2</b></span><span class="f">進行中<b>5</b></span><span class="f">open<b>3</b></span><span class="f">完了<b>2</b></span></div>
+<div class="in"><span>🔍 検索</span><span>リポジトリ ▾</span></div></div>
+<ul><li class="r needs"><span class="pill needs">● 要対応</span><span class="rp">atomaton-api</span><span class="n">#112</span><span class="tt">認証トークン期限切れ時の挙動</span><span class="ag"></span><span class="age">5日</span></li><li class="r needs"><span class="pill needs">● 要対応</span><span class="rp">atomaton-hub</span><span class="n">#34</span><span class="tt">ダッシュボードの作り直し</span><span class="ag"></span><span class="age">2日</span></li><li class="r needs"><span class="pill needs">● 要対応</span><span class="rp">billing-service</span><span class="n">#58</span><span class="tt">返金処理の PR <em>PR</em></span><span class="ag"></span><span class="age">1日</span></li><li class="r needs"><span class="pill needs">● 要対応</span><span class="rp">docs-site</span><span class="n">#21</span><span class="tt">料金ページの文言</span><span class="ag"></span><span class="age">6時間</span></li><li class="r stale"><span class="pill stale">▲ 止まっている</span><span class="rp">mobile-app</span><span class="n">#77</span><span class="tt">通知の許可ダイアログ</span><span class="ag"></span><span class="age">14日</span></li><li class="r stale"><span class="pill stale">▲ 止まっている</span><span class="rp">infra</span><span class="n">#9</span><span class="tt">Terraform state の移行</span><span class="ag"></span><span class="age">9日</span></li><li class="r running"><span class="pill running">◆ 進行中</span><span class="rp">atomaton-hub</span><span class="n">#35</span><span class="tt">データ層：前回の内容を保持</span><span class="ag">engineer</span><span class="age">12分</span></li><li class="r running"><span class="pill running">◆ 進行中</span><span class="rp">design-system</span><span class="n">#14</span><span class="tt">ダーク配色の見直し</span><span class="ag">designer</span><span class="age">25分</span></li><li class="r running"><span class="pill running">◆ 進行中</span><span class="rp">atomaton-api</span><span class="n">#118</span><span class="tt">ページネーションの上限</span><span class="ag">engineer</span><span class="age">41分</span></li><li class="r running"><span class="pill running">◆ 進行中</span><span class="rp">atomaton-api</span><span class="n">#119</span><span class="tt">レート制限ヘッダー</span><span class="ag">engineer</span><span class="age">1時間</span></li><li class="r running"><span class="pill running">◆ 進行中</span><span class="rp">mobile-app</span><span class="n">#81</span><span class="tt">オフライン時の表示</span><span class="ag">engineer</span><span class="age">3時間</span></li><li class="r open"><span class="pill open">○ open</span><span class="rp">billing-service</span><span class="n">#60</span><span class="tt">請求書 PDF のレイアウト</span><span class="ag"></span><span class="age">3日</span></li><li class="r open"><span class="pill open">○ open</span><span class="rp">docs-site</span><span class="n">#24</span><span class="tt">多言語対応の下調べ</span><span class="ag"></span><span class="age">4日</span></li><li class="r open"><span class="pill open">○ open</span><span class="rp">infra</span><span class="n">#11</span><span class="tt">監視アラートの整理</span><span class="ag"></span><span class="age">6日</span></li><li class="r done"><span class="pill done">✓ 完了</span><span class="rp">atomaton-api</span><span class="n">#109</span><span class="tt">CORS 設定の修正</span><span class="ag"></span><span class="age">昨日</span></li><li class="r done"><span class="pill done">✓ 完了</span><span class="rp">atomaton-hub</span><span class="n">#31</span><span class="tt">ヘッダーのダーク対応</span><span class="ag"></span><span class="age">2日前</span></li></ul>
+<p class="note">並びは「状態 → 待ち時間」で固定。絞り込みは表示を減らすだけで、行を入れ替えません。</p></main></body></html>
