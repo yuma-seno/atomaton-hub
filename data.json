@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:47:18.826Z",
+  "generatedAt": "2026-12-17T16:48:31.639Z",
   "runNumber": "83",
   "issues": [
     {
@@ -15,14 +15,14 @@
           "number": 50,
           "title": "Notifications UI: unread badge on the bell, notifications panel, mark all as read",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/50",
-          "state": "running",
+          "state": "done",
           "parent": 36,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T16:47:17Z",
+          "updatedAt": "2026-12-17T16:48:29Z",
           "prs": [
             {
               "number": 53,
@@ -85,10 +85,10 @@
         }
       ],
       "progress": {
-        "done": 2,
+        "done": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-17T16:39:43Z",
+      "updatedAt": "2026-12-17T16:47:51Z",
       "prs": []
     },
     {
