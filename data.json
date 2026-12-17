@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:37:20.723Z",
+  "generatedAt": "2026-12-17T16:38:24.100Z",
   "runNumber": "79",
   "issues": [
     {
@@ -11,30 +11,6 @@
       "state": "running",
       "parent": null,
       "children": [
-        {
-          "number": 48,
-          "title": "UI rebuild: list/card views of the repo tree, issue dialog, English UI",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/48",
-          "state": "running",
-          "parent": 36,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T16:37:20Z",
-          "prs": [
-            {
-              "number": 52,
-              "title": "UI rebuild: list/card views, issue dialog, English UI",
-              "url": "https://github.com/yuma-seno/atomaton-hub/pull/52",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T16:36:50Z"
-            }
-          ]
-        },
         {
           "number": 50,
           "title": "Notifications UI: unread badge on the bell, notifications panel, mark all as read",
@@ -48,6 +24,30 @@
           },
           "updatedAt": "2026-12-17T16:24:22Z",
           "prs": []
+        },
+        {
+          "number": 48,
+          "title": "UI rebuild: list/card views of the repo tree, issue dialog, English UI",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/48",
+          "state": "done",
+          "parent": 36,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T16:38:22Z",
+          "prs": [
+            {
+              "number": 52,
+              "title": "UI rebuild: list/card views, issue dialog, English UI",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/52",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T16:36:50Z"
+            }
+          ]
         },
         {
           "number": 49,
@@ -75,10 +75,10 @@
         }
       ],
       "progress": {
-        "done": 1,
+        "done": 2,
         "total": 3
       },
-      "updatedAt": "2026-12-17T16:33:44Z",
+      "updatedAt": "2026-12-17T16:37:54Z",
       "prs": []
     },
     {
