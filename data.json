@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:23:44.444Z",
+  "generatedAt": "2026-12-17T16:25:11.476Z",
+  "runNumber": "32",
   "issues": [
     {
       "number": 36,
@@ -9,12 +10,55 @@
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/36",
       "state": "running",
       "parent": null,
-      "children": [],
+      "children": [
+        {
+          "number": 49,
+          "title": "Notifications core: detect newly needs-you / stalled items, keep read state in localStorage",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/49",
+          "state": "open",
+          "parent": 36,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T16:24:39Z",
+          "prs": []
+        },
+        {
+          "number": 48,
+          "title": "UI rebuild: list/card views of the repo tree, issue dialog, English UI",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/48",
+          "state": "open",
+          "parent": 36,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T16:24:32Z",
+          "prs": []
+        },
+        {
+          "number": 50,
+          "title": "Notifications UI: unread badge on the bell, notifications panel, mark all as read",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/50",
+          "state": "open",
+          "parent": 36,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T16:24:22Z",
+          "prs": []
+        }
+      ],
       "progress": {
         "done": 0,
-        "total": 0
+        "total": 3
       },
-      "updatedAt": "2026-12-17T16:23:17Z",
+      "updatedAt": "2026-12-17T16:25:10Z",
       "prs": []
     },
     {
