@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:34:08.938Z",
-  "runNumber": "49",
+  "generatedAt": "2026-12-17T10:34:37.826Z",
+  "runNumber": "8",
   "issues": [
+    {
+      "number": 37,
+      "title": "favicon に atomaton のロゴを設定する",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/37",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:34:37Z",
+      "prs": []
+    },
     {
       "number": 34,
       "title": "ダッシュボードの作り直し：前回の内容を保持して即表示、並びを安定させ、認知負荷を下げる",
@@ -258,20 +272,6 @@
           "updatedAt": "2026-12-16T16:04:21Z"
         }
       ]
-    },
-    {
-      "number": 37,
-      "title": "favicon に atomaton のロゴを設定する",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/37",
-      "state": "open",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T10:33:33Z",
-      "prs": []
     },
     {
       "number": 36,
