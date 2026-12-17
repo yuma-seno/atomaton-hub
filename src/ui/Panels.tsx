@@ -22,10 +22,34 @@ export function NoRepos(props: { installUrl: string | null }) {
   return (
     <section class="panel">
       <h2>表示できるリポジトリがありません</h2>
-      <p>GitHub App がインストールされた、`atomaton-dashboard` ブランチを持つリポジトリがここに並びます。</p>
+      <p>まず GitHub App をインストールしてください。インストールのときに hub に読ませるリポジトリを選びます。`atomaton-dashboard` ブランチを持つリポジトリがここに並びます。</p>
       {props.installUrl ? (
         <p>
           <a href={props.installUrl} target="_blank" rel="noopener noreferrer">GitHub App をインストール／リポジトリを追加</a>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+export function RepoList(props: { entries: [string, RepoEntry][]; installUrl: string | null }) {
+  const sorted = [...props.entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return (
+    <section class="panel repo-list" aria-label="読めているリポジトリ">
+      <h2>読めているリポジトリ（{sorted.length}）</h2>
+      <ul>
+        {sorted.map(([repo, e]) => {
+          const failed = e.lastError !== null;
+          return (
+            <li key={repo} class={failed ? "failed" : "ok"} data-status={failed ? "failed" : "ok"}>
+              <b>{repo}</b> <span>{failed ? "読めなかった（取得失敗）" : e.snapshot ? "読めた" : "読み込み中"}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {props.installUrl ? (
+        <p>
+          <a href={props.installUrl} target="_blank" rel="noopener noreferrer">リポジトリを追加・変更する</a>
         </p>
       ) : null}
     </section>

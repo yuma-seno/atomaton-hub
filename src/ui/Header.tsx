@@ -12,6 +12,7 @@ export function Header(props: {
   now: number;
   repoCount: number;
   user: string | null;
+  installUrl: string | null;
   theme: ThemeChoice;
   onTheme: () => void;
   onSettings: () => void;
@@ -27,6 +28,9 @@ export function Header(props: {
       <button type="button" onClick={props.onRefresh} title="今すぐ再取得">更新</button>
       <button type="button" onClick={props.onTheme} title="テーマ（t）">テーマ: {THEME_LABEL[props.theme]}</button>
       <button type="button" onClick={props.onSettings}>設定</button>
+      {props.installUrl ? (
+        <a class="install-link" href={props.installUrl} target="_blank" rel="noopener noreferrer">リポジトリを追加・変更する</a>
+      ) : null}
       {props.user ? <span class="user">@{props.user}</span> : null}
       {props.onLogout ? <button type="button" onClick={props.onLogout}>ログアウト</button> : null}
     </header>

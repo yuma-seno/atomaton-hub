@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import type { AuthState } from "../auth";
 import { buildQueue, buildTrees, countByDisplayState, type DisplayState, nodeUrl } from "../model/derive";
 import { type Filter, matchesFilter, parseHash, serializeHash, toggle } from "./filter";
-import { Banners, HelpDialog, LoginPanel, NoRepos, SettingsDialog } from "./Panels";
+import { Banners, HelpDialog, LoginPanel, NoRepos, RepoList, SettingsDialog } from "./Panels";
 import { FilterBar, Header, Tiles } from "./Header";
 import { Queue, rowKey } from "./Queue";
 import { applyTheme, loadSettings, loadTheme, nextTheme, saveSettings, saveTheme, toThresholds, type Settings, type ThemeChoice } from "./settings";
@@ -212,6 +212,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         now={now}
         repoCount={entries.length}
         user={user}
+        installUrl={installUrl}
         theme={theme}
         onTheme={cycleTheme}
         onSettings={() => setOverlay("settings")}
@@ -228,6 +229,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
             <NoRepos installUrl={installUrl} />
           ) : (
             <>
+              <RepoList entries={entries} installUrl={installUrl} />
               <FilterBar filter={filter} repos={repoNames} view={effView} onView={setView} onChange={setFilter} searchRef={searchRef} />
               {state.discovering && entries.length === 0 ? <p class="empty">リポジトリを探しています…</p> : null}
               {effView === "queue" ? (

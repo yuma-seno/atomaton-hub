@@ -233,3 +233,44 @@ describe("安全な描画", () => {
     expect((window as any).__pwn).toBeUndefined();
   });
 });
+
+describe("リポジトリの一覧と追加・変更の導線", () => {
+  const INSTALL = "https://github.com/apps/atomaton-hub/installations/new";
+  const mountWith = async (src: StoreSource, installUrl: string | null = INSTALL) => {
+    await act(() => {
+      render(<App source={src} auth={auth()} clock={() => NOW} openUrl={() => {}} loadInstallUrl={() => Promise.resolve(installUrl)} />, host);
+    });
+  };
+
+  it("読めたリポジトリと取得失敗のリポジトリが区別して一覧に出る", async () => {
+    const [a] = demoSnapshots(NOW);
+    await mountWith(source({ "o/ok": { snapshot: a }, "o/bad": { snapshot: null, lastSuccessAt: null, lastError: "boom" } }));
+    const li = (r: string) => [...host.querySelectorAll(".repo-list li")].find((x) => text(x).includes(r))!;
+    expect(li("o/ok").getAttribute("data-status")).toBe("ok");
+    expect(text(li("o/ok"))).toContain("読めた");
+    expect(li("o/bad").getAttribute("data-status")).toBe("failed");
+    expect(text(li("o/bad"))).toContain("読めなかった");
+  });
+
+  it("追加・変更のリンクは installUrl を新しいタブで開き、未設定なら出ない", async () => {
+    await mountWith(demo());
+    const links = [...host.querySelectorAll<HTMLAnchorElement>("a")].filter((x) => text(x) === "リポジトリを追加・変更する");
+    expect(links.length).toBeGreaterThan(0);
+    for (const l of links) {
+      expect(l.getAttribute("href")).toBe(INSTALL);
+      expect(l.target).toBe("_blank");
+      expect(l.rel).toBe("noopener noreferrer");
+    }
+    expect(host.querySelector("header a.install-link")).not.toBeNull();
+    render(null, host);
+    await mountWith(demo(), null);
+    expect([...host.querySelectorAll("a")].some((x) => text(x) === "リポジトリを追加・変更する")).toBe(false);
+  });
+
+  it("リポジトリが 0 件ならインストールを案内する", async () => {
+    await mountWith(source({}));
+    expect(text(host.querySelector("main"))).toContain("GitHub App をインストール");
+    const a = [...host.querySelectorAll<HTMLAnchorElement>("main a")].find((x) => x.getAttribute("href") === INSTALL);
+    expect(a).toBeTruthy();
+  });
+});
