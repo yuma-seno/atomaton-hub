@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T10:48:14.880Z",
-  "runNumber": "54",
+  "generatedAt": "2026-12-17T10:49:04.046Z",
+  "runNumber": "53",
   "issues": [
     {
       "number": 36,
@@ -24,12 +24,27 @@
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
       "state": "running",
       "parent": null,
-      "children": [],
+      "children": [
+        {
+          "number": 42,
+          "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/42",
+          "state": "open",
+          "parent": 39,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T10:48:41Z",
+          "prs": []
+        }
+      ],
       "progress": {
         "done": 0,
-        "total": 0
+        "total": 1
       },
-      "updatedAt": "2026-12-17T10:48:14Z",
+      "updatedAt": "2026-12-17T10:48:42Z",
       "prs": []
     },
     {
@@ -50,8 +65,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:44:39Z",
-          "prs": []
+          "updatedAt": "2026-12-17T10:49:02Z",
+          "prs": [
+            {
+              "number": 43,
+              "title": "UI の作り直し：要対応・止まっているを最初に見せ、進行中を畳む",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/43",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T10:48:38Z"
+            }
+          ]
         },
         {
           "number": 35,
