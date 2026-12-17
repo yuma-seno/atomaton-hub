@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 92 | 3.3% | 29 | 352 | 6 | 5.0 |
-| Last 30 days | 92 | 3.3% | 29 | 352 | 6 | 5.0 |
-| Last year | 92 | 3.3% | 29 | 352 | 6 | 5.0 |
-| All time | 92 | 3.3% | 29 | 352 | 6 | 5.0 |
+| Last 7 days | 98 | 6.1% | 30 | 352 | 7 | 5.0 |
+| Last 30 days | 98 | 6.1% | 30 | 352 | 7 | 5.0 |
+| Last year | 98 | 6.1% | 30 | 352 | 7 | 5.0 |
+| All time | 98 | 6.1% | 30 | 352 | 7 | 5.0 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,12 +21,12 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 89 |
-| `failed` | 3 |
+| `completed` | 92 |
+| `failed` | 6 |
 
 ## Last 7 days
 
-50 sessions.
+51 sessions.
 
 **Ran to an end without a report:** 6 of 48 sessions whose last run the core recorded as `completed` — 12.5%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
@@ -37,40 +37,40 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 157,667 | 446,926 | 1,466,212 | 1,466,212 | 10,925,941 |
-| messages per session | 22 | 86 | 131 | 131 | 1,743 |
+| messages per session | 22 | 86 | 135 | 135 | 1,880 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `reviewer` | 21 | 42% |
-| `engineer` | 16 | 32% |
-| `atomaton` | 7 | 14% |
-| `designer` | 4 | 8% |
-| `architect` | 2 | 4% |
+| `reviewer` | 21 | 41.2% |
+| `engineer` | 16 | 31.4% |
+| `atomaton` | 7 | 13.7% |
+| `designer` | 5 | 9.8% |
+| `architect` | 2 | 3.9% |
 
 **Refused** is the machinery saying no — a denylist, an allowlist, a hook. A guard working is not a tool breaking, and a reader cannot act on the two the same way, so they are counted apart. **Failed** is everything else that came back as an error, by string match, so it is an estimate.
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 262 | 18 | 9 | 6.9% |
-| `read` | 69 | 3 | 0 | 4.3% |
+| `bash` | 298 | 19 | 9 | 6.4% |
+| `read` | 78 | 4 | 0 | 5.1% |
 | `grep` | 39 | 0 | 1 | 0% |
 | `create_pr` | 33 | 10 | 0 | 30.3% |
 | `check_merge_readiness` | 24 | 0 | 0 | 0% |
-| `write` | 20 | 0 | 0 | 0% |
+| `write` | 24 | 0 | 0 | 0% |
 | `commit_and_push` | 19 | 0 | 1 | 0% |
 | `fetch` | 17 | 1 | 0 | 5.9% |
 | `merge_pr` | 17 | 0 | 0 | 0% |
+| `publish_draft` | 16 | 0 | 0 | 0% |
 | `request_close_issue` | 16 | 0 | 0 | 0% |
+| `get_issue_comments` | 15 | 1 | 0 | 6.7% |
+| `load_skill` | 14 | 0 | 1 | 0% |
 | `get_branch` | 13 | 0 | 0 | 0% |
-| `get_issue_comments` | 13 | 1 | 0 | 7.7% |
-| `load_skill` | 12 | 0 | 1 | 0% |
-| `publish_draft` | 12 | 0 | 0 | 0% |
+| `get_issue` | 11 | 3 | 0 | 27.3% |
 | `create_sub_issue` | 10 | 3 | 0 | 30% |
-| `get_issue` | 10 | 3 | 0 | 30% |
 | `edit` | 9 | 0 | 0 | 0% |
+| `list` | 9 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 9 | 7 | 0 | 77.8% |
 | `launch_sub_agent` | 8 | 0 | 0 | 0% |
-| `list` | 8 | 0 | 0 | 0% |
 | `sync_branch` | 6 | 5 | 0 | 83.3% |
 | `get_pr` | 4 | 1 | 0 | 25% |
 | `get_pr_diff` | 4 | 0 | 0 | 0% |
@@ -88,23 +88,23 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `other` | 173 | 66% |
-| `edit` | 57 | 21.8% |
-| `open` | 18 | 6.9% |
-| `verify` | 9 | 3.4% |
-| `search` | 5 | 1.9% |
+| `other` | 206 | 69.1% |
+| `edit` | 60 | 20.1% |
+| `open` | 18 | 6% |
+| `verify` | 9 | 3% |
+| `search` | 5 | 1.7% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
-| `japanese` | 5 | 41.7% |
-| `screenshot` | 4 | 33.3% |
-| `invariant-shape` | 1 | 8.3% |
-| `pipeline-setup` | 1 | 8.3% |
-| `visual-design` | 1 | 8.3% |
+| `japanese` | 6 | 42.9% |
+| `screenshot` | 5 | 35.7% |
+| `invariant-shape` | 1 | 7.1% |
+| `pipeline-setup` | 1 | 7.1% |
+| `visual-design` | 1 | 7.1% |
 
 ## Last 30 days
 
-50 sessions.
+51 sessions.
 
 **Ran to an end without a report:** 6 of 48 sessions whose last run the core recorded as `completed` — 12.5%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
@@ -115,40 +115,40 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 157,667 | 446,926 | 1,466,212 | 1,466,212 | 10,925,941 |
-| messages per session | 22 | 86 | 131 | 131 | 1,743 |
+| messages per session | 22 | 86 | 135 | 135 | 1,880 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `reviewer` | 21 | 42% |
-| `engineer` | 16 | 32% |
-| `atomaton` | 7 | 14% |
-| `designer` | 4 | 8% |
-| `architect` | 2 | 4% |
+| `reviewer` | 21 | 41.2% |
+| `engineer` | 16 | 31.4% |
+| `atomaton` | 7 | 13.7% |
+| `designer` | 5 | 9.8% |
+| `architect` | 2 | 3.9% |
 
 **Refused** is the machinery saying no — a denylist, an allowlist, a hook. A guard working is not a tool breaking, and a reader cannot act on the two the same way, so they are counted apart. **Failed** is everything else that came back as an error, by string match, so it is an estimate.
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 262 | 18 | 9 | 6.9% |
-| `read` | 69 | 3 | 0 | 4.3% |
+| `bash` | 298 | 19 | 9 | 6.4% |
+| `read` | 78 | 4 | 0 | 5.1% |
 | `grep` | 39 | 0 | 1 | 0% |
 | `create_pr` | 33 | 10 | 0 | 30.3% |
 | `check_merge_readiness` | 24 | 0 | 0 | 0% |
-| `write` | 20 | 0 | 0 | 0% |
+| `write` | 24 | 0 | 0 | 0% |
 | `commit_and_push` | 19 | 0 | 1 | 0% |
 | `fetch` | 17 | 1 | 0 | 5.9% |
 | `merge_pr` | 17 | 0 | 0 | 0% |
+| `publish_draft` | 16 | 0 | 0 | 0% |
 | `request_close_issue` | 16 | 0 | 0 | 0% |
+| `get_issue_comments` | 15 | 1 | 0 | 6.7% |
+| `load_skill` | 14 | 0 | 1 | 0% |
 | `get_branch` | 13 | 0 | 0 | 0% |
-| `get_issue_comments` | 13 | 1 | 0 | 7.7% |
-| `load_skill` | 12 | 0 | 1 | 0% |
-| `publish_draft` | 12 | 0 | 0 | 0% |
+| `get_issue` | 11 | 3 | 0 | 27.3% |
 | `create_sub_issue` | 10 | 3 | 0 | 30% |
-| `get_issue` | 10 | 3 | 0 | 30% |
 | `edit` | 9 | 0 | 0 | 0% |
+| `list` | 9 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 9 | 7 | 0 | 77.8% |
 | `launch_sub_agent` | 8 | 0 | 0 | 0% |
-| `list` | 8 | 0 | 0 | 0% |
 | `sync_branch` | 6 | 5 | 0 | 83.3% |
 | `get_pr` | 4 | 1 | 0 | 25% |
 | `get_pr_diff` | 4 | 0 | 0 | 0% |
@@ -166,23 +166,23 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `other` | 173 | 66% |
-| `edit` | 57 | 21.8% |
-| `open` | 18 | 6.9% |
-| `verify` | 9 | 3.4% |
-| `search` | 5 | 1.9% |
+| `other` | 206 | 69.1% |
+| `edit` | 60 | 20.1% |
+| `open` | 18 | 6% |
+| `verify` | 9 | 3% |
+| `search` | 5 | 1.7% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
-| `japanese` | 5 | 41.7% |
-| `screenshot` | 4 | 33.3% |
-| `invariant-shape` | 1 | 8.3% |
-| `pipeline-setup` | 1 | 8.3% |
-| `visual-design` | 1 | 8.3% |
+| `japanese` | 6 | 42.9% |
+| `screenshot` | 5 | 35.7% |
+| `invariant-shape` | 1 | 7.1% |
+| `pipeline-setup` | 1 | 7.1% |
+| `visual-design` | 1 | 7.1% |
 
 ## Last year
 
-50 sessions.
+51 sessions.
 
 **Ran to an end without a report:** 6 of 48 sessions whose last run the core recorded as `completed` — 12.5%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
@@ -193,40 +193,40 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 157,667 | 446,926 | 1,466,212 | 1,466,212 | 10,925,941 |
-| messages per session | 22 | 86 | 131 | 131 | 1,743 |
+| messages per session | 22 | 86 | 135 | 135 | 1,880 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `reviewer` | 21 | 42% |
-| `engineer` | 16 | 32% |
-| `atomaton` | 7 | 14% |
-| `designer` | 4 | 8% |
-| `architect` | 2 | 4% |
+| `reviewer` | 21 | 41.2% |
+| `engineer` | 16 | 31.4% |
+| `atomaton` | 7 | 13.7% |
+| `designer` | 5 | 9.8% |
+| `architect` | 2 | 3.9% |
 
 **Refused** is the machinery saying no — a denylist, an allowlist, a hook. A guard working is not a tool breaking, and a reader cannot act on the two the same way, so they are counted apart. **Failed** is everything else that came back as an error, by string match, so it is an estimate.
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 262 | 18 | 9 | 6.9% |
-| `read` | 69 | 3 | 0 | 4.3% |
+| `bash` | 298 | 19 | 9 | 6.4% |
+| `read` | 78 | 4 | 0 | 5.1% |
 | `grep` | 39 | 0 | 1 | 0% |
 | `create_pr` | 33 | 10 | 0 | 30.3% |
 | `check_merge_readiness` | 24 | 0 | 0 | 0% |
-| `write` | 20 | 0 | 0 | 0% |
+| `write` | 24 | 0 | 0 | 0% |
 | `commit_and_push` | 19 | 0 | 1 | 0% |
 | `fetch` | 17 | 1 | 0 | 5.9% |
 | `merge_pr` | 17 | 0 | 0 | 0% |
+| `publish_draft` | 16 | 0 | 0 | 0% |
 | `request_close_issue` | 16 | 0 | 0 | 0% |
+| `get_issue_comments` | 15 | 1 | 0 | 6.7% |
+| `load_skill` | 14 | 0 | 1 | 0% |
 | `get_branch` | 13 | 0 | 0 | 0% |
-| `get_issue_comments` | 13 | 1 | 0 | 7.7% |
-| `load_skill` | 12 | 0 | 1 | 0% |
-| `publish_draft` | 12 | 0 | 0 | 0% |
+| `get_issue` | 11 | 3 | 0 | 27.3% |
 | `create_sub_issue` | 10 | 3 | 0 | 30% |
-| `get_issue` | 10 | 3 | 0 | 30% |
 | `edit` | 9 | 0 | 0 | 0% |
+| `list` | 9 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 9 | 7 | 0 | 77.8% |
 | `launch_sub_agent` | 8 | 0 | 0 | 0% |
-| `list` | 8 | 0 | 0 | 0% |
 | `sync_branch` | 6 | 5 | 0 | 83.3% |
 | `get_pr` | 4 | 1 | 0 | 25% |
 | `get_pr_diff` | 4 | 0 | 0 | 0% |
@@ -244,23 +244,23 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `other` | 173 | 66% |
-| `edit` | 57 | 21.8% |
-| `open` | 18 | 6.9% |
-| `verify` | 9 | 3.4% |
-| `search` | 5 | 1.9% |
+| `other` | 206 | 69.1% |
+| `edit` | 60 | 20.1% |
+| `open` | 18 | 6% |
+| `verify` | 9 | 3% |
+| `search` | 5 | 1.7% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
-| `japanese` | 5 | 41.7% |
-| `screenshot` | 4 | 33.3% |
-| `invariant-shape` | 1 | 8.3% |
-| `pipeline-setup` | 1 | 8.3% |
-| `visual-design` | 1 | 8.3% |
+| `japanese` | 6 | 42.9% |
+| `screenshot` | 5 | 35.7% |
+| `invariant-shape` | 1 | 7.1% |
+| `pipeline-setup` | 1 | 7.1% |
+| `visual-design` | 1 | 7.1% |
 
 ## All time
 
-50 sessions.
+51 sessions.
 
 **Ran to an end without a report:** 6 of 48 sessions whose last run the core recorded as `completed` — 12.5%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
@@ -271,40 +271,40 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 157,667 | 446,926 | 1,466,212 | 1,466,212 | 10,925,941 |
-| messages per session | 22 | 86 | 131 | 131 | 1,743 |
+| messages per session | 22 | 86 | 135 | 135 | 1,880 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `reviewer` | 21 | 42% |
-| `engineer` | 16 | 32% |
-| `atomaton` | 7 | 14% |
-| `designer` | 4 | 8% |
-| `architect` | 2 | 4% |
+| `reviewer` | 21 | 41.2% |
+| `engineer` | 16 | 31.4% |
+| `atomaton` | 7 | 13.7% |
+| `designer` | 5 | 9.8% |
+| `architect` | 2 | 3.9% |
 
 **Refused** is the machinery saying no — a denylist, an allowlist, a hook. A guard working is not a tool breaking, and a reader cannot act on the two the same way, so they are counted apart. **Failed** is everything else that came back as an error, by string match, so it is an estimate.
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 262 | 18 | 9 | 6.9% |
-| `read` | 69 | 3 | 0 | 4.3% |
+| `bash` | 298 | 19 | 9 | 6.4% |
+| `read` | 78 | 4 | 0 | 5.1% |
 | `grep` | 39 | 0 | 1 | 0% |
 | `create_pr` | 33 | 10 | 0 | 30.3% |
 | `check_merge_readiness` | 24 | 0 | 0 | 0% |
-| `write` | 20 | 0 | 0 | 0% |
+| `write` | 24 | 0 | 0 | 0% |
 | `commit_and_push` | 19 | 0 | 1 | 0% |
 | `fetch` | 17 | 1 | 0 | 5.9% |
 | `merge_pr` | 17 | 0 | 0 | 0% |
+| `publish_draft` | 16 | 0 | 0 | 0% |
 | `request_close_issue` | 16 | 0 | 0 | 0% |
+| `get_issue_comments` | 15 | 1 | 0 | 6.7% |
+| `load_skill` | 14 | 0 | 1 | 0% |
 | `get_branch` | 13 | 0 | 0 | 0% |
-| `get_issue_comments` | 13 | 1 | 0 | 7.7% |
-| `load_skill` | 12 | 0 | 1 | 0% |
-| `publish_draft` | 12 | 0 | 0 | 0% |
+| `get_issue` | 11 | 3 | 0 | 27.3% |
 | `create_sub_issue` | 10 | 3 | 0 | 30% |
-| `get_issue` | 10 | 3 | 0 | 30% |
 | `edit` | 9 | 0 | 0 | 0% |
+| `list` | 9 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 9 | 7 | 0 | 77.8% |
 | `launch_sub_agent` | 8 | 0 | 0 | 0% |
-| `list` | 8 | 0 | 0 | 0% |
 | `sync_branch` | 6 | 5 | 0 | 83.3% |
 | `get_pr` | 4 | 1 | 0 | 25% |
 | `get_pr_diff` | 4 | 0 | 0 | 0% |
@@ -322,19 +322,19 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `other` | 173 | 66% |
-| `edit` | 57 | 21.8% |
-| `open` | 18 | 6.9% |
-| `verify` | 9 | 3.4% |
-| `search` | 5 | 1.9% |
+| `other` | 206 | 69.1% |
+| `edit` | 60 | 20.1% |
+| `open` | 18 | 6% |
+| `verify` | 9 | 3% |
+| `search` | 5 | 1.7% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
-| `japanese` | 5 | 41.7% |
-| `screenshot` | 4 | 33.3% |
-| `invariant-shape` | 1 | 8.3% |
-| `pipeline-setup` | 1 | 8.3% |
-| `visual-design` | 1 | 8.3% |
+| `japanese` | 6 | 42.9% |
+| `screenshot` | 5 | 35.7% |
+| `invariant-shape` | 1 | 7.1% |
+| `pipeline-setup` | 1 | 7.1% |
+| `visual-design` | 1 | 7.1% |
 
 ## Degraded answers
 
