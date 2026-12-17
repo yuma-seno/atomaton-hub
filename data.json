@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T16:33:30.188Z",
+  "generatedAt": "2026-12-17T16:34:30.144Z",
   "runNumber": "77",
   "issues": [
     {
@@ -11,30 +11,6 @@
       "state": "running",
       "parent": null,
       "children": [
-        {
-          "number": 49,
-          "title": "Notifications core: detect newly needs-you / stalled items, keep read state in localStorage",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/49",
-          "state": "running",
-          "parent": 36,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T16:33:29Z",
-          "prs": [
-            {
-              "number": 51,
-              "title": "Notifications core: detect newly needs/stale items, read state in localStorage",
-              "url": "https://github.com/yuma-seno/atomaton-hub/pull/51",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T16:30:49Z"
-            }
-          ]
-        },
         {
           "number": 48,
           "title": "UI rebuild: list/card views of the repo tree, issue dialog, English UI",
@@ -72,13 +48,37 @@
           },
           "updatedAt": "2026-12-17T16:24:22Z",
           "prs": []
+        },
+        {
+          "number": 49,
+          "title": "Notifications core: detect newly needs-you / stalled items, keep read state in localStorage",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/49",
+          "state": "done",
+          "parent": 36,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T16:34:28Z",
+          "prs": [
+            {
+              "number": 51,
+              "title": "Notifications core: detect newly needs/stale items, read state in localStorage",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/51",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T16:30:49Z"
+            }
+          ]
         }
       ],
       "progress": {
-        "done": 0,
+        "done": 1,
         "total": 3
       },
-      "updatedAt": "2026-12-17T16:25:10Z",
+      "updatedAt": "2026-12-17T16:33:44Z",
       "prs": []
     },
     {
