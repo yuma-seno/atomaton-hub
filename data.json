@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-17T07:33:08.190Z",
+  "generatedAt": "2026-12-17T07:33:40.038Z",
   "runNumber": "47",
   "issues": [
     {
       "number": 31,
       "title": "README の URL を yuma-seno.workers.dev に合わせる",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/31",
-      "state": "running",
+      "state": "needs",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T07:33:07Z",
+      "updatedAt": "2026-12-17T07:33:39Z",
       "prs": [
         {
           "number": 32,
