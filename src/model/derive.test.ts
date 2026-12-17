@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_STALE_THRESHOLDS, aggregateState, buildQueue, buildTrees, countByDisplayState, displayState, nodeUrl,
+  DEFAULT_STALE_THRESHOLDS, aggregateState, buildQueue, buildTrees, changedNodeKeys, countByDisplayState, displayState, nodeUrl,
 } from "./derive";
 import type { Node, RepoSnapshot } from "./types";
 
@@ -125,5 +125,27 @@ describe("countByDisplayState", () => {
       snap("a/a", node(1, "needs", 0), node(2, "open", 4 * 24 * H), node(3, "running", 0, [node(4, "done", 0)])),
     ], NOW);
     expect(counts).toEqual({ needs: 1, stale: 1, running: 1, open: 0, done: 1 });
+  });
+});
+
+describe("buildQueue order independence", () => {
+  it("returns the same order whatever order the snapshots arrive in", () => {
+    const snaps = ["z/r", "a/r", "m/r"].map((r) => snap(r, node(3, "needs", H), node(1, "needs", H)));
+    const key = (s: RepoSnapshot[]) => buildQueue(s, NOW).map((r) => `${r.repo}#${r.node.number}`);
+    const expected = key(snaps);
+    expect(expected.slice(0, 2)).toEqual(["a/r#1", "a/r#3"]);
+    expect(key([...snaps].reverse())).toEqual(expected);
+    expect(key([snaps[1], snaps[0], snaps[2]])).toEqual(expected);
+  });
+});
+
+describe("changedNodeKeys", () => {
+  it("lists new nodes and state changes, and skips repos with no previous snapshot", () => {
+    const prev = { "o/a": snap("o/a", node(1, "open", 0, [node(2, "open", 0)])), "o/b": null };
+    const next = {
+      "o/a": snap("o/a", node(1, "open", 0, [node(2, "needs", 0), node(3, "open", 0)])),
+      "o/b": snap("o/b", node(1, "open", 0)),
+    };
+    expect(changedNodeKeys(prev, next)).toEqual(["o/a#2", "o/a#3"]);
   });
 });
