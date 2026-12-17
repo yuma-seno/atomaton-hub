@@ -65,7 +65,7 @@ npx wrangler dev # ビルド後、Worker + assets をローカルで確認
 
 ### 公開 URL
 
-初回の配置が通った後に記入する: `https://atomaton-hub.<アカウントのサブドメイン>.workers.dev`（未確定）
+https://atomaton-hub.yuma-seno.workers.dev
 
 ## トークンの扱い
 
