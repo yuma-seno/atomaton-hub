@@ -223,6 +223,18 @@ describe("expand and collapse buttons", () => {
     expect(row("acme/widgets#pr21")).not.toBeNull();
   });
 
+  it("in card view, Expand all opens a repository with nothing that needs you, PRs folded for the other button", async () => {
+    localStorage.setItem("hub.view", "card");
+    await mount(demo());
+    expect(row("acme/legacy#issue7")).toBeNull();
+    await click(button("Expand all"));
+    expect(row("acme/legacy#issue7")).not.toBeNull();
+    await click(button("Collapse all"));
+    await click(button("Expand all except PRs"));
+    expect(row("acme/legacy#issue7")).not.toBeNull();
+    expect(row("acme/widgets#pr21")).toBeNull();
+  });
+
   it("a repository heading opens and closes with its triangle", async () => {
     await mount(demo());
     const chevron = () => host.querySelector('.rh[data-key="repo:acme/legacy"] .cv');

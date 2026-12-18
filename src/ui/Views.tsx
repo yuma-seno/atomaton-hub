@@ -59,7 +59,8 @@ export function CardView(props: Shared & { groups: RepoGroup[]; overrides: Recor
       {props.groups.map((g) => {
         const counts = countEntries(g.trees);
         const urgent = counts.needs + counts.stale > 0;
-        const calm = !urgent && !props.expandAll;
+        // 「Expand all」はリポの上書きで開くので、それも畳まない理由にする。
+        const calm = !urgent && !props.expandAll && props.overrides[repoKey(g.repo)] !== true;
         const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null, props.prs);
         return (
           <section key={g.repo} class={`card${urgent ? " u" : calm ? " calm-card" : ""}`} aria-label={g.repo}>

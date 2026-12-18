@@ -114,7 +114,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
     () =>
       view === "list"
         ? flattenTree(groups, overrides, expandAll, prs)
-        : groups.flatMap((g) => (!expandAll && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
+        : groups.flatMap((g) => (!expandAll && overrides[repoKey(g.repo)] !== true && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
     [view, groups, overrides, expandAll, prs],
   );
 
