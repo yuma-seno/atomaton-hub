@@ -1,5 +1,5 @@
 diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
-index da55687..f3407a2 100644
+index da55687..3e6b62c 100644
 --- a/src/ui/App.test.tsx
 +++ b/src/ui/App.test.tsx
 @@ -30,10 +30,12 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
@@ -25,7 +25,7 @@ index da55687..f3407a2 100644
    });
  
    it("opens only the branches that contain needs; the rest are collapsed with a summary", async () => {
-@@ -152,6 +154,120 @@ describe("list view", () => {
+@@ -152,6 +154,132 @@ describe("list view", () => {
    });
  });
  
@@ -98,6 +98,18 @@ index da55687..f3407a2 100644
 +    expect(row("acme/widgets#pr21")).not.toBeNull();
 +  });
 +
++  it("in card view, Expand all opens a repository with nothing that needs you, PRs folded for the other button", async () => {
++    localStorage.setItem("hub.view", "card");
++    await mount(demo());
++    expect(row("acme/legacy#issue7")).toBeNull();
++    await click(button("Expand all"));
++    expect(row("acme/legacy#issue7")).not.toBeNull();
++    await click(button("Collapse all"));
++    await click(button("Expand all except PRs"));
++    expect(row("acme/legacy#issue7")).not.toBeNull();
++    expect(row("acme/widgets#pr21")).toBeNull();
++  });
++
 +  it("a repository heading opens and closes with its triangle", async () => {
 +    await mount(demo());
 +    const chevron = () => host.querySelector('.rh[data-key="repo:acme/legacy"] .cv');
@@ -147,7 +159,7 @@ index da55687..f3407a2 100644
    it("switching to Card works and is remembered across reloads", async () => {
      await mount(demo());
 diff --git a/src/ui/App.tsx b/src/ui/App.tsx
-index a3aa8cd..c24e5c3 100644
+index a3aa8cd..38c35e4 100644
 --- a/src/ui/App.tsx
 +++ b/src/ui/App.tsx
 @@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
@@ -195,7 +207,7 @@ index a3aa8cd..c24e5c3 100644
 -        : groups.flatMap((g) => (!expandAll && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null))),
 -    [view, groups, overrides, expandAll],
 +        ? flattenTree(groups, overrides, expandAll, prs)
-+        : groups.flatMap((g) => (!expandAll && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
++        : groups.flatMap((g) => (!expandAll && overrides[repoKey(g.repo)] !== true && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
 +    [view, groups, overrides, expandAll, prs],
    );
  
@@ -496,7 +508,7 @@ index 61ab890..f4d263c 100644
    );
  }
 diff --git a/src/ui/Views.tsx b/src/ui/Views.tsx
-index 65982b3..d31654c 100644
+index 65982b3..653ee0d 100644
 --- a/src/ui/Views.tsx
 +++ b/src/ui/Views.tsx
 @@ -1,6 +1,6 @@
@@ -557,7 +569,7 @@ index 65982b3..d31654c 100644
          );
        })}
      </div>
-@@ -31,23 +53,21 @@ export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[
+@@ -31,23 +53,22 @@ export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[
  }
  
  /** カード表示: リポ 1 つにつき 1 枚。needs か stalled があれば橙の枠、無ければ小さな灰色のカード。 */
@@ -568,8 +580,10 @@ index 65982b3..d31654c 100644
        {props.groups.map((g) => {
          const counts = countEntries(g.trees);
          const urgent = counts.needs + counts.stale > 0;
-         const calm = !urgent && !props.expandAll;
+-        const calm = !urgent && !props.expandAll;
 -        const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null);
++        // 「Expand all」はリポの上書きで開くので、それも畳まない理由にする。
++        const calm = !urgent && !props.expandAll && props.overrides[repoKey(g.repo)] !== true;
 +        const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null, props.prs);
          return (
            <section key={g.repo} class={`card${urgent ? " u" : calm ? " calm-card" : ""}`} aria-label={g.repo}>
