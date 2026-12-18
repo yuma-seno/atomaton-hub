@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-18T12:38:47.518Z",
-  "runNumber": "98",
+  "generatedAt": "2026-12-18T12:40:39.638Z",
+  "runNumber": "99",
   "issues": [
     {
       "number": 36,
@@ -88,16 +88,16 @@
         "done": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-18T02:28:08Z",
+      "updatedAt": "2026-12-18T12:40:39Z",
       "prs": [
         {
           "number": 57,
           "title": "Dashboard UI: grouped cards (v6/v7), PRs folded by default, expand/collapse buttons (#36)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/57",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-18T12:38:45Z"
+          "updatedAt": "2026-12-18T12:40:37Z"
         },
         {
           "number": 54,
