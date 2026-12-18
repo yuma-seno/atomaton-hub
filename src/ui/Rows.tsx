@@ -3,7 +3,7 @@ import type { DisplayState } from "../model/derive";
 import { nodeKey as changedKey } from "../model/derive";
 import { ago, repoShort, shortAge } from "./format";
 import { STATE_WORD } from "./states";
-import { childSummary, type Counts, type TreeItem } from "./tree";
+import { childCounts, issueLabel, prLabel, type Counts, type TreeItem } from "./tree";
 
 /** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先は repo/kind/number から作った URL だけ。 */
 export function ExtLink(props: { href: string; class?: string; children: ComponentChildren }) {
@@ -74,12 +74,50 @@ function Chevron(props: { item: TreeItem; onToggle?: (key: string) => void }) {
   );
 }
 
-/** 行の補足。畳んでいる間は子の数、開いている間は作業中のエージェント。 */
-function note(item: TreeItem): string {
+/** PR の印。紫は PR 専用の色。 */
+export function PrTag(props: { children?: ComponentChildren }) {
+  return (
+    <span class="prt">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="4.5" cy="3.5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <circle cx="4.5" cy="12.5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <circle cx="11.5" cy="12.5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <path d="M4.5 5.2v5.6M11.5 10.8V6.5a2 2 0 0 0-2-2H8" fill="none" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+      {props.children ?? "PR"}
+    </span>
+  );
+}
+
+/** 行の補足。畳んでいる間は子の数、開いている間は作業中のエージェントと、出していない PR の件数。 */
+function Note(props: { item: TreeItem; onTogglePrs?: (key: string) => void }) {
+  const { item } = props;
   const e = item.entry!;
-  if (item.hasChildren && !item.expanded) return childSummary(e);
-  if (!e.node.agent) return "";
-  return e.node.agentLive ? `${e.node.agent} working` : e.node.agent;
+  if (item.hasChildren && !item.expanded) {
+    const { issues, prs } = childCounts(e);
+    return (
+      <>
+        {issues ? issueLabel(issues) : null}
+        {prs ? <PrTag>{prLabel(prs)}</PrTag> : null}
+      </>
+    );
+  }
+  const agent = e.node.agent ? (e.node.agentLive ? `${e.node.agent} working` : e.node.agent) : "";
+  const toggle = props.onTogglePrs;
+  const pressed = item.hiddenPrs === 0;
+  const prTag = item.prs === 0 ? null : toggle ? (
+    <button type="button" class="prb" aria-pressed={pressed} aria-label={`${pressed ? "Hide" : "Show"} ${prLabel(item.prs)}`} onClick={(ev) => { ev.stopPropagation(); toggle(item.key); }}>
+      <PrTag>{prLabel(item.prs)}</PrTag>
+    </button>
+  ) : (
+    <PrTag>{prLabel(item.prs)}</PrTag>
+  );
+  return (
+    <>
+      {agent}
+      {prTag}
+    </>
+  );
 }
 
 export function Row(props: {
@@ -92,44 +130,47 @@ export function Row(props: {
   compact?: boolean;
   onOpen: (key: string) => void;
   onToggle?: (key: string) => void;
+  onTogglePrs?: (key: string) => void;
 }) {
   const { item } = props;
   const e = item.entry!;
   const n = e.node;
   return (
     <div
-      class={`row ${e.display}${props.selected ? " selected" : ""}${props.compact ? " compact" : ""}`}
+      class={`row ${e.display}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}${props.compact ? " compact" : ""}`}
       data-key={item.key}
       role="button"
       tabIndex={0}
       onClick={() => props.onOpen(item.key)}
       onKeyDown={(ev) => {
-        if (ev.target === ev.currentTarget && (ev.key === "Enter" || ev.key === " ")) {
+        if ((ev.key === "Enter" || ev.key === " ") && ev.target === ev.currentTarget) {
           ev.preventDefault();
           ev.stopPropagation();
           props.onOpen(item.key);
         }
       }}
     >
-      <span class="st">
+      <span class="ic">
         <StateIcon state={e.display} />
-        {STATE_WORD[e.display]}
       </span>
       <span class="mn">
         {Array.from({ length: props.level }, (_, i) => <i class="g" key={i} />)}
         <Chevron item={item} onToggle={props.onToggle} />
         {props.changed.has(changedKey(item.repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
-        <span class="ref">#{n.number}</span>
+        {n.kind === "pr" ? <PrTag /> : null}
         <span class="t" title={n.title}>{n.title}</span>
-        {n.kind === "pr" ? <span class="pr">PR</span> : null}
+        <span class="ref">#{n.number}</span>
       </span>
-      <span class="nt">{note(item)}</span>
-      <span class="ag">{shortAge(props.now - n.updatedAt)}</span>
+      <span class="rt">
+        <span class="st">{STATE_WORD[e.display]}</span>
+        <span class="nt"><Note item={item} onTogglePrs={props.onTogglePrs} /></span>
+        <span class="ag">{shortAge(props.now - n.updatedAt)}</span>
+      </span>
     </div>
   );
 }
 
-/** リポの見出し。件数は状態の語つき。 */
+/** リポの見出し。件数は小さなピルで、状態の語つき。 */
 export function RepoHead(props: {
   repo: string;
   counts: Counts;
@@ -142,21 +183,24 @@ export function RepoHead(props: {
 }) {
   const c = props.counts;
   const { item } = props;
+  const quiet = !!item && c.needs + c.stale === 0 && !item.expanded;
   return (
     <div
-      class={`rh${props.selected ? " selected" : ""}${item && props.onToggle ? " clickable" : ""}`}
+      class={`rh${props.selected ? " selected" : ""}${item && props.onToggle ? " clickable" : ""}${quiet ? " quiet" : ""}`}
       data-key={item?.key}
       onClick={item && props.onToggle ? () => props.onToggle!(item.key) : undefined}
     >
       {item ? <Chevron item={item} onToggle={props.onToggle} /> : null}
-      <span class="rn" title={props.repo}>{repoShort(props.repo)}</span>
-      {c.needs ? <em class="n">{STATE_WORD.needs} {c.needs}</em> : null}
-      {c.stale ? <em class="s">{STATE_WORD.stale} {c.stale}</em> : null}
-      {c.running ? <em>{STATE_WORD.running} {c.running}</em> : null}
-      {props.failedAt !== undefined ? (
-        <em class="s">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
-      ) : null}
-      <span class="cnt">{c.total} {c.total === 1 ? "item" : "items"}</span>
+      <h2 class="rn" title={props.repo}>{repoShort(props.repo)}</h2>
+      <span class="pls">
+        {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
+        {c.stale ? <em class="pl s">{STATE_WORD.stale} {c.stale}</em> : null}
+        {c.running ? <em class="pl">{STATE_WORD.running} {c.running}</em> : null}
+        {props.failedAt !== undefined ? (
+          <em class="pl s">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
+        ) : null}
+      </span>
+      <span class="cnt">{quiet ? "Nothing needs you · " : ""}{c.total} {c.total === 1 ? "item" : "items"}</span>
     </div>
   );
 }

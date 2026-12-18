@@ -43,11 +43,19 @@ export function countEntries(trees: TreeEntry[]): Counts {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** 畳んだ行に添える「2 children · 1 PR」。直下の子 Issue と PR の数。 */
-export function childSummary(e: TreeEntry): string {
+/** 直下の子 Issue と PR の数。 */
+export function childCounts(e: TreeEntry): { issues: number; prs: number } {
   const prs = e.children.filter((c) => c.node.kind === "pr").length;
-  const issues = e.children.length - prs;
-  return [issues ? plural(issues, "child", "children") : "", prs ? plural(prs, "PR", "PRs") : ""].filter(Boolean).join(" · ");
+  return { issues: e.children.length - prs, prs };
+}
+
+export const prLabel = (n: number) => plural(n, "PR", "PRs");
+export const issueLabel = (n: number) => plural(n, "child", "children");
+
+/** 畳んだ行に添える「2 children · 1 PR」。 */
+export function childSummary(e: TreeEntry): string {
+  const { issues, prs } = childCounts(e);
+  return [issues ? issueLabel(issues) : "", prs ? prLabel(prs) : ""].filter(Boolean).join(" · ");
 }
 
 export interface TreeItem {
@@ -60,6 +68,9 @@ export interface TreeItem {
   aggregate: State;
   hasChildren: boolean;
   expanded: boolean;
+  /** 直下の PR の数と、そのうち今の並びに出ていない数。 */
+  prs: number;
+  hiddenPrs: number;
 }
 
 /**
@@ -69,6 +80,13 @@ export interface TreeItem {
 const isOpen = (key: string, aggregate: State, overrides: Record<string, boolean>, expandAll: boolean) =>
   overrides[key] ?? (expandAll || aggregate === "needs");
 
+/**
+ * 親の下に PR を出すか。PR は既定で畳み、PR 自身か配下が needs のときだけ出す。
+ * 親ごとの上書き（prs）があればそれが先。絞り込み中（prsOpen）は結果が見えるよう出す。
+ */
+const showsPr = (parentKey: string, pr: TreeEntry, prs: Record<string, boolean>, prsOpen: boolean) =>
+  prs[parentKey] ?? (prsOpen || pr.aggregate === "needs");
+
 /** ツリーの本体（リポ行は含まない）を上から順に並べる。 */
 export function flattenEntries(
   repo: string,
@@ -77,25 +95,39 @@ export function flattenEntries(
   expandAll: boolean,
   depth: number,
   parentKey: string | null,
+  prs: Record<string, boolean> = {},
+  prsOpen = expandAll,
 ): TreeItem[] {
   const out: TreeItem[] = [];
   const walk = (e: TreeEntry, d: number, parent: string | null) => {
     const key = nodeKey(repo, e.node);
     const hasChildren = e.children.length > 0;
     const expanded = hasChildren && isOpen(key, e.aggregate, overrides, expandAll);
-    out.push({ key, parentKey: parent, depth: d, repo, entry: e, aggregate: e.aggregate, hasChildren, expanded });
-    if (expanded) for (const c of e.children) walk(c, d + 1, key);
+    const shown = e.children.filter((c) => c.node.kind !== "pr" || showsPr(key, c, prs, prsOpen));
+    const prCount = childCounts(e).prs;
+    out.push({ key, parentKey: parent, depth: d, repo, entry: e, aggregate: e.aggregate, hasChildren, expanded, prs: prCount, hiddenPrs: prCount - shown.filter((c) => c.node.kind === "pr").length });
+    if (expanded) for (const c of shown) walk(c, d + 1, key);
   };
   for (const t of trees) walk(t, depth, parentKey);
   return out;
 }
 
 /** リスト表示: リポ行の下にそのツリー。 */
-export function flattenTree(groups: RepoGroup[], overrides: Record<string, boolean>, expandAll = false): TreeItem[] {
+export function flattenTree(groups: RepoGroup[], overrides: Record<string, boolean>, expandAll = false, prs: Record<string, boolean> = {}): TreeItem[] {
   return groups.flatMap((g) => {
     const key = repoKey(g.repo);
     const expanded = isOpen(key, g.aggregate, overrides, expandAll);
-    const head: TreeItem = { key, parentKey: null, depth: 0, repo: g.repo, entry: null, aggregate: g.aggregate, hasChildren: g.trees.length > 0, expanded };
-    return expanded ? [head, ...flattenEntries(g.repo, g.trees, overrides, expandAll, 1, key)] : [head];
+    const head: TreeItem = { key, parentKey: null, depth: 0, repo: g.repo, entry: null, aggregate: g.aggregate, hasChildren: g.trees.length > 0, expanded, prs: 0, hiddenPrs: 0 };
+    return expanded ? [head, ...flattenEntries(g.repo, g.trees, overrides, expandAll, 1, key, prs)] : [head];
   });
+}
+
+/** 連続する行を、depth が rootDepth の行ごとのグループに分ける（親とその配下で 1 枚）。 */
+export function groupRoots(items: TreeItem[], rootDepth: number): TreeItem[][] {
+  const out: TreeItem[][] = [];
+  for (const it of items) {
+    if (it.depth <= rootDepth || out.length === 0) out.push([it]);
+    else out[out.length - 1].push(it);
+  }
+  return out;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { nodeUrl, type TreeEntry } from "../model/derive";
 import { ago, shortAge } from "./format";
 import { Row } from "./Rows";
@@ -19,7 +19,10 @@ export function IssueDialog(props: {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), [n.number, n.kind, repo]);
 
-  const children = flattenEntries(repo, e.children, {}, true, 0, null);
+  // 子ツリーも PR は畳んで始める。needs の PR だけ出す。
+  const [prs, setPrs] = useState<Record<string, boolean>>({});
+  const children = flattenEntries(repo, e.children, {}, true, 0, null, prs, false);
+  const togglePrs = (key: string) => setPrs((v) => ({ ...v, [key]: (children.find((c) => c.key === key)?.hiddenPrs ?? 0) > 0 }));
   const childNeeds = children.filter((c) => c.entry!.display === "needs").length;
   const why =
     e.display === "needs"
@@ -55,7 +58,7 @@ export function IssueDialog(props: {
               <h4>Sub-issues and pull requests</h4>
               <div class="sub-tree">
                 {children.map((c) => (
-                  <Row key={c.key} item={c} level={c.depth} now={now} selected={false} changed={props.changed} compact onOpen={props.onSelect} />
+                  <Row key={c.key} item={c} level={c.depth} now={now} selected={false} changed={props.changed} compact onOpen={props.onSelect} onTogglePrs={togglePrs} />
                 ))}
               </div>
             </>

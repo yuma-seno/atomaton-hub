@@ -152,3 +152,24 @@ export function FilterBar(props: {
     </div>
   );
 }
+
+export type Bulk = "collapse" | "expand" | "expandNoPr";
+
+const BULK_BUTTONS: [Bulk, string][] = [
+  ["collapse", "Collapse all"],
+  ["expand", "Expand all"],
+  ["expandNoPr", "Expand all except PRs"],
+];
+
+/** 一覧全体の開閉。押した直後だけ選択中に見え、手で開閉すると解ける。 */
+export function Tools(props: { bulk: Bulk | null; onBulk: (b: Bulk) => void }) {
+  return (
+    <div class="tools" role="group" aria-label="Expand or collapse">
+      {BULK_BUTTONS.map(([b, label]) => (
+        <button key={b} type="button" class={`tb${props.bulk === b ? " on" : ""}`} aria-pressed={props.bulk === b} onClick={() => props.onBulk(b)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}

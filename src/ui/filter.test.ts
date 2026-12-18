@@ -63,7 +63,7 @@ describe("ツリー", () => {
     expect(items.some((i) => i.key === "acme/widgets#pr21")).toBe(false);
   });
   it("上書きと expandAll で開閉できる", () => {
-    expect(flattenTree(groups, { "acme/widgets#issue5": true }).some((i) => i.key === "acme/widgets#pr21")).toBe(true);
+    expect(flattenTree(groups, { "acme/widgets#issue5": true }, false, { "acme/widgets#issue5": true }).some((i) => i.key === "acme/widgets#pr21")).toBe(true);
     expect(flattenTree(groups, { "acme/widgets#issue1": false }).some((i) => i.key === "acme/widgets#issue2")).toBe(false);
     expect(flattenTree(groups, {}, true).some((i) => i.key === "acme/legacy#issue7")).toBe(true);
   });

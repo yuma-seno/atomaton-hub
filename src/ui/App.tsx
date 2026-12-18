@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import type { AuthState } from "../auth";
 import { buildTrees, countByDisplayState, nodeUrl, type TreeEntry } from "../model/derive";
 import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
-import { FilterBar, Header, Hero } from "./Header";
+import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
 import { IssueDialog } from "./IssueDialog";
 import { Bell, type NotifyPort, useUnread } from "./Notifications";
 import { notifications } from "../notify/store";
@@ -10,7 +10,7 @@ import type { NotifyEvent } from "../notify/store";
 import { Banners, HelpDialog, LoginPanel, NoRepos, SettingsDialog, Skeleton, StatusDialog } from "./Panels";
 import { applyTheme, loadSettings, loadTheme, loadView, nextTheme, saveSettings, saveTheme, saveView, toThresholds, type Settings, type ThemeChoice, type ViewChoice } from "./settings";
 import type { StoreSource } from "./source";
-import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, type StatusFilter, type TreeItem } from "./tree";
+import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, repoKey, type StatusFilter, type TreeItem } from "./tree";
 import { CardView, ListView } from "./Views";
 
 /** 認証モジュール（src/auth）との接点。テストでは差し替える。 */
@@ -43,7 +43,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const [, setVersion] = useState(0);
   const [now, setNow] = useState(clock());
   const [filter, setFilterState] = useState<Filter>(() => parseHash(location.hash));
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>("needs");
   const [view, setViewState] = useState<ViewChoice>(loadView);
   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -51,6 +51,9 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const [dialogKey, setDialogKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  // 親ごとの「PR を出す」上書き。取得 1 周の差し替えでは触らない（手で開閉した状態を保つ）。
+  const [prs, setPrs] = useState<Record<string, boolean>>({});
+  const [bulk, setBulk] = useState<Bulk | null>(null);
   const [user, setUser] = useState<string | null>(null);
   const [installUrl, setInstallUrl] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -110,13 +113,28 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const items: TreeItem[] = useMemo(
     () =>
       view === "list"
-        ? flattenTree(groups, overrides, expandAll)
-        : groups.flatMap((g) => (!expandAll && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null))),
-    [view, groups, overrides, expandAll],
+        ? flattenTree(groups, overrides, expandAll, prs)
+        : groups.flatMap((g) => (!expandAll && overrides[repoKey(g.repo)] !== true && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
+    [view, groups, overrides, expandAll, prs],
   );
 
-  const setOpen = (key: string, o: boolean) => setOverrides((v) => ({ ...v, [key]: o }));
+  const setOpen = (key: string, o: boolean) => {
+    setBulk(null);
+    setOverrides((v) => ({ ...v, [key]: o }));
+  };
   const toggleKey = (key: string) => setOpen(key, !items.find((i) => i.key === key)?.expanded);
+  const togglePrs = (key: string) => {
+    setBulk(null);
+    setPrs((v) => ({ ...v, [key]: !((items.find((i) => i.key === key)?.hiddenPrs ?? 0) === 0) }));
+  };
+  // 全体の開閉。リポも Issue も PR も、今あるキーすべてに上書きを置く。
+  const setAll = (mode: Bulk) => {
+    const open = mode !== "collapse";
+    const keys = [...allGroups.map((g) => repoKey(g.repo)), ...lookup.keys()];
+    setOverrides(Object.fromEntries(keys.map((k) => [k, open])));
+    setPrs(mode === "expand" ? Object.fromEntries(keys.map((k) => [k, true])) : {});
+    setBulk(mode);
+  };
   const setView = (v: ViewChoice) => {
     setViewState(v);
     saveView(v);
@@ -218,7 +236,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const repoNames = entries.map(([r]) => r).sort();
   const loading = entries.length === 0 && (state.refreshing || state.discovering);
   const dialog = dialogKey ? lookup.get(dialogKey) : undefined;
-  const shared = { now, selectedKey: selected, changed, failedAt, onOpen: openRow, onToggle: toggleKey };
+  const shared = { now, selectedKey: selected, changed, failedAt, onOpen: openRow, onToggle: toggleKey, onTogglePrs: togglePrs };
 
   return (
     <div class="app">
@@ -252,12 +270,13 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
             <>
               <Hero needs={counts.needs} stale={counts.stale} running={counts.running} view={view} onView={setView} />
               <FilterBar filter={filter} status={status} counts={statusCounts} repos={repoNames} onChange={setFilter} onStatus={setStatus} searchRef={searchRef} />
+              <Tools bulk={bulk} onBulk={setAll} />
               {groups.length === 0 ? (
                 <p class="empty">Nothing matches the current filters.</p>
               ) : view === "list" ? (
                 <ListView {...shared} groups={groups} items={items} />
               ) : (
-                <CardView {...shared} groups={groups} overrides={overrides} expandAll={expandAll} />
+                <CardView {...shared} groups={groups} overrides={overrides} prs={prs} expandAll={expandAll} />
               )}
             </>
           )}

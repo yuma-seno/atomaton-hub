@@ -1,6 +1,6 @@
 import type { RepoGroup } from "../model/derive";
 import { RepoHead, Row } from "./Rows";
-import { countEntries, flattenEntries, repoKey, type TreeItem } from "./tree";
+import { countEntries, flattenEntries, groupRoots, repoKey, type TreeItem } from "./tree";
 
 interface Shared {
   now: number;
@@ -10,20 +10,42 @@ interface Shared {
   failedAt: ReadonlyMap<string, number | null>;
   onOpen: (key: string) => void;
   onToggle: (key: string) => void;
+  onTogglePrs: (key: string) => void;
 }
 
-/** リスト表示: リポごとの見出しと、その下のツリー。 */
+/** 親 Issue とその配下で 1 枚。needs を含めば橙の枠、全部 done なら破線。 */
+function Group(props: Shared & { items: TreeItem[]; level: number }) {
+  const root = props.items[0];
+  const cls = root.aggregate === "needs" ? " hot" : root.aggregate === "done" ? " dn" : "";
+  return (
+    <div class={`group${cls}`}>
+      {props.items.map((it) => (
+        <Row key={it.key} item={it} level={it.depth - props.level} now={props.now} selected={props.selectedKey === it.key} changed={props.changed} onOpen={props.onOpen} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} />
+      ))}
+    </div>
+  );
+}
+
+/** リスト表示: リポごとの見出しと、その下のグループ。 */
 export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[] }) {
   const groups = new Map(props.groups.map((g) => [repoKey(g.repo), g]));
+  const sections: { head: TreeItem; body: TreeItem[] }[] = [];
+  for (const it of props.items) {
+    if (it.entry) sections[sections.length - 1].body.push(it);
+    else sections.push({ head: it, body: [] });
+  }
   return (
     <div class="list">
-      {props.items.map((it) => {
-        if (it.entry) {
-          return <Row key={it.key} item={it} level={it.depth - 1} now={props.now} selected={props.selectedKey === it.key} changed={props.changed} onOpen={props.onOpen} onToggle={props.onToggle} />;
-        }
-        const g = groups.get(it.key)!;
+      {sections.map(({ head, body }) => {
+        const g = groups.get(head.key)!;
+        const counts = countEntries(g.trees);
         return (
-          <RepoHead key={it.key} repo={it.repo} counts={countEntries(g.trees)} item={it} selected={props.selectedKey === it.key} failedAt={props.failedAt.get(it.repo)} now={props.now} onToggle={props.onToggle} />
+          <section key={head.key} class={`repo${counts.needs + counts.stale > 0 ? " hot" : ""}`}>
+            <RepoHead repo={head.repo} counts={counts} item={head} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
+            {groupRoots(body, 1).map((items) => (
+              items.length ? <Group key={items[0].key} {...props} items={items} level={1} /> : null
+            ))}
+          </section>
         );
       })}
     </div>
@@ -31,23 +53,22 @@ export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[
 }
 
 /** カード表示: リポ 1 つにつき 1 枚。needs か stalled があれば橙の枠、無ければ小さな灰色のカード。 */
-export function CardView(props: Shared & { groups: RepoGroup[]; overrides: Record<string, boolean>; expandAll: boolean }) {
+export function CardView(props: Shared & { groups: RepoGroup[]; overrides: Record<string, boolean>; prs: Record<string, boolean>; expandAll: boolean }) {
   return (
     <div class="cards">
       {props.groups.map((g) => {
         const counts = countEntries(g.trees);
         const urgent = counts.needs + counts.stale > 0;
-        const calm = !urgent && !props.expandAll;
-        const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null);
+        // 「Expand all」はリポの上書きで開くので、それも畳まない理由にする。
+        const calm = !urgent && !props.expandAll && props.overrides[repoKey(g.repo)] !== true;
+        const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null, props.prs);
         return (
           <section key={g.repo} class={`card${urgent ? " u" : calm ? " calm-card" : ""}`} aria-label={g.repo}>
             <RepoHead repo={g.repo} counts={counts} failedAt={props.failedAt.get(g.repo)} now={props.now} />
             {calm ? (
               <p class="calm">Nothing needs you · {counts.total} {counts.total === 1 ? "item" : "items"}</p>
             ) : (
-              items.map((it) => (
-                <Row key={it.key} item={it} level={it.depth} now={props.now} selected={props.selectedKey === it.key} changed={props.changed} onOpen={props.onOpen} onToggle={props.onToggle} />
-              ))
+              groupRoots(items, 0).map((gi) => <Group key={gi[0].key} {...props} items={gi} level={0} />)
             )}
           </section>
         );
