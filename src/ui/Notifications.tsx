@@ -65,7 +65,9 @@ export function Bell(props: { store: NotifyPort; now: number; onOpen: (e: Notify
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Bell
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 1.8a4 4 0 0 0-4 4v2.6L2.6 11v1h10.8v-1L12 8.4V5.8a4 4 0 0 0-4-4Zm-1.6 11.4a1.7 1.7 0 0 0 3.2 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+        </svg>
         {unread > 0 ? <span class="badge" aria-hidden="true">{badgeText(unread)}</span> : null}
       </button>
       {open ? (

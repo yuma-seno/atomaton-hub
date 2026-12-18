@@ -30,10 +30,12 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
 const demo = (extra: Partial<StoreState> = {}) => source(Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s }])), extra);
 const auth = (s: AuthState = "signed-in"): AuthPort => ({ subscribe: (l) => (l(s), () => {}), login: vi.fn(), logout: vi.fn() });
 
-async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string) => void = () => {}) {
+/** 既定の状態フィルタは Needs you。ほとんどのテストは全体を見るので、既定では All に切り替える。 */
+async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string) => void = () => {}, all = true) {
   await act(() => {
     render(<App source={src} auth={a} clock={() => NOW} openUrl={openUrl} />, host);
   });
+  if (all) await act(() => void host.querySelector<HTMLElement>('[aria-label="Status"] button')?.click());
 }
 const key = (k: string, target: EventTarget = document.body) =>
   act(() => void target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
@@ -118,7 +120,7 @@ describe("list view", () => {
     expect([...host.querySelectorAll(".rh .rn")].map((x) => text(x))).toEqual(["api-gateway-service", "widgets", "legacy"]);
     const st = text(row("acme/widgets#issue2")!.querySelector(".st"));
     expect(st).toBe("Needs you");
-    expect(row("acme/widgets#issue2")!.querySelector(".st svg")).not.toBeNull();
+    expect(row("acme/widgets#issue2")!.querySelector(".ic svg")).not.toBeNull();
   });
 
   it("opens only the branches that contain needs; the rest are collapsed with a summary", async () => {
@@ -149,6 +151,120 @@ describe("list view", () => {
     await mount(demo({ changed: ["acme/widgets#2"] }));
     expect(row("acme/widgets#issue2")!.querySelector(".changed")).not.toBeNull();
     expect(host.querySelectorAll(".changed").length).toBe(1);
+  });
+});
+
+describe("PR rows", () => {
+  it("are folded by default; only a PR that needs you (or has a child that does) is shown", async () => {
+    await mount(demo());
+    expect(row("acme/widgets#pr20")).not.toBeNull();
+    expect(row("acme/widgets#pr21")).toBeNull();
+    expect(row("acme/widgets#pr20")!.classList.contains("pr-row")).toBe(true);
+    expect(row("acme/widgets#pr20")!.querySelector(".prt")).not.toBeNull();
+  });
+
+  it("the folded count is a purple PR label on the parent row", async () => {
+    await mount(demo());
+    const label = row("acme/widgets#issue5")!.querySelector(".nt .prt");
+    expect(compact(label)).toBe("1 PR");
+  });
+
+  it("an open parent with hidden PRs offers a label that shows them, and it can hide them again", async () => {
+    await mount(demo());
+    await click(row("acme/widgets#issue5")!.querySelector(".cv"));
+    expect(row("acme/widgets#pr21")).toBeNull();
+    await click(row("acme/widgets#issue5")!.querySelector(".prb"));
+    expect(row("acme/widgets#pr21")).not.toBeNull();
+    await click(row("acme/widgets#issue5")!.querySelector(".prb"));
+    expect(row("acme/widgets#pr21")).toBeNull();
+  });
+
+  it("are folded in the dialog's child tree too, except those that need you", async () => {
+    await mount(demo());
+    await click(row("acme/widgets#issue1"));
+    const d = dialog()!;
+    expect(d.querySelector('.row[data-key="acme/widgets#pr20"]')).not.toBeNull();
+    expect(d.querySelector('.row[data-key="acme/widgets#pr21"]')).toBeNull();
+    expect(compact(d.querySelector('.row[data-key="acme/widgets#issue5"] .nt'))).toBe("1 PR");
+  });
+});
+
+describe("expand and collapse buttons", () => {
+  it("Collapse all leaves only the repository headings, with their counts", async () => {
+    await mount(demo());
+    await click(button("Collapse all"));
+    expect(rows().length).toBe(0);
+    expect([...host.querySelectorAll(".rh .rn")].map(text)).toEqual(["api-gateway-service", "widgets", "legacy"]);
+    expect(compact(host.querySelector('.rh[data-key="repo:acme/widgets"] .pls'))).toContain("Needs you 2");
+    expect(button("Collapse all")!.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("Expand all opens everything, PRs included", async () => {
+    await mount(demo());
+    await click(button("Expand all"));
+    expect(row("acme/legacy#issue7")).not.toBeNull();
+    expect(row("acme/widgets#pr21")).not.toBeNull();
+    expect(row("acme/widgets#pr20")).not.toBeNull();
+  });
+
+  it("Expand all except PRs opens everything but keeps PRs folded, apart from those that need you", async () => {
+    await mount(demo());
+    await click(button("Expand all except PRs"));
+    expect(row("acme/legacy#issue7")).not.toBeNull();
+    expect(row("acme/widgets#issue5")).not.toBeNull();
+    expect(row("acme/widgets#pr21")).toBeNull();
+    expect(row("acme/widgets#pr20")).not.toBeNull();
+  });
+
+  it("the buttons are also there in card view", async () => {
+    localStorage.setItem("hub.view", "card");
+    await mount(demo());
+    await click(button("Expand all"));
+    expect(row("acme/widgets#pr21")).not.toBeNull();
+  });
+
+  it("a repository heading opens and closes with its triangle", async () => {
+    await mount(demo());
+    const chevron = () => host.querySelector('.rh[data-key="repo:acme/legacy"] .cv');
+    await click(chevron());
+    expect(row("acme/legacy#issue7")).not.toBeNull();
+    await click(chevron());
+    expect(row("acme/legacy#issue7")).toBeNull();
+  });
+
+  it("what you opened or closed by hand survives a refresh swap", async () => {
+    const snaps = demoSnapshots(NOW);
+    const build = (fetchedAt: number) => source(Object.fromEntries(snaps.map((s) => [s.repo, { snapshot: { ...s, fetchedAt } }])));
+    let current = build(NOW);
+    const listeners = new Set<() => void>();
+    const src: StoreSource = { subscribe: (l) => (listeners.add(l), () => listeners.delete(l)), getState: () => current.getState(), refreshNow: vi.fn() };
+    await mount(src);
+    await click(row("acme/widgets#issue5")!.querySelector(".cv"));
+    await click(row("acme/widgets#issue5")!.querySelector(".prb"));
+    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
+    current = build(NOW + 1);
+    await act(() => listeners.forEach((l) => l()));
+    expect(row("acme/widgets#issue2")).toBeNull();
+    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
+    expect(row("acme/widgets#pr21")).not.toBeNull();
+  });
+});
+
+describe("default status filter", () => {
+  it("starts on Needs you", async () => {
+    await mount(demo(), auth(), () => {}, false);
+    expect(host.querySelector('[aria-label="Status"] button[aria-pressed="true"]')!.textContent).toContain("Needs you");
+    expect(row("acme/widgets#issue3")).toBeNull();
+    expect(row("acme/widgets#issue2")).not.toBeNull();
+  });
+});
+
+describe("notification bell", () => {
+  it("shows an icon, not the word", async () => {
+    await mount(demo());
+    const bell = host.querySelector(".bell")!;
+    expect(bell.querySelector("svg")).not.toBeNull();
+    expect(compact(bell)).not.toContain("Bell");
   });
 });
 
