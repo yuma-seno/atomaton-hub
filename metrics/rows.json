@@ -2076,24 +2076,24 @@
   {
     "path": "sessions/issue-36/designer.json",
     "agent": "designer",
-    "messages": 63,
-    "calls": 25,
-    "failed": 1,
+    "messages": 98,
+    "calls": 36,
+    "failed": 0,
     "refused": 0,
     "skills": [
       "screenshot"
     ],
     "reported": true,
     "tools": {
-      "bash": 16,
+      "bash": 21,
       "load_skill": 1,
-      "write": 1,
-      "read": 5,
-      "publish_draft": 2
+      "write": 2,
+      "read": 9,
+      "publish_draft": 3
     },
     "acts": {
-      "other": 12,
-      "edit": 4
+      "other": 16,
+      "edit": 5
     },
     "runs": [
       {
@@ -2135,6 +2135,28 @@
           },
           "shell": {
             "bash": 2
+          }
+        },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-18T01:45:05Z",
+        "ended": "2026-12-18T01:47:24Z",
+        "seconds": 139,
+        "ended_because": "completed",
+        "messages": 98,
+        "compactions": 0,
+        "iterations": 14,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 4,
+            "write": 1
+          },
+          "shell": {
+            "bash": 5
           }
         },
         "loop_recoveries": 0
