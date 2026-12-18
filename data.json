@@ -1,14 +1,13 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-18T12:42:15.207Z",
-  "runNumber": "99",
+  "generatedAt": "2026-12-18T12:56:26.596Z",
   "issues": [
     {
       "number": 36,
       "title": "ダッシュボードの UI 案を 3 つ、見た目で比べられる形で出す（#34 の UI 側）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/36",
-      "state": "needs",
+      "state": "done",
       "parent": null,
       "children": [
         {
@@ -88,7 +87,7 @@
         "done": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-18T12:42:13Z",
+      "updatedAt": "2026-12-18T12:56:16Z",
       "prs": [
         {
           "number": 57,
