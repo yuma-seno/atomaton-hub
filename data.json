@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-18T02:21:44.974Z",
+  "generatedAt": "2026-12-18T02:28:09.493Z",
   "runNumber": "88",
   "issues": [
     {
@@ -88,8 +88,17 @@
         "done": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-18T02:21:44Z",
+      "updatedAt": "2026-12-18T02:28:08Z",
       "prs": [
+        {
+          "number": 57,
+          "title": "Dashboard UI: grouped cards (v6/v7), PRs folded by default, expand/collapse buttons (#36)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/57",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-18T02:27:33Z"
+        },
         {
           "number": 54,
           "title": "Dashboard UI rebuild: list/card views, issue dialog, English UI, notifications (#36)",
