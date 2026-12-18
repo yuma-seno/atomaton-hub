@@ -2199,21 +2199,21 @@
   {
     "path": "sessions/issue-36/engineer.json",
     "agent": "engineer",
-    "messages": 138,
-    "calls": 52,
+    "messages": 144,
+    "calls": 53,
     "failed": 3,
     "refused": 0,
     "skills": [
       "screenshot"
     ],
-    "reported": false,
+    "reported": true,
     "tools": {
       "bash": 28,
       "read": 19,
       "fetch": 1,
       "load_skill": 1,
       "publish_draft": 1,
-      "commit_and_push": 1,
+      "commit_and_push": 2,
       "create_pr": 1
     },
     "acts": {
@@ -2248,6 +2248,21 @@
           },
           "web": {
             "fetch": 1
+          }
+        },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-18T02:33:37Z",
+        "ended": "2026-12-18T02:34:07Z",
+        "seconds": 30,
+        "ended_because": "failed",
+        "messages": 144,
+        "compactions": 0,
+        "iterations": 8,
+        "server_calls": {
+          "github": {
+            "commit_and_push": 1
           }
         },
         "loop_recoveries": 0
@@ -3756,6 +3771,64 @@
           "github": {
             "check_merge_readiness": 1,
             "get_pr": 1
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
+    "path": "sessions/pr-57/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 142,
+    "calls": 52,
+    "failed": 3,
+    "refused": 0,
+    "skills": [
+      "screenshot"
+    ],
+    "reported": false,
+    "tools": {
+      "bash": 28,
+      "read": 19,
+      "fetch": 1,
+      "load_skill": 1,
+      "publish_draft": 1,
+      "commit_and_push": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 11,
+      "search": 2,
+      "edit": 12,
+      "verify": 1,
+      "open": 2
+    },
+    "runs": [
+      {
+        "started": "2026-12-18T02:21:50Z",
+        "ended": "2026-12-18T02:27:33Z",
+        "seconds": 343,
+        "ended_because": "completed",
+        "messages": 138,
+        "compactions": 0,
+        "iterations": 48,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 19
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1
+          },
+          "shell": {
+            "bash": 28
+          },
+          "web": {
+            "fetch": 1
           }
         },
         "loop_recoveries": 0
