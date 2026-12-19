@@ -2,6 +2,8 @@
 
 atomaton を使うリポジトリの Issue / PR を横断して見る統合ダッシュボード。Vite + TypeScript + Preact のフロントと、Cloudflare Workers（静的アセット + `/api/*`）で動く。
 
+このリポジトリの名前は atomaton-hub です。
+
 ## 構成
 
 - `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
