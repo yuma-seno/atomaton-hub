@@ -6,14 +6,14 @@ index 1f197cd..2504ec4 100644
 -モデル。`types.ts` が共通の型、`derive.ts`（後続）が集約状態・stale・優先順などの導出を担う。
 +モデル。`types.ts` が共通の型、`derive.ts`（後続）が集約状態・更新の古さ・優先順などの導出を担う。
 diff --git a/src/model/derive.test.ts b/src/model/derive.test.ts
-index d686999..763502b 100644
+index 0abcff3..16f8112 100644
 --- a/src/model/derive.test.ts
 +++ b/src/model/derive.test.ts
 @@ -1,6 +1,6 @@
  import { describe, expect, it } from "vitest";
  import {
--  DEFAULT_STALE_THRESHOLDS, aggregateState, buildQueue, buildTrees, changedNodeKeys, countByDisplayState, displayState, newIssueUrl, nodeUrl,
-+  aggregateState, buildQueue, buildTrees, changedNodeKeys, countByState, isOutdated, newIssueUrl, nodeUrl,
+-  DEFAULT_STALE_THRESHOLDS, aggregateState, buildQueue, buildTrees, changedNodeKeys, countByDisplayState, displayState, nodeUrl,
++  aggregateState, buildQueue, buildTrees, changedNodeKeys, countByState, isOutdated, nodeUrl,
  } from "./derive";
  import type { Node, RepoSnapshot } from "./types";
  
@@ -46,7 +46,7 @@ index d686999..763502b 100644
    });
  });
  
-@@ -70,19 +56,19 @@ describe("buildQueue", () => {
+@@ -64,19 +50,19 @@ describe("buildQueue", () => {
      ]),
    );
    const b = snap("acme/b", node(9, "open", 1 * H), node(10, "running", 3 * H), node(11, "done", 0));
@@ -73,7 +73,7 @@ index d686999..763502b 100644
    });
    it("leaves done out of the queue", () => {
      expect(order.some((o) => o.endsWith("#6:done") || o.includes("#11"))).toBe(false);
-@@ -105,7 +91,7 @@ describe("buildTrees", () => {
+@@ -99,7 +85,7 @@ describe("buildTrees", () => {
        node(20, "open", 1 * H, [node(21, "needs", 0)]),
        node(30, "open", 1 * H),
      ),
@@ -82,7 +82,7 @@ index d686999..763502b 100644
  
    it("orders repos by aggregate state, then name", () => {
      expect(groups.map((g) => [g.repo, g.aggregate])).toEqual([["acme/busy", "needs"], ["acme/quiet", "done"]]);
-@@ -118,26 +104,26 @@ describe("buildTrees", () => {
+@@ -112,26 +98,26 @@ describe("buildTrees", () => {
      expect(t.progress).toEqual({ done: 1, total: 2 });
      expect(t.children.length).toBe(3);
    });
@@ -118,7 +118,7 @@ index d686999..763502b 100644
      expect(expected.slice(0, 2)).toEqual(["a/r#1", "a/r#3"]);
      expect(key([...snaps].reverse())).toEqual(expected);
 diff --git a/src/model/derive.ts b/src/model/derive.ts
-index a31b191..2e13c09 100644
+index 596a50b..ddafc9b 100644
 --- a/src/model/derive.ts
 +++ b/src/model/derive.ts
 @@ -1,25 +1,12 @@
@@ -166,7 +166,7 @@ index a31b191..2e13c09 100644
  }
  
  /** repo は "owner/name"。PR は /pull/、Issue は /issues/。 */
-@@ -57,23 +44,15 @@ export interface AncestorRef {
+@@ -52,23 +39,15 @@ export interface AncestorRef {
  export interface QueueRow {
    repo: string;
    node: Node;
@@ -192,7 +192,7 @@ index a31b191..2e13c09 100644
      for (const child of node.children) visit(repo, child, [...path, node]);
    };
    for (const snap of snapshots) for (const root of snap.roots) visit(snap.repo, root, []);
-@@ -81,10 +60,12 @@ export function buildQueue(
+@@ -76,10 +55,12 @@ export function buildQueue(
  }
  
  function compareQueue(a: QueueRow, b: QueueRow): number {
@@ -208,7 +208,7 @@ index a31b191..2e13c09 100644
    const byAge = waitingFirst ? a.node.updatedAt - b.node.updatedAt : b.node.updatedAt - a.node.updatedAt;
    // 同順位は (repo, number) で決める。入力の並び（取得の到着順）に依存させない。
    return byAge || (a.repo < b.repo ? -1 : a.repo > b.repo ? 1 : 0) || a.node.number - b.node.number;
-@@ -128,7 +109,6 @@ function toRef(node: Node): AncestorRef {
+@@ -123,7 +104,6 @@ function toRef(node: Node): AncestorRef {
  export interface TreeEntry {
    node: Node;
    aggregate: State;
@@ -216,7 +216,7 @@ index a31b191..2e13c09 100644
    /** 直下の子 Issue のうち集約状態が done のもの / 子 Issue の数（発行側の meter と同じ数え方）。PR は数えない。 */
    progress: { done: number; total: number };
    children: TreeEntry[];
-@@ -141,25 +121,20 @@ export interface RepoGroup {
+@@ -136,25 +116,20 @@ export interface RepoGroup {
  }
  
  /** リポ別・最上位 Issue ごとの並び。いずれも集約状態が強い順、次に新しい順。 */
@@ -246,7 +246,7 @@ index a31b191..2e13c09 100644
      progress: { done: issues.filter((c) => c.aggregate === "done").length, total: issues.length },
      children,
    };
-@@ -177,17 +152,13 @@ function strongest(states: State[]): State {
+@@ -172,17 +147,13 @@ function strongest(states: State[]): State {
  
  // ------------------------------------------------------------------- 件数
  
@@ -369,7 +369,7 @@ index aa93070..dbb8392 100644
    }
    return out;
 diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
-index cdadcc0..617e4da 100644
+index 3e6b62c..d280a93 100644
 --- a/src/ui/App.test.tsx
 +++ b/src/ui/App.test.tsx
 @@ -46,7 +46,8 @@ const rows = () => [...host.querySelectorAll(".row")];
@@ -609,18 +609,17 @@ index cdadcc0..617e4da 100644
        expect(host.textContent).not.toMatch(JA);
        await key("Escape");
 diff --git a/src/ui/App.tsx b/src/ui/App.tsx
-index 6ba47ff..8b2d2a2 100644
+index 38c35e4..37e415c 100644
 --- a/src/ui/App.tsx
 +++ b/src/ui/App.tsx
-@@ -1,15 +1,14 @@
+@@ -1,14 +1,13 @@
  import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
  import type { AuthState } from "../auth";
--import { buildTrees, countByDisplayState, newIssueUrl, nodeUrl, type TreeEntry } from "../model/derive";
-+import { buildTrees, countByState, newIssueUrl } from "../model/derive";
+-import { buildTrees, countByDisplayState, nodeUrl, type TreeEntry } from "../model/derive";
++import { buildTrees, countByState } from "../model/derive";
  import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
  import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
 -import { IssueDialog } from "./IssueDialog";
- import { NewIssueDialog } from "./NewIssueDialog";
  import { Bell, type NotifyPort, useUnread } from "./Notifications";
  import { notifications } from "../notify/store";
  import type { NotifyEvent } from "../notify/store";
@@ -631,20 +630,20 @@ index 6ba47ff..8b2d2a2 100644
  import type { StoreSource } from "./source";
  import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, repoKey, type StatusFilter, type TreeItem } from "./tree";
  import { CardView, ListView } from "./Views";
-@@ -47,9 +46,9 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -46,9 +45,9 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
    const [status, setStatus] = useState<StatusFilter>("needs");
    const [view, setViewState] = useState<ViewChoice>(loadView);
    const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
 -  const [settings, setSettings] = useState<Settings>(loadSettings);
--  const [overlay, setOverlay] = useState<"help" | "settings" | "status" | "new-issue" | null>(null);
+-  const [overlay, setOverlay] = useState<"help" | "settings" | "status" | null>(null);
 -  const [dialogKey, setDialogKey] = useState<string | null>(null);
-+  const [overlay, setOverlay] = useState<"help" | "status" | "new-issue" | null>(null);
++  const [overlay, setOverlay] = useState<"help" | "status" | null>(null);
 +  // 詳細を開いている行。
 +  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
    const [selected, setSelected] = useState<string | null>(null);
    const [overrides, setOverrides] = useState<Record<string, boolean>>({});
    // 親ごとの「PR を出す」上書き。取得 1 周の差し替えでは触らない（手で開閉した状態を保つ）。
-@@ -82,7 +81,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -81,7 +80,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
      return () => removeEventListener("hashchange", on);
    }, []);
  
@@ -652,7 +651,7 @@ index 6ba47ff..8b2d2a2 100644
    const state = source.getState();
    const entries = Object.entries(state.repos).filter(([, e]) => !e.excluded);
    const snapshots = entries.flatMap(([, e]) => (e.snapshot ? [e.snapshot] : []));
-@@ -90,32 +88,21 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -89,32 +87,21 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
    const failedAt = new Map(state.failed.map((r) => [r, state.repos[r]?.lastSuccessAt ?? null]));
  
    // 取得中は state が差し替わるまで同じ並びを保つ（#35）。並びは buildTrees が決める。
@@ -689,7 +688,7 @@ index 6ba47ff..8b2d2a2 100644
      [view, groups, overrides, expandAll, prs],
    );
  
-@@ -128,10 +115,24 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -127,10 +114,24 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
      setBulk(null);
      setPrs((v) => ({ ...v, [key]: !((items.find((i) => i.key === key)?.hiddenPrs ?? 0) === 0) }));
    };
@@ -715,7 +714,7 @@ index 6ba47ff..8b2d2a2 100644
      setOverrides(Object.fromEntries(keys.map((k) => [k, open])));
      setPrs(mode === "expand" ? Object.fromEntries(keys.map((k) => [k, true])) : {});
      setBulk(mode);
-@@ -145,32 +146,18 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -144,32 +145,18 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
      setTheme(t);
      saveTheme(t);
    };
@@ -751,7 +750,7 @@ index 6ba47ff..8b2d2a2 100644
        else if (isTyping(e.target)) {
          (e.target as HTMLElement).blur();
          if (filter.q) setFilter({ ...filter, q: "" });
-@@ -181,7 +168,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -180,7 +167,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
        }
        return;
      }
@@ -760,7 +759,7 @@ index 6ba47ff..8b2d2a2 100644
      const idx = items.findIndex((n) => n.key === selected);
      const cur = idx >= 0 ? items[idx] : null;
      switch (e.key) {
-@@ -197,7 +184,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -196,7 +183,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
        case "o":
          // フォーカス中のボタンやリンクは自分の動作を持つ。
          if ((e.target as HTMLElement).closest?.("button, a, [role=button]")) return;
@@ -769,7 +768,7 @@ index 6ba47ff..8b2d2a2 100644
          else if (cur?.hasChildren) setOpen(cur.key, !cur.expanded);
          break;
        case "h":
-@@ -236,8 +223,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -235,8 +222,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
    const signedOut = authState === "signed-out";
    const repoNames = entries.map(([r]) => r).sort();
    const loading = entries.length === 0 && (state.refreshing || state.discovering);
@@ -779,15 +778,15 @@ index 6ba47ff..8b2d2a2 100644
  
    return (
      <div class="app">
-@@ -254,7 +240,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -252,7 +238,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+         theme={theme}
          onTheme={cycleTheme}
-         onNewIssue={() => setOverlay("new-issue")}
          onRefresh={() => source.refreshNow()}
 -        onSettings={() => setOverlay("settings")}
          onStatus={() => setOverlay("status")}
          onHelp={() => setOverlay("help")}
          onLogout={signedOut ? null : auth.logout}
-@@ -270,7 +255,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -268,7 +253,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
              <NoRepos installUrl={installUrl} />
            ) : (
              <>
@@ -796,37 +795,31 @@ index 6ba47ff..8b2d2a2 100644
                <FilterBar filter={filter} status={status} counts={statusCounts} repos={repoNames} onChange={setFilter} onStatus={setStatus} searchRef={searchRef} />
                <Tools bulk={bulk} onBulk={setAll} />
                {groups.length === 0 ? (
-@@ -284,9 +269,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -282,11 +267,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
            )}
          </main>
        )}
 -      {dialog ? (
 -        <IssueDialog repo={dialog.repo} entry={dialog.entry} now={now} changed={changed} onOpenTab={openUrl} onSelect={setDialogKey} onClose={() => setDialogKey(null)} />
 -      ) : null}
-       {overlay === "new-issue" ? (
-         <NewIssueDialog
-           repos={repoNames}
-@@ -298,7 +280,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
-         />
-       ) : null}
        {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
 -      {overlay === "settings" ? <SettingsDialog settings={settings} onChange={changeSettings} onClose={() => setOverlay(null)} /> : null}
        {overlay === "status" ? <StatusDialog entries={entries} failed={state.failed} now={now} installUrl={installUrl} onClose={() => setOverlay(null)} /> : null}
      </div>
    );
 diff --git a/src/ui/Header.tsx b/src/ui/Header.tsx
-index c2917ae..43bfba5 100644
+index dc02f14..6427e7c 100644
 --- a/src/ui/Header.tsx
 +++ b/src/ui/Header.tsx
-@@ -22,7 +22,6 @@ export interface HeaderProps {
+@@ -21,7 +21,6 @@ export interface HeaderProps {
+   theme: ThemeChoice;
    onTheme: () => void;
-   onNewIssue: () => void;
    onRefresh: () => void;
 -  onSettings: () => void;
    onStatus: () => void;
    onHelp: () => void;
    onLogout: (() => void) | null;
-@@ -64,7 +63,6 @@ export function Header(p: HeaderProps) {
+@@ -62,7 +61,6 @@ export function Header(p: HeaderProps) {
              {p.user ? <span class="user">@{p.user}</span> : null}
              <button type="button" role="menuitem" onClick={item(p.onRefresh)}>Refresh now</button>
              <button type="button" role="menuitem" onClick={item(p.onStatus)}>Fetch status{p.failedCount ? ` (${p.failedCount} failed)` : ""}</button>
@@ -834,7 +827,7 @@ index c2917ae..43bfba5 100644
              <button type="button" role="menuitem" onClick={item(p.onHelp)}>Keyboard shortcuts</button>
              {p.installUrl ? (
                <a class="install-link" role="menuitem" href={p.installUrl} target="_blank" rel="noopener noreferrer">Add or change repositories</a>
-@@ -78,7 +76,7 @@ export function Header(p: HeaderProps) {
+@@ -76,7 +74,7 @@ export function Header(p: HeaderProps) {
  }
  
  /** 見出し「N items need your turn」と、リスト / カードの切り替え。 */
@@ -843,7 +836,7 @@ index c2917ae..43bfba5 100644
    const n = props.needs;
    return (
      <div class="hero">
-@@ -92,7 +90,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
+@@ -90,7 +88,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
              </>
            )}
          </h1>
@@ -852,7 +845,7 @@ index c2917ae..43bfba5 100644
        </div>
        <div class="seg" role="group" aria-label="View">
          {(["list", "card"] as const).map((v) => (
-@@ -105,7 +103,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
+@@ -103,7 +101,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
    );
  }
  
@@ -1051,10 +1044,10 @@ index 5560972..4ab5195 100644
    ["/", "Search"],
    ["Esc", "Close; clear search and filters"],
 diff --git a/src/ui/README.md b/src/ui/README.md
-index 14519d5..db09020 100644
+index f32cf7a..4307e00 100644
 --- a/src/ui/README.md
 +++ b/src/ui/README.md
-@@ -2,12 +2,12 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何
+@@ -2,11 +2,11 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何
  
  - `App.tsx` 状態・キー操作・hash の同期。`source`（ストア）と `auth` を props で受ける。
  - 画面は上から、ヘッダー 1 行（`Header.tsx`。更新状態・テーマ・メニュー ⋯。通知ベルは `Notifications.tsx`）、見出し「N items need your turn」と List | Card の切り替え（`Hero`）、絞り込み（状態・リポジトリ・検索。`FilterBar`）、本体。
@@ -1062,24 +1055,23 @@ index 14519d5..db09020 100644
 +- 本体は `Views.tsx`。`ListView` はリポごとの見出しと入れ子のツリー、`CardView` はリポ 1 つにつき 1 枚（needs があれば橙の枠、無ければ小さな灰色のカード）。選んだ表示は `settings.ts` の `loadView` / `saveView`（localStorage `hub.view`、既定は list）。
  - 開閉は `tree.ts`。needs を含む枝だけ開き、残りは畳んで「2 children · 1 PR」のような要約を出す。PR は既定で畳み、PR 自身か配下が needs のときだけ出す（親の紫の「N PR」ラベルで開閉）。検索・状態の絞り込み中は全部開く。手で開閉した分は `overrides`（行）と `prs`（親ごとの PR）で、取得の差し替えでは触らない。一覧の右上の Collapse all / Expand all / Expand all except PRs（`Tools`）はこの 2 つを一括で置き換える。見た目は親 Issue とその配下を 1 枚の枠にまとめる（`Views.tsx` の `Group`）。既定の状態フィルタは Needs you。
 -- 行（`Rows.tsx` の `Row` / `RepoHead`）を押すと `IssueDialog.tsx` が開く（スマホでは下からのシート）。「Open in new tab」、✕、Esc、背景クリックで閉じる。
-+- 行（`Rows.tsx` の `Row`）を押すと、その場で詳細（`Details`）と配下の行が開閉する（アコーディオン）。番号は行の先頭。題名のリンクだけが GitHub を新しいタブで開く。更新から 1 日を超えた日付は赤（`derive.isOutdated`）。エージェント名は作業中（`agentLive`）のときだけ出す。
- - Issue の作成は、ヘッダー右上の「New Issue」（`NewIssueDialog.tsx` でリポジトリを選ぶ）と、リポ見出し・カードの「+」リンク。どちらも GitHub 標準の作成画面を新しいタブで開くだけで、API は呼ばない。
 -- 設定・取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。
++- 行（`Rows.tsx` の `Row`）を押すと、その場で詳細（`Details`）と配下の行が開閉する（アコーディオン）。番号は行の先頭。題名のリンクだけが GitHub を新しいタブで開く。更新から 1 日を超えた日付は赤（`derive.isOutdated`）。エージェント名は作業中（`agentLive`）のときだけ出す。
 +- 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。
  - 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Updating n/m」を出し、無いときだけ骨組み（`Skeleton`）。
 -- `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / Stalled / In progress / Open / Done）はここだけ。
 +- `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
  - `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ。
- - 他リポ由来の文字列はテキストノードでだけ描く。リンク先は `derive.nodeUrl` / `derive.newIssueUrl` が作った URL だけ。
+ - 他リポ由来の文字列はテキストノードでだけ描く。リンク先は `derive.nodeUrl` が作った URL だけ。
 diff --git a/src/ui/Rows.tsx b/src/ui/Rows.tsx
-index 7b0d8a3..a3eeccd 100644
+index f4d263c..a5967c7 100644
 --- a/src/ui/Rows.tsx
 +++ b/src/ui/Rows.tsx
 @@ -1,21 +1,21 @@
  import type { ComponentChildren } from "preact";
 -import type { DisplayState } from "../model/derive";
--import { newIssueUrl, nodeKey as changedKey } from "../model/derive";
-+import { isOutdated, nodeKey as changedKey, newIssueUrl, nodeUrl, type TreeEntry } from "../model/derive";
+-import { nodeKey as changedKey } from "../model/derive";
++import { isOutdated, nodeKey as changedKey, nodeUrl, type TreeEntry } from "../model/derive";
 +import type { State } from "../model/types";
  import { ago, repoShort, shortAge } from "./format";
  import { STATE_WORD } from "./states";
@@ -1237,8 +1229,8 @@ index 7b0d8a3..a3eeccd 100644
    return (
      <div
        class={`rh${props.selected ? " selected" : ""}${item && props.onToggle ? " clickable" : ""}${quiet ? " quiet" : ""}`}
-@@ -201,10 +222,9 @@ export function RepoHead(props: {
-       </a>
+@@ -194,10 +215,9 @@ export function RepoHead(props: {
+       <h2 class="rn" title={props.repo}>{repoShort(props.repo)}</h2>
        <span class="pls">
          {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
 -        {c.stale ? <em class="pl s">{STATE_WORD.stale} {c.stale}</em> : null}
@@ -1443,7 +1435,7 @@ index dbf331a..379bc10 100644
    open: "Open",
    done: "Done",
 diff --git a/src/ui/style.css b/src/ui/style.css
-index b6bfefe..11d98dc 100644
+index 68e9fcd..7fa7425 100644
 --- a/src/ui/style.css
 +++ b/src/ui/style.css
 @@ -1,20 +1,20 @@
@@ -1540,7 +1532,7 @@ index b6bfefe..11d98dc 100644
  .act { margin: 0; padding-left: 18px; color: var(--tx); }
  
  .skeleton p { color: var(--tx2); margin: 12px 20px; }
-@@ -209,8 +197,6 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+@@ -203,8 +191,6 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
    .row .rt { grid-area: rt; justify-content: flex-start; }
    .row .mn .t { white-space: normal; }
    .cards { grid-template-columns: 1fr; }

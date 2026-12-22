@@ -1,3 +1,27 @@
+diff --git a/migrations/0001_sync.sql b/migrations/0001_sync.sql
+new file mode 100644
+index 0000000..2256e4f
+--- /dev/null
++++ b/migrations/0001_sync.sql
+@@ -0,0 +1,18 @@
++CREATE TABLE repos (
++  repo_id INTEGER PRIMARY KEY,
++  installation_id INTEGER NOT NULL,
++  full_name TEXT NOT NULL,
++  etag TEXT,
++  content_hash TEXT,
++  html TEXT,
++  changed_at INTEGER,
++  checked_at INTEGER,
++  last_error TEXT,
++  excluded INTEGER NOT NULL DEFAULT 0
++);
++CREATE INDEX repos_checked_at ON repos (checked_at);
++CREATE TABLE sync_state (
++  installation_id INTEGER PRIMARY KEY,
++  last_discovery_at INTEGER,
++  rate_limited_until INTEGER
++);
 diff --git a/src/data/store.test.ts b/src/data/store.test.ts
 index c180afb..9149551 100644
 --- a/src/data/store.test.ts
@@ -420,12 +444,36 @@ index 12e7376..5c7a102 100644
    GITHUB_CLIENT_ID: "cid",
    GITHUB_APP_SLUG: "my-app",
    GITHUB_CLIENT_SECRET: "s3cret-value",
+diff --git a/worker/index.ts b/worker/index.ts
+index 422f4a0..2271f28 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -9,9 +9,11 @@ const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
+ import type { AppConfig } from "../src/model/types";
+ 
+ export interface Env {
++  DB: D1Database;
+   GITHUB_CLIENT_ID: string;
+   GITHUB_APP_SLUG: string;
+   GITHUB_CLIENT_SECRET: string; // secret: wrangler secret put
++  HUB_GITHUB_APP_PRIVATE_KEY?: string; // secret。PKCS#8 PEM
+ }
+ 
+ function json(body: unknown, status = 200): Response {
+@@ -135,4 +137,7 @@ export default {
+     if (p === null) return fail(400, "invalid_request");
+     return exchange(env, { grant_type: "refresh_token", refresh_token: p.refresh_token });
+   },
++
++  // 同期は未実装。
++  async scheduled(): Promise<void> {},
+ } satisfies ExportedHandler<Env>;
 diff --git a/worker/sync.test.ts b/worker/sync.test.ts
 new file mode 100644
-index 0000000..08ce783
+index 0000000..6581a42
 --- /dev/null
 +++ b/worker/sync.test.ts
-@@ -0,0 +1,472 @@
+@@ -0,0 +1,475 @@
 +// Cron の同期。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
 +import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 +import { getPlatformProxy } from "wrangler";
@@ -657,7 +705,9 @@ index 0000000..08ce783
 +
 +  it("GitHub が求める User-Agent を全要求に付ける", async () => {
 +    github.install(1, "o/a");
-+    for (const s of await cron(NOW)) expect(s.headers.get("user-agent")).toBeTruthy();
++    const sent = await cron(NOW);
++    expect(sent.length).toBeGreaterThan(0);
++    for (const s of sent) expect(s.headers.get("user-agent")).toBeTruthy();
 +  });
 +
 +  it("秘密鍵が未設定なら何も送らずに終わる", async () => {
@@ -877,6 +927,7 @@ index 0000000..08ce783
 +  it("30 分経つまではリポジトリ一覧を引き直さない", async () => {
 +    github.install(1, "o/a");
 +    await cron(NOW);
++    expect(await names()).toEqual(["o/a"]);
 +    const sent = await cron(NOW + 10 * MINUTE);
 +    expect(sent.filter((s) => s.url.pathname === "/installation/repositories")).toEqual([]);
 +  });
@@ -898,3 +949,23 @@ index 0000000..08ce783
 +    expect(consoleSpies.flatMap((s) => s.mock.calls)).toEqual([]);
 +  });
 +});
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 43ad76d..b3efd35 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -11,5 +11,14 @@
+   "vars": {
+     "GITHUB_CLIENT_ID": "Iv23liVfOjnYEx1kJ1o8",
+     "GITHUB_APP_SLUG": "atomaton-hub"
+-  }
++  },
++  "d1_databases": [
++    {
++      "binding": "DB",
++      "database_name": "atomaton-hub",
++      // `npx wrangler d1 create atomaton-hub` が出す ID に置き換える。
++      "database_id": "00000000-0000-0000-0000-000000000000",
++      "migrations_dir": "migrations"
++    }
++  ]
+ }
