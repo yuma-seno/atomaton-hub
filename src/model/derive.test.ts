@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_STALE_THRESHOLDS, aggregateState, buildQueue, buildTrees, changedNodeKeys, countByDisplayState, displayState, nodeUrl,
+  aggregateState, buildQueue, buildTrees, changedNodeKeys, countByState, isOutdated, newIssueUrl, nodeUrl,
 } from "./derive";
 import type { Node, RepoSnapshot } from "./types";
 
@@ -27,24 +27,10 @@ describe("aggregateState", () => {
   });
 });
 
-describe("displayState", () => {
-  it("needs and done are never stale", () => {
-    expect(displayState(node(1, "needs", 100 * 24 * H), NOW)).toBe("needs");
-    expect(displayState(node(1, "done", 100 * 24 * H), NOW)).toBe("done");
-  });
-  it("running goes stale strictly after 2 hours", () => {
-    expect(displayState(node(1, "running", 2 * H), NOW)).toBe("running");
-    expect(displayState(node(1, "running", 2 * H + 1), NOW)).toBe("stale");
-  });
-  it("open goes stale strictly after 3 days", () => {
-    expect(displayState(node(1, "open", 72 * H), NOW)).toBe("open");
-    expect(displayState(node(1, "open", 72 * H + 1), NOW)).toBe("stale");
-  });
-  it("takes thresholds as an argument", () => {
-    const t = { runningMs: 10, openMs: 20 };
-    expect(displayState(node(1, "running", 11), NOW, t)).toBe("stale");
-    expect(displayState(node(1, "open", 19), NOW, t)).toBe("open");
-    expect(DEFAULT_STALE_THRESHOLDS).toEqual({ runningMs: 2 * H, openMs: 72 * H });
+describe("isOutdated", () => {
+  it("is true strictly after one day without an update", () => {
+    expect(isOutdated(node(1, "open", 24 * H), NOW)).toBe(false);
+    expect(isOutdated(node(1, "open", 24 * H + 1), NOW)).toBe(true);
   });
 });
 
@@ -52,6 +38,12 @@ describe("nodeUrl", () => {
   it("builds issue and pull URLs from repo, kind and number", () => {
     expect(nodeUrl("acme/widgets", { kind: "issue", number: 7 })).toBe("https://github.com/acme/widgets/issues/7");
     expect(nodeUrl("acme/widgets", { kind: "pr", number: 8 })).toBe("https://github.com/acme/widgets/pull/8");
+  });
+});
+
+describe("newIssueUrl", () => {
+  it("builds GitHub's standard new-issue URL for a repository", () => {
+    expect(newIssueUrl("acme/widgets")).toBe("https://github.com/acme/widgets/issues/new");
   });
 });
 
@@ -64,19 +56,19 @@ describe("buildQueue", () => {
     ]),
   );
   const b = snap("acme/b", node(9, "open", 1 * H), node(10, "running", 3 * H), node(11, "done", 0));
-  const rows = buildQueue([a, b], NOW);
-  const order = rows.map((r) => `${r.repo}#${r.node.number}:${r.display}`);
+  const rows = buildQueue([a, b]);
+  const order = rows.map((r) => `${r.repo}#${r.node.number}:${r.node.state}`);
 
-  it("orders needs, stale, running, open", () => {
+  it("orders needs, running, open", () => {
     expect(order.map((o) => o.split(":")[1])).toEqual(
-      ["needs", "needs", "stale", "stale", "running", "running", "open", "open", "open"],
+      ["needs", "needs", "running", "running", "running", "open", "open", "open", "open"],
     );
   });
-  it("puts the longest-waiting needs and stale first", () => {
-    expect(order.slice(0, 4)).toEqual(["acme/a#3:needs", "acme/a#2:needs", "acme/a#1:stale", "acme/b#10:stale"]);
+  it("puts the longest-waiting needs first", () => {
+    expect(order.slice(0, 2)).toEqual(["acme/a#3:needs", "acme/a#2:needs"]);
   });
   it("puts the most recently updated running first", () => {
-    expect(order.slice(4, 6)).toEqual(["acme/a#5:running", "acme/a#4:running"]);
+    expect(order.slice(2, 5)).toEqual(["acme/a#5:running", "acme/a#4:running", "acme/b#10:running"]);
   });
   it("leaves done out of the queue", () => {
     expect(order.some((o) => o.endsWith("#6:done") || o.includes("#11"))).toBe(false);
@@ -99,7 +91,7 @@ describe("buildTrees", () => {
       node(20, "open", 1 * H, [node(21, "needs", 0)]),
       node(30, "open", 1 * H),
     ),
-  ], NOW);
+  ]);
 
   it("orders repos by aggregate state, then name", () => {
     expect(groups.map((g) => [g.repo, g.aggregate])).toEqual([["acme/busy", "needs"], ["acme/quiet", "done"]]);
@@ -112,26 +104,26 @@ describe("buildTrees", () => {
     expect(t.progress).toEqual({ done: 1, total: 2 });
     expect(t.children.length).toBe(3);
   });
-  it("carries aggregate and display state per entry", () => {
+  it("carries the aggregate state per entry", () => {
     const t = groups[0].trees.find((x) => x.node.number === 20)!;
     expect(t.aggregate).toBe("needs");
-    expect(t.display).toBe("open");
+    expect(t.node.state).toBe("open");
   });
 });
 
-describe("countByDisplayState", () => {
-  it("counts every node by display state", () => {
-    const counts = countByDisplayState([
+describe("countByState", () => {
+  it("counts every node by its state, however old", () => {
+    const counts = countByState([
       snap("a/a", node(1, "needs", 0), node(2, "open", 4 * 24 * H), node(3, "running", 0, [node(4, "done", 0)])),
-    ], NOW);
-    expect(counts).toEqual({ needs: 1, stale: 1, running: 1, open: 0, done: 1 });
+    ]);
+    expect(counts).toEqual({ needs: 1, running: 1, open: 1, done: 1 });
   });
 });
 
 describe("buildQueue order independence", () => {
   it("returns the same order whatever order the snapshots arrive in", () => {
     const snaps = ["z/r", "a/r", "m/r"].map((r) => snap(r, node(3, "needs", H), node(1, "needs", H)));
-    const key = (s: RepoSnapshot[]) => buildQueue(s, NOW).map((r) => `${r.repo}#${r.node.number}`);
+    const key = (s: RepoSnapshot[]) => buildQueue(s).map((r) => `${r.repo}#${r.node.number}`);
     const expected = key(snaps);
     expect(expected.slice(0, 2)).toEqual(["a/r#1", "a/r#3"]);
     expect(key([...snaps].reverse())).toEqual(expected);

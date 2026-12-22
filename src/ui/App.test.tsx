@@ -46,7 +46,8 @@ const rows = () => [...host.querySelectorAll(".row")];
 const rowKeys = () => rows().map((r) => r.getAttribute("data-key"));
 const row = (k: string) => host.querySelector(`.row[data-key="${k}"]`);
 const button = (label: string) => [...host.querySelectorAll<HTMLElement>("button")].find((b) => compact(b) === label) ?? null;
-const dialog = () => host.querySelector('.dlg[role="dialog"]');
+const dialog = () => host.querySelector('[role="dialog"]');
+const details = (k: string) => host.querySelector(`.det[data-for="${k}"]`);
 const menuItem = async (label: string) => {
   await click(host.querySelector('button[aria-label="Menu"]'));
   await click([...host.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => text(x).startsWith(label)) ?? null);
@@ -68,7 +69,7 @@ describe("headline and filters", () => {
   it("the headline counts the items that need you", async () => {
     await mount(demo());
     expect(compact(host.querySelector("h1"))).toBe("3 items need your turn");
-    expect(compact(host.querySelector(".hero p"))).toBe("2 stalled · 2 in progress");
+    expect(compact(host.querySelector(".hero p"))).toBe("3 in progress");
   });
 
   it("says so when nothing needs you, and uses the singular for one", async () => {
@@ -84,9 +85,9 @@ describe("headline and filters", () => {
   it("the status filter keeps matching items and their ancestors, with counts on the buttons", async () => {
     await mount(demo());
     const seg = [...host.querySelectorAll('[aria-label="Status"] button')].map((b) => compact(b));
-    expect(seg).toEqual(["All 11", "Needs you 3", "Stalled 2", "In progress 2"]);
-    await click(button("Stalled 2"));
-    expect(rowKeys()).toEqual(["acme/widgets#issue1", "acme/widgets#issue4", "acme/widgets#issue40"]);
+    expect(seg).toEqual(["All 11", "Needs you 3", "In progress 3"]);
+    await click(button("In progress 3"));
+    expect(rowKeys()).toEqual(["acme/api-gateway-service#issue12", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
     await click(button("Clear"));
     expect(rows().length).toBeGreaterThan(3);
   });
@@ -179,14 +180,6 @@ describe("PR rows", () => {
     expect(row("acme/widgets#pr21")).toBeNull();
   });
 
-  it("are folded in the dialog's child tree too, except those that need you", async () => {
-    await mount(demo());
-    await click(row("acme/widgets#issue1"));
-    const d = dialog()!;
-    expect(d.querySelector('.row[data-key="acme/widgets#pr20"]')).not.toBeNull();
-    expect(d.querySelector('.row[data-key="acme/widgets#pr21"]')).toBeNull();
-    expect(compact(d.querySelector('.row[data-key="acme/widgets#issue5"] .nt'))).toBe("1 PR");
-  });
 });
 
 describe("expand and collapse buttons", () => {
@@ -311,74 +304,108 @@ describe("card view", () => {
   });
 });
 
-describe("issue dialog", () => {
-  it("opens from a row with the reason, the child tree and recent activity", async () => {
+describe("row accordion", () => {
+  it("clicking a row opens its details in place, without a dialog, and clicking again closes them", async () => {
+    await mount(demo());
+    await click(button("Collapse all"));
+    await click(host.querySelector('.rh[data-key="repo:acme/widgets"]'));
+    expect(details("acme/widgets#issue1")).toBeNull();
+    await click(row("acme/widgets#issue1"));
+    expect(dialog()).toBeNull();
+    expect(details("acme/widgets#issue1")).not.toBeNull();
+    expect(row("acme/widgets#issue1")!.getAttribute("aria-expanded")).toBe("true");
+    await click(row("acme/widgets#issue1"));
+    expect(details("acme/widgets#issue1")).toBeNull();
+    expect(row("acme/widgets#issue2")).toBeNull();
+  });
+
+  it("shows the progress, sub-issues, pull requests and last update", async () => {
+    await mount(demo());
+    await click(button("Collapse all"));
+    await click(host.querySelector('.rh[data-key="repo:acme/widgets"]'));
+    await click(row("acme/widgets#issue1"));
+    expect(text(details("acme/widgets#issue1"))).toContain("1 of 4 sub-issues done");
+    expect(text(details("acme/widgets#issue1"))).toContain("Updated 6h ago");
+    expect(row("acme/widgets#issue5")).not.toBeNull();
+    await click(row("acme/widgets#issue5"));
+    expect(row("acme/widgets#pr21")).not.toBeNull();
+    await click(row("acme/widgets#issue5"));
+    expect(row("acme/widgets#pr21")).toBeNull();
+  });
+
+  it("says why an item needs you, who opened it and who commented", async () => {
     await mount(demo());
     await click(row("acme/widgets#issue2"));
-    const d = dialog()!;
-    expect(d).not.toBeNull();
-    expect(text(d.querySelector("h2"))).toBe("Child waiting for a decision");
-    expect(compact(d.querySelector(".sub"))).toBe("#2 · acme/widgets");
-    expect(compact(d.querySelector(".ask"))).toBe("This issue is waiting for your input. 1 item below also needs you.");
-    expect(d.querySelector('.row[data-key="acme/widgets#pr20"]')).not.toBeNull();
-    expect([...d.querySelectorAll(".act li")].map(text)).toEqual(["Updated 2d ago", "Opened by @alice", "Agent: architect"]);
-  });
-
-  it("explains a stalled item without claiming it needs a decision", async () => {
-    await mount(demo());
-    await click(row("acme/widgets#issue4"));
-    expect(compact(dialog()!.querySelector(".ask"))).toBe("No update for 3h. It may be stalled.");
-  });
-
-  it("closes with the ✕ button, Esc and a click on the backdrop; a click inside stays open", async () => {
-    await mount(demo());
-    const open = () => click(row("acme/widgets#issue2"));
-    await open();
-    await click(dialog()!.querySelector('button[aria-label="Close"]'));
-    expect(dialog()).toBeNull();
-    await open();
-    await key("Escape");
-    expect(dialog()).toBeNull();
-    await open();
-    await click(dialog()!.querySelector("h2"));
-    expect(dialog()).not.toBeNull();
-    await click(host.querySelector(".ov"));
-    expect(dialog()).toBeNull();
-  });
-
-  it("Open in new tab hands the GitHub URL to openUrl", async () => {
-    const opened: string[] = [];
-    await mount(demo(), auth(), (u) => opened.push(u));
-    await click(row("acme/widgets#pr20"));
-    await click(button("Open in new tab"));
-    expect(opened).toEqual(["https://github.com/acme/widgets/pull/20"]);
-  });
-
-  it("a child row switches the dialog to that item", async () => {
-    await mount(demo());
-    await click(row("acme/widgets#issue1"));
-    await click(dialog()!.querySelector('.row[data-key="acme/widgets#issue3"]'));
-    expect(text(dialog()!.querySelector("h2"))).toBe("Child running");
+    const d = text(details("acme/widgets#issue2"));
+    expect(d).toContain("This issue is waiting for your input. 1 item below also needs you.");
+    expect(d).toContain("Opened by @alice");
   });
 
   it("works from a card too", async () => {
     localStorage.setItem("hub.view", "card");
     await mount(demo());
     await click(row("acme/widgets#issue2"));
-    expect(dialog()).not.toBeNull();
+    expect(details("acme/widgets#issue2")).not.toBeNull();
+    expect(dialog()).toBeNull();
+  });
+
+  it("the title is a link that opens GitHub in a new tab and leaves the row as it was", async () => {
+    await mount(demo());
+    const title = row("acme/widgets#pr20")!.querySelector<HTMLAnchorElement>("a.t")!;
+    expect(title.textContent).toBe("Fix for 2");
+    expect(title.getAttribute("href")).toBe("https://github.com/acme/widgets/pull/20");
+    expect(title.target).toBe("_blank");
+    expect(title.rel.split(" ")).toContain("noopener");
+    title.addEventListener("click", (e) => e.preventDefault()); // jsdom は遷移できない
+    await click(title);
+    expect(details("acme/widgets#pr20")).toBeNull();
+    expect(row("acme/widgets#issue2")!.querySelector("a.t")!.getAttribute("href")).toBe("https://github.com/acme/widgets/issues/2");
+  });
+});
+
+describe("row contents", () => {
+  it("starts with the number, before the title", async () => {
+    await mount(demo());
+    expect(compact(row("acme/widgets#issue2")!.querySelector(".mn"))).toBe("#2Child waiting for a decision");
+    expect(compact(row("acme/widgets#pr20")!.querySelector(".mn"))).toMatch(/^#20/);
+  });
+
+  it("names the agent only while it is working", async () => {
+    await mount(demo());
+    expect(text(row("acme/widgets#issue3"))).toContain("engineer working");
+    expect(text(row("acme/widgets#issue4"))).not.toContain("engineer");
+    expect(text(row("acme/widgets#pr20"))).not.toContain("engineer");
+    await click(row("acme/widgets#issue4"));
+    expect(text(details("acme/widgets#issue4"))).not.toContain("engineer");
+    await click(row("acme/widgets#issue3"));
+    expect(text(details("acme/widgets#issue3"))).toContain("Agent: engineer");
+  });
+
+  it("colours the date red once the last update is more than a day old", async () => {
+    const H = 3_600_000;
+    const at = (number: number, ageMs: number): Node => ({
+      kind: "issue", number, title: `t${number}`, state: "needs", updatedAt: NOW - ageMs, author: null, agent: null, agentLive: false, commenters: [], children: [],
+    });
+    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [at(1, 24 * H), at(2, 24 * H + 1)] };
+    await mount(source({ "acme/x": { snapshot: snap } }));
+    const age = (n: number) => row(`acme/x#issue${n}`)!.querySelector(".ag")!;
+    expect(age(1).classList.contains("old")).toBe(false);
+    expect(age(2).classList.contains("old")).toBe(true);
+    await click(row("acme/x#issue2"));
+    expect(compact(details("acme/x#issue2")!.querySelector(".old"))).toBe("Updated 1d ago");
   });
 });
 
 describe("keyboard", () => {
-  it("j/k move the selection, Enter opens the dialog and Esc closes it", async () => {
+  it("j/k move the selection, Enter opens and closes the selected row", async () => {
     await mount(demo());
     await key("j");
     expect(host.querySelector(".selected")!.getAttribute("data-key")).toBe("repo:acme/api-gateway-service");
     await key("j");
     await key("Enter");
-    expect(text(dialog()!.querySelector("h2"))).toBe("Threshold design: what is stale?");
-    await key("Escape");
-    expect(dialog()).toBeNull();
+    expect(details("acme/api-gateway-service#issue9")).not.toBeNull();
+    await key("Enter");
+    expect(details("acme/api-gateway-service#issue9")).toBeNull();
   });
 
   it("h and l collapse and expand the selected branch", async () => {
@@ -441,7 +468,7 @@ describe("header and loading", () => {
   it("puts the bell between the update status and the theme button, and fetch status in the menu only", async () => {
     await mount(demo());
     expect(host.querySelector("header .fail-badge, .repo-list")).toBeNull();
-    expect([...host.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label"))).toEqual(["Notifications, 0 unread", "Theme: Auto", "Menu"]);
+    expect([...host.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Notifications, 0 unread", "Theme: Auto", "New Issue", "Menu"]);
   });
 
   it("without a cache, shows only a skeleton and the progress", async () => {
@@ -471,7 +498,7 @@ describe("fetch failures", () => {
   it("the menu shows no failure count when everything was fetched", async () => {
     await mount(demo());
     await click(host.querySelector('button[aria-label="Menu"]'));
-    expect([...host.querySelectorAll("[role=menuitem]")].map((x) => text(x))).toEqual(["Refresh now", "Fetch status", "Settings", "Keyboard shortcuts"].concat(["Log out"]));
+    expect([...host.querySelectorAll("[role=menuitem]")].map((x) => text(x))).toEqual(["Refresh now", "Fetch status", "Keyboard shortcuts"].concat(["Log out"]));
   });
 });
 
@@ -502,18 +529,6 @@ describe("auth and empty states", () => {
   });
 });
 
-describe("settings", () => {
-  it("a shorter running threshold makes more items Stalled", async () => {
-    await mount(demo());
-    const stalled = () => compact(host.querySelector(".hero p"));
-    expect(stalled()).toBe("2 stalled · 2 in progress");
-    localStorage.setItem("hub.settings.v1", JSON.stringify({ runningHours: 0.1, openDays: 3 }));
-    render(null, host);
-    await mount(demo());
-    expect(stalled()).toBe("3 stalled · 1 in progress");
-  });
-});
-
 describe("English only", () => {
   const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
   it("no Japanese in the rendered screens", async () => {
@@ -521,7 +536,7 @@ describe("English only", () => {
     await click(row("acme/widgets#issue2"));
     expect(host.textContent).not.toMatch(JA);
     await key("Escape");
-    for (const item of ["Fetch status", "Settings", "Keyboard shortcuts"]) {
+    for (const item of ["Fetch status", "Keyboard shortcuts"]) {
       await menuItem(item);
       expect(host.textContent).not.toMatch(JA);
       await key("Escape");
@@ -584,5 +599,77 @@ describe("adding and changing repositories", () => {
     expect(text(host.querySelector("main"))).toContain("Install the GitHub App");
     const a = [...host.querySelectorAll<HTMLAnchorElement>("main a")].find((x) => x.getAttribute("href") === INSTALL);
     expect(a).toBeTruthy();
+  });
+});
+
+describe("New Issue", () => {
+  const repos = ["acme/api-gateway-service", "acme/legacy", "acme/widgets"];
+  const topButton = () => [...host.querySelectorAll<HTMLElement>("header button")].find((b) => compact(b) === "New Issue") ?? null;
+  const picker = () => host.querySelector('[role="dialog"][aria-label="New Issue"]');
+  const choices = () => [...picker()!.querySelectorAll<HTMLElement>("li button")];
+  const repoLink = (repo: string) => host.querySelector<HTMLAnchorElement>(`a[aria-label="New Issue in ${repo}"]`);
+  const expectNewTabTo = (a: HTMLAnchorElement | null, repo: string) => {
+    expect(a?.getAttribute("href")).toBe(`https://github.com/${repo}/issues/new`);
+    expect(a?.target).toBe("_blank");
+    expect(a?.rel).toContain("noopener");
+  };
+
+  it("the top-right button opens a list of repositories; picking one opens its new-issue page and closes", async () => {
+    const opened: string[] = [];
+    await mount(demo(), auth(), (u) => opened.push(u));
+    await click(topButton());
+    expect(choices().map(compact)).toEqual(repos);
+    expect(opened).toEqual([]);
+    await click(choices()[2]);
+    expect(opened).toEqual(["https://github.com/acme/widgets/issues/new"]);
+    expect(picker()).toBeNull();
+  });
+
+  it("the picked page opens in a new tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    await act(() => void render(<App source={demo()} auth={auth()} clock={() => NOW} />, host));
+    await click(topButton());
+    await click(choices()[0]);
+    expect(open).toHaveBeenCalledWith("https://github.com/acme/api-gateway-service/issues/new", "_blank", "noopener,noreferrer");
+    open.mockRestore();
+  });
+
+  it("Esc closes the list without opening anything", async () => {
+    const opened: string[] = [];
+    await mount(demo(), auth(), (u) => opened.push(u));
+    await click(topButton());
+    await key("Escape");
+    expect(picker()).toBeNull();
+    expect(opened).toEqual([]);
+  });
+
+  it("with no repositories, shows an empty list and opens nothing", async () => {
+    const opened: string[] = [];
+    await mount(source({}), auth(), (u) => opened.push(u), false);
+    await click(topButton());
+    expect(picker()).not.toBeNull();
+    expect(choices()).toEqual([]);
+    expect(text(picker())).toContain("No repositories");
+    expect(opened).toEqual([]);
+  });
+
+  it("each list heading links straight to the new-issue page, without opening or collapsing anything", async () => {
+    await mount(demo());
+    for (const repo of repos) expectNewTabTo(repoLink(repo), repo);
+    const before = rowKeys();
+    await click(repoLink("acme/legacy"));
+    await click(repoLink("acme/widgets"));
+    expect(rowKeys()).toEqual(before);
+    expect(picker()).toBeNull();
+    expect(dialog()).toBeNull();
+  });
+
+  it("each card header has the same link, including a card with nothing that needs you", async () => {
+    localStorage.setItem("hub.view", "card");
+    await mount(demo());
+    for (const repo of repos) expectNewTabTo(repoLink(repo), repo);
+    await click(repoLink("acme/widgets"));
+    expect(picker()).toBeNull();
+    expect(dialog()).toBeNull();
   });
 });
