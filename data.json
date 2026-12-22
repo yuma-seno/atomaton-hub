@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:11:13.599Z",
-  "runNumber": "106",
+  "generatedAt": "2026-12-22T16:12:22.902Z",
+  "runNumber": "108",
   "issues": [
     {
       "number": 80,
@@ -11,20 +11,6 @@
       "state": "running",
       "parent": null,
       "children": [
-        {
-          "number": 81,
-          "title": "Worker 側で GitHub のデータを同期し D1 に保存する（FE は Worker API から読む）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/81",
-          "state": "running",
-          "parent": 80,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-22T16:11:11Z",
-          "prs": []
-        },
         {
           "number": 83,
           "title": "New Issue ボタンを作る（画面右上・リポジトリカード・行の見出し）",
@@ -36,7 +22,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-22T16:11:04Z",
+          "updatedAt": "2026-12-22T16:12:21Z",
           "prs": [
             {
               "number": 84,
@@ -45,9 +31,23 @@
               "state": "OPEN",
               "draft": true,
               "checks": "PENDING",
-              "updatedAt": "2026-12-22T16:11:02Z"
+              "updatedAt": "2026-12-22T16:11:18Z"
             }
           ]
+        },
+        {
+          "number": 81,
+          "title": "Worker 側で GitHub のデータを同期し D1 に保存する（FE は Worker API から読む）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/81",
+          "state": "running",
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-22T16:12:16Z",
+          "prs": []
         },
         {
           "number": 82,
@@ -60,8 +60,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-22T16:08:59Z",
-          "prs": []
+          "updatedAt": "2026-12-22T16:12:11Z",
+          "prs": [
+            {
+              "number": 85,
+              "title": "Issue 行をアコーディオンにし、Stalled を廃止する",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/85",
+              "state": "OPEN",
+              "draft": true,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-22T16:12:08Z"
+            }
+          ]
         }
       ],
       "progress": {
