@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T17:29:31.407Z",
-  "runNumber": "134",
+  "generatedAt": "2026-12-22T17:31:57.577Z",
+  "runNumber": "136",
   "issues": [
     {
       "number": 80,
@@ -37,8 +37,8 @@
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/91",
                   "state": "OPEN",
                   "draft": true,
-                  "checks": "PENDING",
-                  "updatedAt": "2026-12-22T17:28:31Z"
+                  "checks": "FAILURE",
+                  "updatedAt": "2026-12-22T17:31:56Z"
                 }
               ]
             },
@@ -62,7 +62,7 @@
                   "state": "OPEN",
                   "draft": false,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-22T17:29:29Z"
+                  "updatedAt": "2026-12-22T17:31:09Z"
                 }
               ]
             },
@@ -106,14 +106,14 @@
           "number": 82,
           "title": "Issue 行の UX を変える（アコーディオン・見出しリンク・番号先頭・Stalled 廃止・赤い日付）",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/82",
-          "state": "running",
+          "state": "done",
           "parent": 80,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-22T17:29:05Z",
+          "updatedAt": "2026-12-22T17:31:00Z",
           "prs": [
             {
               "number": 85,
@@ -152,10 +152,10 @@
         }
       ],
       "progress": {
-        "done": 1,
+        "done": 2,
         "total": 3
       },
-      "updatedAt": "2026-12-22T17:07:59Z",
+      "updatedAt": "2026-12-22T17:30:27Z",
       "prs": []
     },
     {
