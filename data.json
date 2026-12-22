@@ -1,8 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-19T23:02:55.380Z",
+  "generatedAt": "2026-12-22T16:04:35.828Z",
+  "runNumber": "15",
   "issues": [
+    {
+      "number": 80,
+      "title": "githubとの同期をworker側で行うようにする",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-22T16:04:34Z",
+      "prs": []
+    },
     {
       "number": 67,
       "title": "v0.45.11 入れ替え後の動作確認",
@@ -14,7 +29,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T23:01:58Z",
+      "updatedAt": "2026-12-19T23:03:07Z",
       "prs": []
     },
     {
@@ -331,7 +346,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-16T16:18:47Z"
+          "updatedAt": "2026-12-21T22:33:35Z"
         }
       ]
     },
@@ -533,7 +548,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-16T16:04:21Z"
+          "updatedAt": "2026-12-21T22:33:38Z"
         }
       ]
     },
