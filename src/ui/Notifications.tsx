@@ -11,7 +11,7 @@ export interface NotifyPort {
   markAllRead(): void;
 }
 
-const KIND_TEXT: Record<NotifyEvent["kind"], string> = { needs: "Needs your turn", stale: "Stalled" };
+const KIND_TEXT: Record<NotifyEvent["kind"], string> = { needs: "Needs your turn" };
 
 export const badgeText = (n: number) => (n > 99 ? "99+" : String(n));
 

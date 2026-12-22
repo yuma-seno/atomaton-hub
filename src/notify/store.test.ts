@@ -29,11 +29,9 @@ describe("detect", () => {
     expect(n.notifications.getEvents().map((e) => [e.number, e.kind])).toEqual([[2, "needs"]]);
   });
 
-  it("raises stale when an item becomes stalled", () => {
-    const prev = snap([node(1, "running", 0)], 1 * H);
-    const next = snap([node(1, "running", 0)], 3 * H);
-    ingest({ "o/r": prev }, { "o/r": next });
-    expect(n.notifications.getEvents().map((e) => e.kind)).toEqual(["stale"]);
+  it("raises nothing for an item that only gets older", () => {
+    ingest({ "o/r": snap([node(1, "running", 0)], 1 * H) }, { "o/r": snap([node(1, "running", 0)], 100 * 24 * H) });
+    expect(n.notifications.getEvents()).toEqual([]);
   });
 
   it("raises nothing when the state is unchanged", () => {

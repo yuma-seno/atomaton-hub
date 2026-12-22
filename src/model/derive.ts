@@ -1,25 +1,12 @@
 import type { Node, RepoSnapshot, State } from "./types";
 
 /**
- * 集約状態・stale・URL・優先順・祖先の経路を計算する唯一の場所。
+ * 集約状態・更新の古さ・URL・優先順・祖先の経路を計算する唯一の場所。
  * UI はここの関数を通して表示用の値を得る（自前で計算しない）。
  */
 
-/** 表示状態。stale は古さから導く値で、元データには無い。 */
-export type DisplayState = "needs" | "stale" | "running" | "open" | "done";
-
-export interface StaleThresholds {
-  runningMs: number;
-  openMs: number;
-}
-
-export const DEFAULT_STALE_THRESHOLDS: StaleThresholds = {
-  runningMs: 2 * 60 * 60 * 1000,
-  openMs: 3 * 24 * 60 * 60 * 1000,
-};
-
 const STRENGTH: Record<State, number> = { done: 0, open: 1, running: 2, needs: 3 };
-const QUEUE_RANK: Record<Exclude<DisplayState, "done">, number> = { needs: 0, stale: 1, running: 2, open: 3 };
+const QUEUE_RANK: Record<Exclude<State, "done">, number> = { needs: 0, running: 1, open: 2 };
 
 /** 部分木で最も強い状態（needs > running > open > done）。 */
 export function aggregateState(node: Node): State {
@@ -31,11 +18,11 @@ export function aggregateState(node: Node): State {
   return best;
 }
 
-/** ノード自身の表示状態。stale は running / open が閾値を超えて更新されていないとき（境界は含まない）。 */
-export function displayState(node: Node, now: number, thresholds: StaleThresholds = DEFAULT_STALE_THRESHOLDS): DisplayState {
-  if (node.state === "needs" || node.state === "done") return node.state;
-  const limit = node.state === "running" ? thresholds.runningMs : thresholds.openMs;
-  return now - node.updatedAt > limit ? "stale" : node.state;
+const OUTDATED_MS = 24 * 60 * 60 * 1000;
+
+/** 最後の更新から 1 日を超えたか（ちょうど 1 日は超えていない）。状態は変えず、日付の色にだけ使う。 */
+export function isOutdated(node: Pick<Node, "updatedAt">, now: number): boolean {
+  return now - node.updatedAt > OUTDATED_MS;
 }
 
 /** repo は "owner/name"。PR は /pull/、Issue は /issues/。 */
@@ -57,23 +44,15 @@ export interface AncestorRef {
 export interface QueueRow {
   repo: string;
   node: Node;
-  display: Exclude<DisplayState, "done">;
   /** 最上位の祖先とその直下。最上位のノードは []、その子は [最上位]。 */
   ancestors: AncestorRef[];
 }
 
 /** 全リポのスナップショットから優先キューの行を作る。done は出さない。 */
-export function buildQueue(
-  snapshots: RepoSnapshot[],
-  now: number,
-  thresholds: StaleThresholds = DEFAULT_STALE_THRESHOLDS,
-): QueueRow[] {
+export function buildQueue(snapshots: RepoSnapshot[]): QueueRow[] {
   const rows: QueueRow[] = [];
   const visit = (repo: string, node: Node, path: Node[]) => {
-    const display = displayState(node, now, thresholds);
-    if (display !== "done") {
-      rows.push({ repo, node, display, ancestors: path.slice(0, 2).map(toRef) });
-    }
+    if (node.state !== "done") rows.push({ repo, node, ancestors: path.slice(0, 2).map(toRef) });
     for (const child of node.children) visit(repo, child, [...path, node]);
   };
   for (const snap of snapshots) for (const root of snap.roots) visit(snap.repo, root, []);
@@ -81,10 +60,12 @@ export function buildQueue(
 }
 
 function compareQueue(a: QueueRow, b: QueueRow): number {
-  const byRank = QUEUE_RANK[a.display] - QUEUE_RANK[b.display];
+  // done は buildQueue が行にしないので、順位を持つ状態だけが来る。
+  const rank = (r: QueueRow) => QUEUE_RANK[r.node.state as keyof typeof QUEUE_RANK];
+  const byRank = rank(a) - rank(b);
   if (byRank !== 0) return byRank;
-  // needs / stale は待ちが長い（更新が古い）順、running / open は新しい順
-  const waitingFirst = a.display === "needs" || a.display === "stale";
+  // needs は待ちが長い（更新が古い）順、running / open は新しい順
+  const waitingFirst = a.node.state === "needs";
   const byAge = waitingFirst ? a.node.updatedAt - b.node.updatedAt : b.node.updatedAt - a.node.updatedAt;
   // 同順位は (repo, number) で決める。入力の並び（取得の到着順）に依存させない。
   return byAge || (a.repo < b.repo ? -1 : a.repo > b.repo ? 1 : 0) || a.node.number - b.node.number;
@@ -128,7 +109,6 @@ function toRef(node: Node): AncestorRef {
 export interface TreeEntry {
   node: Node;
   aggregate: State;
-  display: DisplayState;
   /** 直下の子 Issue のうち集約状態が done のもの / 子 Issue の数（発行側の meter と同じ数え方）。PR は数えない。 */
   progress: { done: number; total: number };
   children: TreeEntry[];
@@ -141,25 +121,20 @@ export interface RepoGroup {
 }
 
 /** リポ別・最上位 Issue ごとの並び。いずれも集約状態が強い順、次に新しい順。 */
-export function buildTrees(
-  snapshots: RepoSnapshot[],
-  now: number,
-  thresholds: StaleThresholds = DEFAULT_STALE_THRESHOLDS,
-): RepoGroup[] {
+export function buildTrees(snapshots: RepoSnapshot[]): RepoGroup[] {
   const groups = snapshots.map((snap): RepoGroup => {
-    const trees = sortEntries(snap.roots.map((r) => toEntry(r, now, thresholds)));
+    const trees = sortEntries(snap.roots.map(toEntry));
     return { repo: snap.repo, aggregate: strongest(trees.map((t) => t.aggregate)), trees };
   });
   return groups.sort((a, b) => STRENGTH[b.aggregate] - STRENGTH[a.aggregate] || a.repo.localeCompare(b.repo));
 }
 
-function toEntry(node: Node, now: number, thresholds: StaleThresholds): TreeEntry {
-  const children = sortEntries(node.children.map((c) => toEntry(c, now, thresholds)));
+function toEntry(node: Node): TreeEntry {
+  const children = sortEntries(node.children.map(toEntry));
   const issues = children.filter((c) => c.node.kind === "issue");
   return {
     node,
     aggregate: aggregateState(node),
-    display: displayState(node, now, thresholds),
     progress: { done: issues.filter((c) => c.aggregate === "done").length, total: issues.length },
     children,
   };
@@ -177,17 +152,13 @@ function strongest(states: State[]): State {
 
 // ------------------------------------------------------------------- 件数
 
-export type StateCounts = Record<DisplayState, number>;
+export type StateCounts = Record<State, number>;
 
-/** 件数タイル用。全ノード（Issue と PR）を表示状態ごとに数える。 */
-export function countByDisplayState(
-  snapshots: RepoSnapshot[],
-  now: number,
-  thresholds: StaleThresholds = DEFAULT_STALE_THRESHOLDS,
-): StateCounts {
-  const counts: StateCounts = { needs: 0, stale: 0, running: 0, open: 0, done: 0 };
+/** 件数タイル用。全ノード（Issue と PR）を状態ごとに数える。 */
+export function countByState(snapshots: RepoSnapshot[]): StateCounts {
+  const counts: StateCounts = { needs: 0, running: 0, open: 0, done: 0 };
   const visit = (node: Node) => {
-    counts[displayState(node, now, thresholds)] += 1;
+    counts[node.state] += 1;
     node.children.forEach(visit);
   };
   for (const snap of snapshots) snap.roots.forEach(visit);
