@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:23:17.182Z",
-  "runNumber": "116",
+  "generatedAt": "2026-12-22T16:23:48.493Z",
+  "runNumber": "114",
   "issues": [
     {
       "number": 80,
@@ -19,20 +19,6 @@
           "parent": 80,
           "children": [
             {
-              "number": 86,
-              "title": "同期: D1 マイグレーション・Cron・App installation token・ETag 付き index.html 取得",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/86",
-              "state": "running",
-              "parent": 81,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-22T16:23:16Z",
-              "prs": []
-            },
-            {
               "number": 89,
               "title": "デプロイ: deploy.sh で App 秘密鍵の確認・PKCS#8 変換・D1 マイグレーション適用",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/89",
@@ -43,7 +29,31 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-22T16:21:19Z",
+              "updatedAt": "2026-12-22T16:23:43Z",
+              "prs": [
+                {
+                  "number": 90,
+                  "title": "deploy.sh: App 秘密鍵の確認・PKCS#8 変換・D1 マイグレーション適用 (#89)",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/90",
+                  "state": "OPEN",
+                  "draft": true,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-22T16:23:40Z"
+                }
+              ]
+            },
+            {
+              "number": 86,
+              "title": "同期: D1 マイグレーション・Cron・App installation token・ETag 付き index.html 取得",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/86",
+              "state": "running",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-22T16:23:29Z",
               "prs": []
             },
             {
@@ -102,7 +112,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-22T16:22:43Z"
+              "updatedAt": "2026-12-22T16:23:46Z"
             }
           ]
         },
@@ -126,7 +136,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-22T16:22:55Z"
+              "updatedAt": "2026-12-22T16:23:41Z"
             }
           ]
         }
