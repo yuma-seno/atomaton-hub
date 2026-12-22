@@ -1,4 +1,4 @@
-/** 行の経過時間。needs 5h、stale 3d のように短く。 */
+/** 行の経過時間。5h、3d のように短く。 */
 export function shortAge(ms: number): string {
   const m = Math.floor(Math.max(0, ms) / 60_000);
   if (m < 1) return "<1m";
@@ -8,7 +8,7 @@ export function shortAge(ms: number): string {
   return `${Math.floor(h / 24)}d`;
 }
 
-/** "42s ago" のような文。ヘッダ・取得失敗・ダイアログの更新時刻に使う。 */
+/** "42s ago" のような文。ヘッダ・取得失敗・行の詳細の更新時刻に使う。 */
 export function ago(ms: number): string {
   const s = Math.floor(Math.max(0, ms) / 1000);
   if (s < 60) return `${s}s ago`;

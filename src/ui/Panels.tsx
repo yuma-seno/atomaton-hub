@@ -1,13 +1,12 @@
 import type { AuthState } from "../auth";
 import { ago } from "./format";
-import { DEFAULT_SETTINGS, type Settings } from "./settings";
 import type { RepoEntry } from "./source";
 
 export function LoginPanel(props: { onLogin: () => void; installUrl: string | null }) {
   return (
     <section class="panel login">
       <h2>Connect to GitHub</h2>
-      <p>See what is waiting for you, in progress or stalled across every repository that uses atomaton, on one screen.</p>
+      <p>See what is waiting for you or in progress across every repository that uses atomaton, on one screen.</p>
       <button type="button" class="primary" onClick={props.onLogin}>Connect GitHub</button>
       {props.installUrl ? (
         <p>
@@ -96,34 +95,9 @@ export function Skeleton(props: { progress: { done: number; total: number } }) {
   );
 }
 
-export function SettingsDialog(props: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void }) {
-  const set = (k: keyof Settings) => (e: Event) => {
-    const v = Number((e.currentTarget as HTMLInputElement).value);
-    if (Number.isFinite(v) && v > 0) props.onChange({ ...props.settings, [k]: v });
-  };
-  return (
-    <div class="dialog" role="dialog" aria-label="Settings">
-      <h2>Settings</h2>
-      <p>In progress and open items not updated for longer than this are treated as Stalled.</p>
-      <label>
-        Mark In progress as Stalled after (hours)
-        <input type="number" min="1" step="1" name="runningHours" value={props.settings.runningHours} onInput={set("runningHours")} />
-      </label>
-      <label>
-        Mark Open as Stalled after (days)
-        <input type="number" min="1" step="1" name="openDays" value={props.settings.openDays} onInput={set("openDays")} />
-      </label>
-      <div class="actions">
-        <button type="button" onClick={() => props.onChange(DEFAULT_SETTINGS)}>Reset to defaults</button>
-        <button type="button" onClick={props.onClose}>Close</button>
-      </div>
-    </div>
-  );
-}
-
 const KEYS: [string, string][] = [
   ["j / k", "Move down / up"],
-  ["Enter / o", "Open details (repository rows expand or collapse)"],
+  ["Enter / o", "Open or close the selected row"],
   ["h / l (← / →)", "Collapse / expand"],
   ["/", "Search"],
   ["Esc", "Close; clear search and filters"],
