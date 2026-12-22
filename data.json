@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:08:36.735Z",
-  "runNumber": "106",
+  "generatedAt": "2026-12-22T16:08:48.191Z",
+  "runNumber": "108",
   "issues": [
     {
       "number": 80,
@@ -11,6 +11,20 @@
       "state": "running",
       "parent": null,
       "children": [
+        {
+          "number": 83,
+          "title": "New Issue ボタンを作る（画面右上・リポジトリカード・行の見出し）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/83",
+          "state": "running",
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-22T16:08:47Z",
+          "prs": []
+        },
         {
           "number": 81,
           "title": "Worker 側で GitHub のデータを同期し D1 に保存する（FE は Worker API から読む）",
@@ -23,20 +37,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-22T16:08:35Z",
-          "prs": []
-        },
-        {
-          "number": 83,
-          "title": "New Issue ボタンを作る（画面右上・リポジトリカード・行の見出し）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/83",
-          "state": "open",
-          "parent": 80,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-22T16:08:01Z",
           "prs": []
         },
         {
