@@ -67,7 +67,7 @@ secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_A
    | `CLOUDFLARE_API_TOKEN` | 上のトークン | 登録済み |
    | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare のアカウント ID | 登録済み |
    | `HUB_GITHUB_APP_CLIENT_SECRET` | GitHub App の Client secret | 未登録（下の手順 3 の後） |
-   | `HUB_GITHUB_APP_PRIVATE_KEY` | GitHub App の秘密鍵（`.pem` の中身全体） | 未登録（下の手順 3 の後）。ないと配置が失敗する |
+   | `HUB_GITHUB_APP_PRIVATE_KEY` | GitHub App の秘密鍵（`.pem` の中身全体） | 登録済み。ないと配置が失敗する |
 
    GitHub の Secrets は名前が `GITHUB_` で始まれず登録できないため、`GITHUB_APP_CLIENT_SECRET` ではなく `HUB_GITHUB_APP_CLIENT_SECRET` とした。Worker 側の secret 名は `GITHUB_CLIENT_SECRET` のまま。
 3. **GitHub App の登録**（上の「GitHub App の登録手順」）。決めるのは次の値。
@@ -75,7 +75,7 @@ secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_A
    - 登録後に控える Client ID と slug を `wrangler.jsonc` の `vars`（`GITHUB_CLIENT_ID` / `GITHUB_APP_SLUG`）に書いてマージする。
    - Client secret を生成して `HUB_GITHUB_APP_CLIENT_SECRET` に登録し、次の配置（何かをマージするか、Actions から再実行）で Worker に渡る。
    - App の設定画面の Private keys で鍵を生成し、ダウンロードした `.pem` の中身を `HUB_GITHUB_APP_PRIVATE_KEY` に登録する。PKCS#8 への変換は `deploy.sh` が行う。
-4. **D1 データベースの作成**（初回だけ）。`npx wrangler d1 create atomaton-hub` を実行し、表示された `database_id` を `wrangler.jsonc` の `d1_databases` に書いてマージする。
+4. **D1 データベースの作成**（初回だけ）。`npx wrangler d1 create atomaton-hub` を実行し、`wrangler.jsonc` の `d1_databases` にある仮の `database_id` を、表示された値に置き換えてマージする。
 
 ### 公開 URL
 
