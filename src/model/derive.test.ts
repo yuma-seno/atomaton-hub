@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_STALE_THRESHOLDS, aggregateState, buildQueue, buildTrees, changedNodeKeys, countByDisplayState, displayState, nodeUrl,
+  DEFAULT_STALE_THRESHOLDS, aggregateState, buildQueue, buildTrees, changedNodeKeys, countByDisplayState, displayState, newIssueUrl, nodeUrl,
 } from "./derive";
 import type { Node, RepoSnapshot } from "./types";
 
@@ -52,6 +52,12 @@ describe("nodeUrl", () => {
   it("builds issue and pull URLs from repo, kind and number", () => {
     expect(nodeUrl("acme/widgets", { kind: "issue", number: 7 })).toBe("https://github.com/acme/widgets/issues/7");
     expect(nodeUrl("acme/widgets", { kind: "pr", number: 8 })).toBe("https://github.com/acme/widgets/pull/8");
+  });
+});
+
+describe("newIssueUrl", () => {
+  it("builds GitHub's standard new-issue URL for a repository", () => {
+    expect(newIssueUrl("acme/widgets")).toBe("https://github.com/acme/widgets/issues/new");
   });
 });
 

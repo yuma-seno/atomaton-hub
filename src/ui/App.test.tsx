@@ -586,3 +586,75 @@ describe("adding and changing repositories", () => {
     expect(a).toBeTruthy();
   });
 });
+
+describe("New Issue", () => {
+  const repos = ["acme/api-gateway-service", "acme/legacy", "acme/widgets"];
+  const topButton = () => [...host.querySelectorAll<HTMLElement>("header button")].find((b) => compact(b) === "New Issue") ?? null;
+  const picker = () => host.querySelector('[role="dialog"][aria-label="New Issue"]');
+  const choices = () => [...picker()!.querySelectorAll<HTMLElement>("li button")];
+  const repoLink = (repo: string) => host.querySelector<HTMLAnchorElement>(`a[aria-label="New Issue in ${repo}"]`);
+  const expectNewTabTo = (a: HTMLAnchorElement | null, repo: string) => {
+    expect(a?.getAttribute("href")).toBe(`https://github.com/${repo}/issues/new`);
+    expect(a?.target).toBe("_blank");
+    expect(a?.rel).toContain("noopener");
+  };
+
+  it("the top-right button opens a list of repositories; picking one opens its new-issue page and closes", async () => {
+    const opened: string[] = [];
+    await mount(demo(), auth(), (u) => opened.push(u));
+    await click(topButton());
+    expect(choices().map(compact)).toEqual(repos);
+    expect(opened).toEqual([]);
+    await click(choices()[2]);
+    expect(opened).toEqual(["https://github.com/acme/widgets/issues/new"]);
+    expect(picker()).toBeNull();
+  });
+
+  it("the picked page opens in a new tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    await act(() => void render(<App source={demo()} auth={auth()} clock={() => NOW} />, host));
+    await click(topButton());
+    await click(choices()[0]);
+    expect(open).toHaveBeenCalledWith("https://github.com/acme/api-gateway-service/issues/new", "_blank", "noopener,noreferrer");
+    open.mockRestore();
+  });
+
+  it("Esc closes the list without opening anything", async () => {
+    const opened: string[] = [];
+    await mount(demo(), auth(), (u) => opened.push(u));
+    await click(topButton());
+    await key("Escape");
+    expect(picker()).toBeNull();
+    expect(opened).toEqual([]);
+  });
+
+  it("with no repositories, shows an empty list and opens nothing", async () => {
+    const opened: string[] = [];
+    await mount(source({}), auth(), (u) => opened.push(u), false);
+    await click(topButton());
+    expect(picker()).not.toBeNull();
+    expect(choices()).toEqual([]);
+    expect(text(picker())).toContain("No repositories");
+    expect(opened).toEqual([]);
+  });
+
+  it("each list heading links straight to the new-issue page, without opening or collapsing anything", async () => {
+    await mount(demo());
+    for (const repo of repos) expectNewTabTo(repoLink(repo), repo);
+    const before = rowKeys();
+    await click(repoLink("acme/legacy"));
+    await click(repoLink("acme/widgets"));
+    expect(rowKeys()).toEqual(before);
+    expect(picker()).toBeNull();
+    expect(dialog()).toBeNull();
+  });
+
+  it("each card header has the same link, including a card with nothing that needs you", async () => {
+    localStorage.setItem("hub.view", "card");
+    await mount(demo());
+    for (const repo of repos) expectNewTabTo(repoLink(repo), repo);
+    await click(repoLink("acme/widgets"));
+    expect(picker()).toBeNull();
+    expect(dialog()).toBeNull();
+  });
+});
