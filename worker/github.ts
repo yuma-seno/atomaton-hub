@@ -67,11 +67,12 @@ export class Requests {
     return res;
   }
 
-  /** 全ページ読めたときだけ返る。1 ページでも欠ければ投げる。 */
-  async pages<T>(path: string, token: string, items: (body: unknown) => T[]): Promise<T[]> {
+  /** 全ページ読めたときだけ返る。1 ページでも欠けるか、maxPages を超えれば投げる。 */
+  async pages<T>(path: string, token: string, items: (body: unknown) => T[], maxPages = Infinity): Promise<T[]> {
     const all: T[] = [];
     let next: string | undefined = path;
-    while (next !== undefined) {
+    for (let page = 1; next !== undefined; page++) {
+      if (page > maxPages) throw new Error("too many pages");
       const res: Response = await this.send(next, token);
       if (!res.ok) throw new GitHubError(res.status);
       all.push(...items(await res.json()));

@@ -15,6 +15,7 @@ CREATE TABLE repos (
 CREATE INDEX repos_checked_at ON repos (checked_at);
 CREATE TABLE sync_state (
   installation_id INTEGER PRIMARY KEY,
+  -- 成否にかかわらず、直近に発見を試みた時刻。
   last_discovery_at INTEGER,
   rate_limited_until INTEGER
 );

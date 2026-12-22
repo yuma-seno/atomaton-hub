@@ -15,6 +15,9 @@ const MAX_DISCOVERIES = 8;
 const MAX_REPOS = 20;
 // 発見がここまで使ったら次の installation は始めない。取得の分を残すため。
 const DISCOVERY_REQUESTS = 25;
+// 1 installation のリポジトリ一覧は 100 件 × この数まで。超える installation は発見に失敗する。
+// 上の値と合わせて発見は最大 35 要求になり、取得の分が必ず残る。
+const MAX_REPO_PAGES = 10;
 // Cron の間隔（30 分）より少し短くする。起動の揺れで 1 回おきにならないように。
 const DISCOVERY_AFTER_MS = 25 * 60_000;
 // D1 の行の上限は 2,000,000 バイト。他の列の分を空ける。
@@ -97,8 +100,9 @@ class Run {
       try {
         await this.discoverRepos(id);
       } catch (e) {
-        // 失敗した installation は行も last_discovery_at も変えず、次の回にやり直す。
+        // 行は変えない。順番は後ろに回す。失敗し続ける installation が他の番を奪わないように。
         if (e instanceof RateLimited) await this.limit(id, e.until);
+        await this.markDiscovery(id).run();
       }
     }
   }
@@ -109,6 +113,7 @@ class Run {
         id: r.id,
         name: r.full_name,
       })),
+      MAX_REPO_PAGES,
     );
     const json = JSON.stringify(repos);
     await this.db.batch([
@@ -122,13 +127,17 @@ class Run {
       this.db
         .prepare("DELETE FROM repos WHERE installation_id = ?1 AND repo_id NOT IN (SELECT value ->> 'id' FROM json_each(?2))")
         .bind(installationId, json),
-      this.db
-        .prepare(
-          "INSERT INTO sync_state (installation_id, last_discovery_at) VALUES (?1, ?2) " +
-            "ON CONFLICT (installation_id) DO UPDATE SET last_discovery_at = ?2",
-        )
-        .bind(installationId, Date.now()),
+      this.markDiscovery(installationId),
     ]);
+  }
+
+  private markDiscovery(installationId: number): D1PreparedStatement {
+    return this.db
+      .prepare(
+        "INSERT INTO sync_state (installation_id, last_discovery_at) VALUES (?1, ?2) " +
+          "ON CONFLICT (installation_id) DO UPDATE SET last_discovery_at = ?2",
+      )
+      .bind(installationId, Date.now());
   }
 
   async fetchOldest(): Promise<void> {

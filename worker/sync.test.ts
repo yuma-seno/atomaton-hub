@@ -465,6 +465,32 @@ describe("発見", () => {
     expect(await names()).toEqual(["o/a", "o/b", "p/a"]);
   });
 
+  it("発見に失敗し続ける installation が 8 件あっても、残りは発見される", async () => {
+    for (let id = 1; id <= 10; id++) github.install(id, `u${id}/a`);
+    // 停止された installation は token を発行できない。
+    github.fail = (s) =>
+      /^\/app\/installations\/[1-8]\/access_tokens$/.test(s.url.pathname) ? new Response(null, { status: 403 }) : null;
+
+    await cron(NOW);
+    await cron(NOW + CYCLE);
+
+    expect(await names()).toEqual(["u10/a", "u9/a"]);
+  });
+
+  it("要求数に収まらない大きな installation があっても、行を消さず、他の発見と取得は進む", async () => {
+    github.pageSize = 1;
+    github.install(1, "o/a");
+    await cron(NOW);
+    github.install(1, ...Array.from({ length: 60 }, (_, i) => `o/r${i}`));
+    github.install(2, "p/a");
+
+    for (let run = 1; run <= 2; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
+
+    expect(await names()).toEqual(["o/a", "p/a"]);
+    expect((await row("p/a")).data).toBe('{"repo":"p/a"}');
+    expect((await row("o/a")).checked_at).toBe(NOW + 2 * CYCLE);
+  });
+
   it("30 分経つまではリポジトリ一覧を引き直さない", async () => {
     github.install(1, "o/a");
     await cron(NOW);
