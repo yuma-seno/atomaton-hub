@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T18:07:07.723Z",
-  "runNumber": "141",
+  "generatedAt": "2026-12-22T18:08:34.270Z",
+  "runNumber": "139",
   "issues": [
     {
       "number": 80,
@@ -43,30 +43,6 @@
               ]
             },
             {
-              "number": 89,
-              "title": "デプロイ: deploy.sh で App 秘密鍵の確認・PKCS#8 変換・D1 マイグレーション適用",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/89",
-              "state": "running",
-              "parent": 81,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-22T18:07:06Z",
-              "prs": [
-                {
-                  "number": 90,
-                  "title": "deploy.sh: App 秘密鍵の確認・PKCS#8 変換・D1 マイグレーション適用 (#89)",
-                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/90",
-                  "state": "MERGED",
-                  "draft": false,
-                  "checks": "PENDING",
-                  "updatedAt": "2026-12-22T18:06:24Z"
-                }
-              ]
-            },
-            {
               "number": 88,
               "title": "FE: src/data/store.ts を Worker API 読みに切り替え、GitHub contents API 直読みを削除",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/88",
@@ -93,13 +69,37 @@
               },
               "updatedAt": "2026-12-22T16:19:31Z",
               "prs": []
+            },
+            {
+              "number": 89,
+              "title": "デプロイ: deploy.sh で App 秘密鍵の確認・PKCS#8 変換・D1 マイグレーション適用",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/89",
+              "state": "done",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-22T18:08:14Z",
+              "prs": [
+                {
+                  "number": 90,
+                  "title": "deploy.sh: App 秘密鍵の確認・PKCS#8 変換・D1 マイグレーション適用 (#89)",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/90",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-22T18:07:48Z"
+                }
+              ]
             }
           ],
           "progress": {
-            "done": 0,
+            "done": 1,
             "total": 4
           },
-          "updatedAt": "2026-12-22T16:21:52Z",
+          "updatedAt": "2026-12-22T18:08:17Z",
           "prs": []
         },
         {
