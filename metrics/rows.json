@@ -5418,6 +5418,23 @@
   ],
   "ghCalls": [
     {
+      "runId": "51111520233",
+      "attempt": "1",
+      "workflow": "Atomaton Validate PR",
+      "job": "validate",
+      "at": "2026-12-22T16:39:48.967Z",
+      "counts": {
+        "pr view": 2,
+        "api repos/:repo/rules/branches/atomaton/issue-81": 1,
+        "api repos/:repo/actions/workflows/atomaton-check.yml/runs": 1,
+        "api repos/:repo/issues/:n": 1,
+        "api repos/:repo/issues/:n/comments": 2,
+        "api repos/:repo/commits/1ee162e350aa4f546e9fef269fde5ad7d5ca03b0/check-runs": 1,
+        "api repos/:repo/check-runs": 1,
+        "api repos/:repo/issues/comments/:n": 2
+      }
+    },
+    {
       "runId": "51110412508",
       "attempt": "1",
       "workflow": "Atomaton Runner",
@@ -5470,6 +5487,20 @@
       "at": "2026-12-22T16:31:29.941Z",
       "counts": {
         "api repos/:repo/releases/latest": 1
+      }
+    },
+    {
+      "runId": "51111737709",
+      "attempt": "1",
+      "workflow": "Atomaton Manual Comment",
+      "job": "parse",
+      "at": "2026-12-22T16:39:47.405Z",
+      "counts": {
+        "api repos/:repo/issues/comments/:n": 4,
+        "api repos/:repo/collaborators/yuma-seno/permission": 1,
+        "api repos/:repo/issues/:n/comments": 3,
+        "run list": 4,
+        "issue comment": 1
       }
     },
     {
@@ -5837,6 +5868,24 @@
       "coreUsed": {
         "start": 335,
         "end": 604
+      }
+    },
+    {
+      "runId": "51111597954",
+      "attempt": "1",
+      "workflow": "Atomaton Manual Comment",
+      "job": "parse",
+      "at": "2026-12-22T16:39:24.313Z",
+      "counts": {
+        "api repos/:repo/issues/comments/:n": 3,
+        "api repos/:repo/collaborators/yuma-seno/permission": 1,
+        "api repos/:repo/issues/:n/comments": 2,
+        "run list": 5,
+        "api repos/:repo/issues/:n": 1,
+        "pr view": 1,
+        "api repos/:repo/pulls/:n/files": 1,
+        "workflow run": 1,
+        "api repos/:repo/actions/runs/:n/jobs": 1
       }
     },
     {
