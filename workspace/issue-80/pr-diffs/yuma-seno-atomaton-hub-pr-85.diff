@@ -1,0 +1,1601 @@
+diff --git a/src/model/README.md b/src/model/README.md
+index 1f197cd..2504ec4 100644
+--- a/src/model/README.md
++++ b/src/model/README.md
+@@ -1 +1 @@
+-モデル。`types.ts` が共通の型、`derive.ts`（後続）が集約状態・stale・優先順などの導出を担う。
++モデル。`types.ts` が共通の型、`derive.ts`（後続）が集約状態・更新の古さ・優先順などの導出を担う。
+diff --git a/src/model/derive.test.ts b/src/model/derive.test.ts
+index 0abcff3..16f8112 100644
+--- a/src/model/derive.test.ts
++++ b/src/model/derive.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from "vitest";
+ import {
+-  DEFAULT_STALE_THRESHOLDS, aggregateState, buildQueue, buildTrees, changedNodeKeys, countByDisplayState, displayState, nodeUrl,
++  aggregateState, buildQueue, buildTrees, changedNodeKeys, countByState, isOutdated, nodeUrl,
+ } from "./derive";
+ import type { Node, RepoSnapshot } from "./types";
+ 
+@@ -27,24 +27,10 @@ describe("aggregateState", () => {
+   });
+ });
+ 
+-describe("displayState", () => {
+-  it("needs and done are never stale", () => {
+-    expect(displayState(node(1, "needs", 100 * 24 * H), NOW)).toBe("needs");
+-    expect(displayState(node(1, "done", 100 * 24 * H), NOW)).toBe("done");
+-  });
+-  it("running goes stale strictly after 2 hours", () => {
+-    expect(displayState(node(1, "running", 2 * H), NOW)).toBe("running");
+-    expect(displayState(node(1, "running", 2 * H + 1), NOW)).toBe("stale");
+-  });
+-  it("open goes stale strictly after 3 days", () => {
+-    expect(displayState(node(1, "open", 72 * H), NOW)).toBe("open");
+-    expect(displayState(node(1, "open", 72 * H + 1), NOW)).toBe("stale");
+-  });
+-  it("takes thresholds as an argument", () => {
+-    const t = { runningMs: 10, openMs: 20 };
+-    expect(displayState(node(1, "running", 11), NOW, t)).toBe("stale");
+-    expect(displayState(node(1, "open", 19), NOW, t)).toBe("open");
+-    expect(DEFAULT_STALE_THRESHOLDS).toEqual({ runningMs: 2 * H, openMs: 72 * H });
++describe("isOutdated", () => {
++  it("is true strictly after one day without an update", () => {
++    expect(isOutdated(node(1, "open", 24 * H), NOW)).toBe(false);
++    expect(isOutdated(node(1, "open", 24 * H + 1), NOW)).toBe(true);
+   });
+ });
+ 
+@@ -64,19 +50,19 @@ describe("buildQueue", () => {
+     ]),
+   );
+   const b = snap("acme/b", node(9, "open", 1 * H), node(10, "running", 3 * H), node(11, "done", 0));
+-  const rows = buildQueue([a, b], NOW);
+-  const order = rows.map((r) => `${r.repo}#${r.node.number}:${r.display}`);
++  const rows = buildQueue([a, b]);
++  const order = rows.map((r) => `${r.repo}#${r.node.number}:${r.node.state}`);
+ 
+-  it("orders needs, stale, running, open", () => {
++  it("orders needs, running, open", () => {
+     expect(order.map((o) => o.split(":")[1])).toEqual(
+-      ["needs", "needs", "stale", "stale", "running", "running", "open", "open", "open"],
++      ["needs", "needs", "running", "running", "running", "open", "open", "open", "open"],
+     );
+   });
+-  it("puts the longest-waiting needs and stale first", () => {
+-    expect(order.slice(0, 4)).toEqual(["acme/a#3:needs", "acme/a#2:needs", "acme/a#1:stale", "acme/b#10:stale"]);
++  it("puts the longest-waiting needs first", () => {
++    expect(order.slice(0, 2)).toEqual(["acme/a#3:needs", "acme/a#2:needs"]);
+   });
+   it("puts the most recently updated running first", () => {
+-    expect(order.slice(4, 6)).toEqual(["acme/a#5:running", "acme/a#4:running"]);
++    expect(order.slice(2, 5)).toEqual(["acme/a#5:running", "acme/a#4:running", "acme/b#10:running"]);
+   });
+   it("leaves done out of the queue", () => {
+     expect(order.some((o) => o.endsWith("#6:done") || o.includes("#11"))).toBe(false);
+@@ -99,7 +85,7 @@ describe("buildTrees", () => {
+       node(20, "open", 1 * H, [node(21, "needs", 0)]),
+       node(30, "open", 1 * H),
+     ),
+-  ], NOW);
++  ]);
+ 
+   it("orders repos by aggregate state, then name", () => {
+     expect(groups.map((g) => [g.repo, g.aggregate])).toEqual([["acme/busy", "needs"], ["acme/quiet", "done"]]);
+@@ -112,26 +98,26 @@ describe("buildTrees", () => {
+     expect(t.progress).toEqual({ done: 1, total: 2 });
+     expect(t.children.length).toBe(3);
+   });
+-  it("carries aggregate and display state per entry", () => {
++  it("carries the aggregate state per entry", () => {
+     const t = groups[0].trees.find((x) => x.node.number === 20)!;
+     expect(t.aggregate).toBe("needs");
+-    expect(t.display).toBe("open");
++    expect(t.node.state).toBe("open");
+   });
+ });
+ 
+-describe("countByDisplayState", () => {
+-  it("counts every node by display state", () => {
+-    const counts = countByDisplayState([
++describe("countByState", () => {
++  it("counts every node by its state, however old", () => {
++    const counts = countByState([
+       snap("a/a", node(1, "needs", 0), node(2, "open", 4 * 24 * H), node(3, "running", 0, [node(4, "done", 0)])),
+-    ], NOW);
+-    expect(counts).toEqual({ needs: 1, stale: 1, running: 1, open: 0, done: 1 });
++    ]);
++    expect(counts).toEqual({ needs: 1, running: 1, open: 1, done: 1 });
+   });
+ });
+ 
+ describe("buildQueue order independence", () => {
+   it("returns the same order whatever order the snapshots arrive in", () => {
+     const snaps = ["z/r", "a/r", "m/r"].map((r) => snap(r, node(3, "needs", H), node(1, "needs", H)));
+-    const key = (s: RepoSnapshot[]) => buildQueue(s, NOW).map((r) => `${r.repo}#${r.node.number}`);
++    const key = (s: RepoSnapshot[]) => buildQueue(s).map((r) => `${r.repo}#${r.node.number}`);
+     const expected = key(snaps);
+     expect(expected.slice(0, 2)).toEqual(["a/r#1", "a/r#3"]);
+     expect(key([...snaps].reverse())).toEqual(expected);
+diff --git a/src/model/derive.ts b/src/model/derive.ts
+index 596a50b..ddafc9b 100644
+--- a/src/model/derive.ts
++++ b/src/model/derive.ts
+@@ -1,25 +1,12 @@
+ import type { Node, RepoSnapshot, State } from "./types";
+ 
+ /**
+- * 集約状態・stale・URL・優先順・祖先の経路を計算する唯一の場所。
++ * 集約状態・更新の古さ・URL・優先順・祖先の経路を計算する唯一の場所。
+  * UI はここの関数を通して表示用の値を得る（自前で計算しない）。
+  */
+ 
+-/** 表示状態。stale は古さから導く値で、元データには無い。 */
+-export type DisplayState = "needs" | "stale" | "running" | "open" | "done";
+-
+-export interface StaleThresholds {
+-  runningMs: number;
+-  openMs: number;
+-}
+-
+-export const DEFAULT_STALE_THRESHOLDS: StaleThresholds = {
+-  runningMs: 2 * 60 * 60 * 1000,
+-  openMs: 3 * 24 * 60 * 60 * 1000,
+-};
+-
+ const STRENGTH: Record<State, number> = { done: 0, open: 1, running: 2, needs: 3 };
+-const QUEUE_RANK: Record<Exclude<DisplayState, "done">, number> = { needs: 0, stale: 1, running: 2, open: 3 };
++const QUEUE_RANK: Record<Exclude<State, "done">, number> = { needs: 0, running: 1, open: 2 };
+ 
+ /** 部分木で最も強い状態（needs > running > open > done）。 */
+ export function aggregateState(node: Node): State {
+@@ -31,11 +18,11 @@ export function aggregateState(node: Node): State {
+   return best;
+ }
+ 
+-/** ノード自身の表示状態。stale は running / open が閾値を超えて更新されていないとき（境界は含まない）。 */
+-export function displayState(node: Node, now: number, thresholds: StaleThresholds = DEFAULT_STALE_THRESHOLDS): DisplayState {
+-  if (node.state === "needs" || node.state === "done") return node.state;
+-  const limit = node.state === "running" ? thresholds.runningMs : thresholds.openMs;
+-  return now - node.updatedAt > limit ? "stale" : node.state;
++const OUTDATED_MS = 24 * 60 * 60 * 1000;
++
++/** 最後の更新から 1 日を超えたか（ちょうど 1 日は超えていない）。状態は変えず、日付の色にだけ使う。 */
++export function isOutdated(node: Pick<Node, "updatedAt">, now: number): boolean {
++  return now - node.updatedAt > OUTDATED_MS;
+ }
+ 
+ /** repo は "owner/name"。PR は /pull/、Issue は /issues/。 */
+@@ -52,23 +39,15 @@ export interface AncestorRef {
+ export interface QueueRow {
+   repo: string;
+   node: Node;
+-  display: Exclude<DisplayState, "done">;
+   /** 最上位の祖先とその直下。最上位のノードは []、その子は [最上位]。 */
+   ancestors: AncestorRef[];
+ }
+ 
+ /** 全リポのスナップショットから優先キューの行を作る。done は出さない。 */
+-export function buildQueue(
+-  snapshots: RepoSnapshot[],
+-  now: number,
+-  thresholds: StaleThresholds = DEFAULT_STALE_THRESHOLDS,
+-): QueueRow[] {
++export function buildQueue(snapshots: RepoSnapshot[]): QueueRow[] {
+   const rows: QueueRow[] = [];
+   const visit = (repo: string, node: Node, path: Node[]) => {
+-    const display = displayState(node, now, thresholds);
+-    if (display !== "done") {
+-      rows.push({ repo, node, display, ancestors: path.slice(0, 2).map(toRef) });
+-    }
++    if (node.state !== "done") rows.push({ repo, node, ancestors: path.slice(0, 2).map(toRef) });
+     for (const child of node.children) visit(repo, child, [...path, node]);
+   };
+   for (const snap of snapshots) for (const root of snap.roots) visit(snap.repo, root, []);
+@@ -76,10 +55,12 @@ export function buildQueue(
+ }
+ 
+ function compareQueue(a: QueueRow, b: QueueRow): number {
+-  const byRank = QUEUE_RANK[a.display] - QUEUE_RANK[b.display];
++  // done は buildQueue が行にしないので、順位を持つ状態だけが来る。
++  const rank = (r: QueueRow) => QUEUE_RANK[r.node.state as keyof typeof QUEUE_RANK];
++  const byRank = rank(a) - rank(b);
+   if (byRank !== 0) return byRank;
+-  // needs / stale は待ちが長い（更新が古い）順、running / open は新しい順
+-  const waitingFirst = a.display === "needs" || a.display === "stale";
++  // needs は待ちが長い（更新が古い）順、running / open は新しい順
++  const waitingFirst = a.node.state === "needs";
+   const byAge = waitingFirst ? a.node.updatedAt - b.node.updatedAt : b.node.updatedAt - a.node.updatedAt;
+   // 同順位は (repo, number) で決める。入力の並び（取得の到着順）に依存させない。
+   return byAge || (a.repo < b.repo ? -1 : a.repo > b.repo ? 1 : 0) || a.node.number - b.node.number;
+@@ -123,7 +104,6 @@ function toRef(node: Node): AncestorRef {
+ export interface TreeEntry {
+   node: Node;
+   aggregate: State;
+-  display: DisplayState;
+   /** 直下の子 Issue のうち集約状態が done のもの / 子 Issue の数（発行側の meter と同じ数え方）。PR は数えない。 */
+   progress: { done: number; total: number };
+   children: TreeEntry[];
+@@ -136,25 +116,20 @@ export interface RepoGroup {
+ }
+ 
+ /** リポ別・最上位 Issue ごとの並び。いずれも集約状態が強い順、次に新しい順。 */
+-export function buildTrees(
+-  snapshots: RepoSnapshot[],
+-  now: number,
+-  thresholds: StaleThresholds = DEFAULT_STALE_THRESHOLDS,
+-): RepoGroup[] {
++export function buildTrees(snapshots: RepoSnapshot[]): RepoGroup[] {
+   const groups = snapshots.map((snap): RepoGroup => {
+-    const trees = sortEntries(snap.roots.map((r) => toEntry(r, now, thresholds)));
++    const trees = sortEntries(snap.roots.map(toEntry));
+     return { repo: snap.repo, aggregate: strongest(trees.map((t) => t.aggregate)), trees };
+   });
+   return groups.sort((a, b) => STRENGTH[b.aggregate] - STRENGTH[a.aggregate] || a.repo.localeCompare(b.repo));
+ }
+ 
+-function toEntry(node: Node, now: number, thresholds: StaleThresholds): TreeEntry {
+-  const children = sortEntries(node.children.map((c) => toEntry(c, now, thresholds)));
++function toEntry(node: Node): TreeEntry {
++  const children = sortEntries(node.children.map(toEntry));
+   const issues = children.filter((c) => c.node.kind === "issue");
+   return {
+     node,
+     aggregate: aggregateState(node),
+-    display: displayState(node, now, thresholds),
+     progress: { done: issues.filter((c) => c.aggregate === "done").length, total: issues.length },
+     children,
+   };
+@@ -172,17 +147,13 @@ function strongest(states: State[]): State {
+ 
+ // ------------------------------------------------------------------- 件数
+ 
+-export type StateCounts = Record<DisplayState, number>;
++export type StateCounts = Record<State, number>;
+ 
+-/** 件数タイル用。全ノード（Issue と PR）を表示状態ごとに数える。 */
+-export function countByDisplayState(
+-  snapshots: RepoSnapshot[],
+-  now: number,
+-  thresholds: StaleThresholds = DEFAULT_STALE_THRESHOLDS,
+-): StateCounts {
+-  const counts: StateCounts = { needs: 0, stale: 0, running: 0, open: 0, done: 0 };
++/** 件数タイル用。全ノード（Issue と PR）を状態ごとに数える。 */
++export function countByState(snapshots: RepoSnapshot[]): StateCounts {
++  const counts: StateCounts = { needs: 0, running: 0, open: 0, done: 0 };
+   const visit = (node: Node) => {
+-    counts[displayState(node, now, thresholds)] += 1;
++    counts[node.state] += 1;
+     node.children.forEach(visit);
+   };
+   for (const snap of snapshots) snap.roots.forEach(visit);
+diff --git a/src/notify/README.md b/src/notify/README.md
+index 750e452..033cb18 100644
+--- a/src/notify/README.md
++++ b/src/notify/README.md
+@@ -1,9 +1,9 @@
+-通知（「あなたの番」になった・止まった、をブラウザ内だけで知らせる）。UI には依存しない。
++通知（「あなたの番」になったことをブラウザ内だけで知らせる）。UI には依存しない。
+ 
+ 公開 API は `src/notify/store.ts` の `notifications`: `subscribe(listener)`、`getEvents()`（新しい順、`read` 付き）、
+ `unreadCount()`、`markRead(id)`、`markAllRead()`、`ingest(prev, next)`。
+ 
+ - `ingest` はデータ層（`src/data/store.ts` の `commit`）が取得 1 周の差し替えごとに 1 回呼ぶ。途中経過では呼ばない。
+-- 種別は `needs`（needs になった、または新規で最初から needs）と `stale`（stale になった）。識別は `repo#number`。同じ状態に留まるものは通知しない。
++- 種別は `needs`（needs になった、または新規で最初から needs）だけ。識別は `repo#number`。同じ状態に留まるものは通知しない。
+ - 前回のスナップショットが無いリポ（初回）と取得に失敗したリポは何も出さない。
+ - 保存は localStorage の `hub.notify.v1`。最大 200 件（古い方から捨てる）。壊れた・版違いの値は捨てる。
+diff --git a/src/notify/store.test.ts b/src/notify/store.test.ts
+index 666a4f1..fc9a868 100644
+--- a/src/notify/store.test.ts
++++ b/src/notify/store.test.ts
+@@ -29,11 +29,9 @@ describe("detect", () => {
+     expect(n.notifications.getEvents().map((e) => [e.number, e.kind])).toEqual([[2, "needs"]]);
+   });
+ 
+-  it("raises stale when an item becomes stalled", () => {
+-    const prev = snap([node(1, "running", 0)], 1 * H);
+-    const next = snap([node(1, "running", 0)], 3 * H);
+-    ingest({ "o/r": prev }, { "o/r": next });
+-    expect(n.notifications.getEvents().map((e) => e.kind)).toEqual(["stale"]);
++  it("raises nothing for an item that only gets older", () => {
++    ingest({ "o/r": snap([node(1, "running", 0)], 1 * H) }, { "o/r": snap([node(1, "running", 0)], 100 * 24 * H) });
++    expect(n.notifications.getEvents()).toEqual([]);
+   });
+ 
+   it("raises nothing when the state is unchanged", () => {
+diff --git a/src/notify/store.ts b/src/notify/store.ts
+index aa93070..dbb8392 100644
+--- a/src/notify/store.ts
++++ b/src/notify/store.ts
+@@ -1,9 +1,9 @@
+ // 通知の検出と既読の保存。UI には依存しない（src/ui からこのモジュールを使う側）。
+ 
+-import { displayState, nodeKey } from "../model/derive";
++import { nodeKey } from "../model/derive";
+ import type { Node, RepoSnapshot } from "../model/types";
+ 
+-export type NotifyKind = "needs" | "stale";
++export type NotifyKind = "needs";
+ 
+ export interface NotifyEvent {
+   id: string;
+@@ -31,7 +31,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
+ function asEvent(v: unknown): NotifyEvent | null {
+   if (!isObject(v)) return null;
+   const { id, kind, repo, number, title, at, read } = v;
+-  if (typeof id !== "string" || (kind !== "needs" && kind !== "stale")) return null;
++  if (typeof id !== "string" || kind !== "needs") return null;
+   if (typeof repo !== "string" || typeof number !== "number" || typeof title !== "string" || typeof at !== "number") return null;
+   return { id, kind, repo, number, title, at, read: read === true };
+ }
+@@ -66,10 +66,10 @@ function commit(next: Stored) {
+   for (const l of [...listeners]) l();
+ }
+ 
+-function states(snap: RepoSnapshot): Map<number, { node: Node; display: string }> {
+-  const out = new Map<number, { node: Node; display: string }>();
++function nodesByNumber(snap: RepoSnapshot): Map<number, Node> {
++  const out = new Map<number, Node>();
+   const visit = (node: Node) => {
+-    out.set(node.number, { node, display: displayState(node, snap.fetchedAt) });
++    out.set(node.number, node);
+     node.children.forEach(visit);
+   };
+   snap.roots.forEach(visit);
+@@ -79,7 +79,6 @@ function states(snap: RepoSnapshot): Map<number, { node: Node; display: string }
+ /**
+  * 前回と今回のスナップショットから新しい通知を作る。
+  * 前回が無いリポ（初回・新規発見）と取得に失敗したリポ（今回が null）は何も出さない。
+- * 状態の判定は各スナップショットの取得時刻で行う（現在時刻だと前回分まで stale になり遷移が消える）。
+  */
+ export function detect(
+   prev: Record<string, RepoSnapshot | null>,
+@@ -90,12 +89,11 @@ export function detect(
+   for (const [repo, snap] of Object.entries(next)) {
+     const before = prev[repo];
+     if (!snap || !before) continue;
+-    const old = states(before);
+-    for (const [number, { node, display }] of states(snap)) {
+-      if (display !== "needs" && display !== "stale") continue;
+-      if (old.get(number)?.display === display) continue;
++    const old = nodesByNumber(before);
++    for (const [number, node] of nodesByNumber(snap)) {
++      if (node.state !== "needs" || old.get(number)?.state === "needs") continue;
+       const key = nodeKey(repo, node);
+-      out.push({ id: `${key}:${display}:${at}`, kind: display, repo, number, title: node.title, at });
++      out.push({ id: `${key}:needs:${at}`, kind: "needs", repo, number, title: node.title, at });
+     }
+   }
+   return out;
+diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
+index 3e6b62c..d280a93 100644
+--- a/src/ui/App.test.tsx
++++ b/src/ui/App.test.tsx
+@@ -46,7 +46,8 @@ const rows = () => [...host.querySelectorAll(".row")];
+ const rowKeys = () => rows().map((r) => r.getAttribute("data-key"));
+ const row = (k: string) => host.querySelector(`.row[data-key="${k}"]`);
+ const button = (label: string) => [...host.querySelectorAll<HTMLElement>("button")].find((b) => compact(b) === label) ?? null;
+-const dialog = () => host.querySelector('.dlg[role="dialog"]');
++const dialog = () => host.querySelector('[role="dialog"]');
++const details = (k: string) => host.querySelector(`.det[data-for="${k}"]`);
+ const menuItem = async (label: string) => {
+   await click(host.querySelector('button[aria-label="Menu"]'));
+   await click([...host.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => text(x).startsWith(label)) ?? null);
+@@ -68,7 +69,7 @@ describe("headline and filters", () => {
+   it("the headline counts the items that need you", async () => {
+     await mount(demo());
+     expect(compact(host.querySelector("h1"))).toBe("3 items need your turn");
+-    expect(compact(host.querySelector(".hero p"))).toBe("2 stalled · 2 in progress");
++    expect(compact(host.querySelector(".hero p"))).toBe("3 in progress");
+   });
+ 
+   it("says so when nothing needs you, and uses the singular for one", async () => {
+@@ -84,9 +85,9 @@ describe("headline and filters", () => {
+   it("the status filter keeps matching items and their ancestors, with counts on the buttons", async () => {
+     await mount(demo());
+     const seg = [...host.querySelectorAll('[aria-label="Status"] button')].map((b) => compact(b));
+-    expect(seg).toEqual(["All 11", "Needs you 3", "Stalled 2", "In progress 2"]);
+-    await click(button("Stalled 2"));
+-    expect(rowKeys()).toEqual(["acme/widgets#issue1", "acme/widgets#issue4", "acme/widgets#issue40"]);
++    expect(seg).toEqual(["All 11", "Needs you 3", "In progress 3"]);
++    await click(button("In progress 3"));
++    expect(rowKeys()).toEqual(["acme/api-gateway-service#issue12", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
+     await click(button("Clear"));
+     expect(rows().length).toBeGreaterThan(3);
+   });
+@@ -179,14 +180,6 @@ describe("PR rows", () => {
+     expect(row("acme/widgets#pr21")).toBeNull();
+   });
+ 
+-  it("are folded in the dialog's child tree too, except those that need you", async () => {
+-    await mount(demo());
+-    await click(row("acme/widgets#issue1"));
+-    const d = dialog()!;
+-    expect(d.querySelector('.row[data-key="acme/widgets#pr20"]')).not.toBeNull();
+-    expect(d.querySelector('.row[data-key="acme/widgets#pr21"]')).toBeNull();
+-    expect(compact(d.querySelector('.row[data-key="acme/widgets#issue5"] .nt'))).toBe("1 PR");
+-  });
+ });
+ 
+ describe("expand and collapse buttons", () => {
+@@ -311,74 +304,108 @@ describe("card view", () => {
+   });
+ });
+ 
+-describe("issue dialog", () => {
+-  it("opens from a row with the reason, the child tree and recent activity", async () => {
++describe("row accordion", () => {
++  it("clicking a row opens its details in place, without a dialog, and clicking again closes them", async () => {
+     await mount(demo());
+-    await click(row("acme/widgets#issue2"));
+-    const d = dialog()!;
+-    expect(d).not.toBeNull();
+-    expect(text(d.querySelector("h2"))).toBe("Child waiting for a decision");
+-    expect(compact(d.querySelector(".sub"))).toBe("#2 · acme/widgets");
+-    expect(compact(d.querySelector(".ask"))).toBe("This issue is waiting for your input. 1 item below also needs you.");
+-    expect(d.querySelector('.row[data-key="acme/widgets#pr20"]')).not.toBeNull();
+-    expect([...d.querySelectorAll(".act li")].map(text)).toEqual(["Updated 2d ago", "Opened by @alice", "Agent: architect"]);
++    await click(button("Collapse all"));
++    await click(host.querySelector('.rh[data-key="repo:acme/widgets"]'));
++    expect(details("acme/widgets#issue1")).toBeNull();
++    await click(row("acme/widgets#issue1"));
++    expect(dialog()).toBeNull();
++    expect(details("acme/widgets#issue1")).not.toBeNull();
++    expect(row("acme/widgets#issue1")!.getAttribute("aria-expanded")).toBe("true");
++    await click(row("acme/widgets#issue1"));
++    expect(details("acme/widgets#issue1")).toBeNull();
++    expect(row("acme/widgets#issue2")).toBeNull();
+   });
+ 
+-  it("explains a stalled item without claiming it needs a decision", async () => {
++  it("shows the progress, sub-issues, pull requests and last update", async () => {
+     await mount(demo());
+-    await click(row("acme/widgets#issue4"));
+-    expect(compact(dialog()!.querySelector(".ask"))).toBe("No update for 3h. It may be stalled.");
++    await click(button("Collapse all"));
++    await click(host.querySelector('.rh[data-key="repo:acme/widgets"]'));
++    await click(row("acme/widgets#issue1"));
++    expect(text(details("acme/widgets#issue1"))).toContain("1 of 4 sub-issues done");
++    expect(text(details("acme/widgets#issue1"))).toContain("Updated 6h ago");
++    expect(row("acme/widgets#issue5")).not.toBeNull();
++    await click(row("acme/widgets#issue5"));
++    expect(row("acme/widgets#pr21")).not.toBeNull();
++    await click(row("acme/widgets#issue5"));
++    expect(row("acme/widgets#pr21")).toBeNull();
+   });
+ 
+-  it("closes with the ✕ button, Esc and a click on the backdrop; a click inside stays open", async () => {
++  it("says why an item needs you, who opened it and who commented", async () => {
+     await mount(demo());
+-    const open = () => click(row("acme/widgets#issue2"));
+-    await open();
+-    await click(dialog()!.querySelector('button[aria-label="Close"]'));
+-    expect(dialog()).toBeNull();
+-    await open();
+-    await key("Escape");
+-    expect(dialog()).toBeNull();
+-    await open();
+-    await click(dialog()!.querySelector("h2"));
+-    expect(dialog()).not.toBeNull();
+-    await click(host.querySelector(".ov"));
++    await click(row("acme/widgets#issue2"));
++    const d = text(details("acme/widgets#issue2"));
++    expect(d).toContain("This issue is waiting for your input. 1 item below also needs you.");
++    expect(d).toContain("Opened by @alice");
++  });
++
++  it("works from a card too", async () => {
++    localStorage.setItem("hub.view", "card");
++    await mount(demo());
++    await click(row("acme/widgets#issue2"));
++    expect(details("acme/widgets#issue2")).not.toBeNull();
+     expect(dialog()).toBeNull();
+   });
+ 
+-  it("Open in new tab hands the GitHub URL to openUrl", async () => {
+-    const opened: string[] = [];
+-    await mount(demo(), auth(), (u) => opened.push(u));
+-    await click(row("acme/widgets#pr20"));
+-    await click(button("Open in new tab"));
+-    expect(opened).toEqual(["https://github.com/acme/widgets/pull/20"]);
++  it("the title is a link that opens GitHub in a new tab and leaves the row as it was", async () => {
++    await mount(demo());
++    const title = row("acme/widgets#pr20")!.querySelector<HTMLAnchorElement>("a.t")!;
++    expect(title.textContent).toBe("Fix for 2");
++    expect(title.getAttribute("href")).toBe("https://github.com/acme/widgets/pull/20");
++    expect(title.target).toBe("_blank");
++    expect(title.rel.split(" ")).toContain("noopener");
++    title.addEventListener("click", (e) => e.preventDefault()); // jsdom は遷移できない
++    await click(title);
++    expect(details("acme/widgets#pr20")).toBeNull();
++    expect(row("acme/widgets#issue2")!.querySelector("a.t")!.getAttribute("href")).toBe("https://github.com/acme/widgets/issues/2");
+   });
++});
+ 
+-  it("a child row switches the dialog to that item", async () => {
++describe("row contents", () => {
++  it("starts with the number, before the title", async () => {
+     await mount(demo());
+-    await click(row("acme/widgets#issue1"));
+-    await click(dialog()!.querySelector('.row[data-key="acme/widgets#issue3"]'));
+-    expect(text(dialog()!.querySelector("h2"))).toBe("Child running");
++    expect(compact(row("acme/widgets#issue2")!.querySelector(".mn"))).toBe("#2Child waiting for a decision");
++    expect(compact(row("acme/widgets#pr20")!.querySelector(".mn"))).toMatch(/^#20/);
+   });
+ 
+-  it("works from a card too", async () => {
+-    localStorage.setItem("hub.view", "card");
++  it("names the agent only while it is working", async () => {
+     await mount(demo());
+-    await click(row("acme/widgets#issue2"));
+-    expect(dialog()).not.toBeNull();
++    expect(text(row("acme/widgets#issue3"))).toContain("engineer working");
++    expect(text(row("acme/widgets#issue4"))).not.toContain("engineer");
++    expect(text(row("acme/widgets#pr20"))).not.toContain("engineer");
++    await click(row("acme/widgets#issue4"));
++    expect(text(details("acme/widgets#issue4"))).not.toContain("engineer");
++    await click(row("acme/widgets#issue3"));
++    expect(text(details("acme/widgets#issue3"))).toContain("Agent: engineer");
++  });
++
++  it("colours the date red once the last update is more than a day old", async () => {
++    const H = 3_600_000;
++    const at = (number: number, ageMs: number): Node => ({
++      kind: "issue", number, title: `t${number}`, state: "needs", updatedAt: NOW - ageMs, author: null, agent: null, agentLive: false, commenters: [], children: [],
++    });
++    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [at(1, 24 * H), at(2, 24 * H + 1)] };
++    await mount(source({ "acme/x": { snapshot: snap } }));
++    const age = (n: number) => row(`acme/x#issue${n}`)!.querySelector(".ag")!;
++    expect(age(1).classList.contains("old")).toBe(false);
++    expect(age(2).classList.contains("old")).toBe(true);
++    await click(row("acme/x#issue2"));
++    expect(compact(details("acme/x#issue2")!.querySelector(".old"))).toBe("Updated 1d ago");
+   });
+ });
+ 
+ describe("keyboard", () => {
+-  it("j/k move the selection, Enter opens the dialog and Esc closes it", async () => {
++  it("j/k move the selection, Enter opens and closes the selected row", async () => {
+     await mount(demo());
+     await key("j");
+     expect(host.querySelector(".selected")!.getAttribute("data-key")).toBe("repo:acme/api-gateway-service");
+     await key("j");
+     await key("Enter");
+-    expect(text(dialog()!.querySelector("h2"))).toBe("Threshold design: what is stale?");
+-    await key("Escape");
+-    expect(dialog()).toBeNull();
++    expect(details("acme/api-gateway-service#issue9")).not.toBeNull();
++    await key("Enter");
++    expect(details("acme/api-gateway-service#issue9")).toBeNull();
+   });
+ 
+   it("h and l collapse and expand the selected branch", async () => {
+@@ -471,7 +498,7 @@ describe("fetch failures", () => {
+   it("the menu shows no failure count when everything was fetched", async () => {
+     await mount(demo());
+     await click(host.querySelector('button[aria-label="Menu"]'));
+-    expect([...host.querySelectorAll("[role=menuitem]")].map((x) => text(x))).toEqual(["Refresh now", "Fetch status", "Settings", "Keyboard shortcuts"].concat(["Log out"]));
++    expect([...host.querySelectorAll("[role=menuitem]")].map((x) => text(x))).toEqual(["Refresh now", "Fetch status", "Keyboard shortcuts"].concat(["Log out"]));
+   });
+ });
+ 
+@@ -502,18 +529,6 @@ describe("auth and empty states", () => {
+   });
+ });
+ 
+-describe("settings", () => {
+-  it("a shorter running threshold makes more items Stalled", async () => {
+-    await mount(demo());
+-    const stalled = () => compact(host.querySelector(".hero p"));
+-    expect(stalled()).toBe("2 stalled · 2 in progress");
+-    localStorage.setItem("hub.settings.v1", JSON.stringify({ runningHours: 0.1, openDays: 3 }));
+-    render(null, host);
+-    await mount(demo());
+-    expect(stalled()).toBe("3 stalled · 1 in progress");
+-  });
+-});
+-
+ describe("English only", () => {
+   const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
+   it("no Japanese in the rendered screens", async () => {
+@@ -521,7 +536,7 @@ describe("English only", () => {
+     await click(row("acme/widgets#issue2"));
+     expect(host.textContent).not.toMatch(JA);
+     await key("Escape");
+-    for (const item of ["Fetch status", "Settings", "Keyboard shortcuts"]) {
++    for (const item of ["Fetch status", "Keyboard shortcuts"]) {
+       await menuItem(item);
+       expect(host.textContent).not.toMatch(JA);
+       await key("Escape");
+diff --git a/src/ui/App.tsx b/src/ui/App.tsx
+index 38c35e4..37e415c 100644
+--- a/src/ui/App.tsx
++++ b/src/ui/App.tsx
+@@ -1,14 +1,13 @@
+ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+ import type { AuthState } from "../auth";
+-import { buildTrees, countByDisplayState, nodeUrl, type TreeEntry } from "../model/derive";
++import { buildTrees, countByState } from "../model/derive";
+ import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
+ import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
+-import { IssueDialog } from "./IssueDialog";
+ import { Bell, type NotifyPort, useUnread } from "./Notifications";
+ import { notifications } from "../notify/store";
+ import type { NotifyEvent } from "../notify/store";
+-import { Banners, HelpDialog, LoginPanel, NoRepos, SettingsDialog, Skeleton, StatusDialog } from "./Panels";
+-import { applyTheme, loadSettings, loadTheme, loadView, nextTheme, saveSettings, saveTheme, saveView, toThresholds, type Settings, type ThemeChoice, type ViewChoice } from "./settings";
++import { Banners, HelpDialog, LoginPanel, NoRepos, Skeleton, StatusDialog } from "./Panels";
++import { applyTheme, loadTheme, loadView, nextTheme, saveTheme, saveView, type ThemeChoice, type ViewChoice } from "./settings";
+ import type { StoreSource } from "./source";
+ import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, repoKey, type StatusFilter, type TreeItem } from "./tree";
+ import { CardView, ListView } from "./Views";
+@@ -46,9 +45,9 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+   const [status, setStatus] = useState<StatusFilter>("needs");
+   const [view, setViewState] = useState<ViewChoice>(loadView);
+   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
+-  const [settings, setSettings] = useState<Settings>(loadSettings);
+-  const [overlay, setOverlay] = useState<"help" | "settings" | "status" | null>(null);
+-  const [dialogKey, setDialogKey] = useState<string | null>(null);
++  const [overlay, setOverlay] = useState<"help" | "status" | null>(null);
++  // 詳細を開いている行。
++  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+   const [selected, setSelected] = useState<string | null>(null);
+   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+   // 親ごとの「PR を出す」上書き。取得 1 周の差し替えでは触らない（手で開閉した状態を保つ）。
+@@ -81,7 +80,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+     return () => removeEventListener("hashchange", on);
+   }, []);
+ 
+-  const thresholds = useMemo(() => toThresholds(settings), [settings]);
+   const state = source.getState();
+   const entries = Object.entries(state.repos).filter(([, e]) => !e.excluded);
+   const snapshots = entries.flatMap(([, e]) => (e.snapshot ? [e.snapshot] : []));
+@@ -89,32 +87,21 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+   const failedAt = new Map(state.failed.map((r) => [r, state.repos[r]?.lastSuccessAt ?? null]));
+ 
+   // 取得中は state が差し替わるまで同じ並びを保つ（#35）。並びは buildTrees が決める。
+-  const allGroups = useMemo(() => buildTrees(snapshots, now, thresholds), [state, now, thresholds]);
+-  const counts = useMemo(() => countByDisplayState(snapshots, now, thresholds), [state, now, thresholds]);
++  const allGroups = useMemo(() => buildTrees(snapshots), [state]);
++  const counts = useMemo(() => countByState(snapshots), [state]);
+   const statusCounts: Record<StatusFilter, number> = {
+     all: countEntries(allGroups.flatMap((g) => g.trees)).total,
+     needs: counts.needs,
+-    stale: counts.stale,
+     running: counts.running,
+   };
+   const expandAll = status !== "all" || isFilterActive(filter);
+   const groups = useMemo(() => filterGroups(allGroups, filter, status), [allGroups, filter, status]);
+-  const lookup = useMemo(() => {
+-    const m = new Map<string, { repo: string; entry: TreeEntry }>();
+-    const walk = (repo: string, e: TreeEntry) => {
+-      m.set(nodeKey(repo, e.node), { repo, entry: e });
+-      e.children.forEach((c) => walk(repo, c));
+-    };
+-    for (const g of allGroups) g.trees.forEach((t) => walk(g.repo, t));
+-    return m;
+-  }, [allGroups]);
+-
+-  // 見えている行。キー操作の移動先。カードは needs / stalled の無いリポを畳む。
++  // 見えている行。キー操作の移動先。カードは needs の無いリポを畳む。
+   const items: TreeItem[] = useMemo(
+     () =>
+       view === "list"
+         ? flattenTree(groups, overrides, expandAll, prs)
+-        : groups.flatMap((g) => (!expandAll && overrides[repoKey(g.repo)] !== true && countEntries(g.trees).needs + countEntries(g.trees).stale === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
++        : groups.flatMap((g) => (!expandAll && overrides[repoKey(g.repo)] !== true && countEntries(g.trees).needs === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
+     [view, groups, overrides, expandAll, prs],
+   );
+ 
+@@ -127,10 +114,24 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+     setBulk(null);
+     setPrs((v) => ({ ...v, [key]: !((items.find((i) => i.key === key)?.hiddenPrs ?? 0) === 0) }));
+   };
++  // 行を押す: 詳細と、配下（PR も）の開閉。
++  const toggleRow = (key: string) => {
++    const open = !opened.has(key);
++    setOpened((v) => {
++      const next = new Set(v);
++      if (open) next.add(key);
++      else next.delete(key);
++      return next;
++    });
++    setOpen(key, open);
++    // 閉じるときは PR の上書きを消し、三角で開き直したら既定の出し方に戻るようにする。
++    setPrs(({ [key]: _, ...rest }) => (open ? { ...rest, [key]: true } : rest));
++  };
+   // 全体の開閉。リポも Issue も PR も、今あるキーすべてに上書きを置く。
+   const setAll = (mode: Bulk) => {
+     const open = mode !== "collapse";
+-    const keys = [...allGroups.map((g) => repoKey(g.repo)), ...lookup.keys()];
++    const keys = allGroups.flatMap((g) => [repoKey(g.repo), ...flattenEntries(g.repo, g.trees, {}, true, 0, null).map((i) => i.key)]);
++    if (mode === "collapse") setOpened(new Set());
+     setOverrides(Object.fromEntries(keys.map((k) => [k, open])));
+     setPrs(mode === "expand" ? Object.fromEntries(keys.map((k) => [k, true])) : {});
+     setBulk(mode);
+@@ -144,32 +145,18 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+     setTheme(t);
+     saveTheme(t);
+   };
+-  const changeSettings = (s: Settings) => {
+-    setSettings(s);
+-    saveSettings(s);
+-  };
+-  // 通知の行: 今のデータにあればダイアログ、無ければ GitHub を新しいタブで（/issues/N は PR にも転送される）。
+-  const openEvent = (e: NotifyEvent) => {
+-    const hit = [...lookup].find(([, v]) => v.repo === e.repo && v.entry.node.number === e.number);
+-    if (hit) openRow(hit[0]);
+-    else openUrl(`https://github.com/${e.repo}/issues/${e.number}`);
+-  };
++  // 通知の行: GitHub を新しいタブで開く（/issues/N は PR にも転送される）。
++  const openEvent = (e: NotifyEvent) => openUrl(`https://github.com/${e.repo}/issues/${e.number}`);
+   const unread = useUnread(notify);
+   useEffect(() => {
+     document.title = unread > 0 ? `(${unread}) atomaton hub` : "atomaton hub";
+   }, [unread]);
+-  const openRow = (key: string) => {
+-    setSelected(key);
+-    setDialogKey(key);
+-  };
+-
+   // キー操作。毎回の描画で作り直し、最新の状態を見る。
+   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+   keyRef.current = (e) => {
+     if (e.ctrlKey || e.metaKey || e.altKey) return;
+     if (e.key === "Escape") {
+-      if (dialogKey) setDialogKey(null);
+-      else if (overlay) setOverlay(null);
++      if (overlay) setOverlay(null);
+       else if (isTyping(e.target)) {
+         (e.target as HTMLElement).blur();
+         if (filter.q) setFilter({ ...filter, q: "" });
+@@ -180,7 +167,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+       }
+       return;
+     }
+-    if (isTyping(e.target) || overlay || dialogKey) return;
++    if (isTyping(e.target) || overlay) return;
+     const idx = items.findIndex((n) => n.key === selected);
+     const cur = idx >= 0 ? items[idx] : null;
+     switch (e.key) {
+@@ -196,7 +183,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+       case "o":
+         // フォーカス中のボタンやリンクは自分の動作を持つ。
+         if ((e.target as HTMLElement).closest?.("button, a, [role=button]")) return;
+-        if (cur?.entry) setDialogKey(cur.key);
++        if (cur?.entry) toggleRow(cur.key);
+         else if (cur?.hasChildren) setOpen(cur.key, !cur.expanded);
+         break;
+       case "h":
+@@ -235,8 +222,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+   const signedOut = authState === "signed-out";
+   const repoNames = entries.map(([r]) => r).sort();
+   const loading = entries.length === 0 && (state.refreshing || state.discovering);
+-  const dialog = dialogKey ? lookup.get(dialogKey) : undefined;
+-  const shared = { now, selectedKey: selected, changed, failedAt, onOpen: openRow, onToggle: toggleKey, onTogglePrs: togglePrs };
++  const shared = { now, selectedKey: selected, changed, opened, failedAt, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
+ 
+   return (
+     <div class="app">
+@@ -252,7 +238,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+         theme={theme}
+         onTheme={cycleTheme}
+         onRefresh={() => source.refreshNow()}
+-        onSettings={() => setOverlay("settings")}
+         onStatus={() => setOverlay("status")}
+         onHelp={() => setOverlay("help")}
+         onLogout={signedOut ? null : auth.logout}
+@@ -268,7 +253,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+             <NoRepos installUrl={installUrl} />
+           ) : (
+             <>
+-              <Hero needs={counts.needs} stale={counts.stale} running={counts.running} view={view} onView={setView} />
++              <Hero needs={counts.needs} running={counts.running} view={view} onView={setView} />
+               <FilterBar filter={filter} status={status} counts={statusCounts} repos={repoNames} onChange={setFilter} onStatus={setStatus} searchRef={searchRef} />
+               <Tools bulk={bulk} onBulk={setAll} />
+               {groups.length === 0 ? (
+@@ -282,11 +267,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+           )}
+         </main>
+       )}
+-      {dialog ? (
+-        <IssueDialog repo={dialog.repo} entry={dialog.entry} now={now} changed={changed} onOpenTab={openUrl} onSelect={setDialogKey} onClose={() => setDialogKey(null)} />
+-      ) : null}
+       {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
+-      {overlay === "settings" ? <SettingsDialog settings={settings} onChange={changeSettings} onClose={() => setOverlay(null)} /> : null}
+       {overlay === "status" ? <StatusDialog entries={entries} failed={state.failed} now={now} installUrl={installUrl} onClose={() => setOverlay(null)} /> : null}
+     </div>
+   );
+diff --git a/src/ui/Header.tsx b/src/ui/Header.tsx
+index dc02f14..6427e7c 100644
+--- a/src/ui/Header.tsx
++++ b/src/ui/Header.tsx
+@@ -21,7 +21,6 @@ export interface HeaderProps {
+   theme: ThemeChoice;
+   onTheme: () => void;
+   onRefresh: () => void;
+-  onSettings: () => void;
+   onStatus: () => void;
+   onHelp: () => void;
+   onLogout: (() => void) | null;
+@@ -62,7 +61,6 @@ export function Header(p: HeaderProps) {
+             {p.user ? <span class="user">@{p.user}</span> : null}
+             <button type="button" role="menuitem" onClick={item(p.onRefresh)}>Refresh now</button>
+             <button type="button" role="menuitem" onClick={item(p.onStatus)}>Fetch status{p.failedCount ? ` (${p.failedCount} failed)` : ""}</button>
+-            <button type="button" role="menuitem" onClick={item(p.onSettings)}>Settings</button>
+             <button type="button" role="menuitem" onClick={item(p.onHelp)}>Keyboard shortcuts</button>
+             {p.installUrl ? (
+               <a class="install-link" role="menuitem" href={p.installUrl} target="_blank" rel="noopener noreferrer">Add or change repositories</a>
+@@ -76,7 +74,7 @@ export function Header(p: HeaderProps) {
+ }
+ 
+ /** 見出し「N items need your turn」と、リスト / カードの切り替え。 */
+-export function Hero(props: { needs: number; stale: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
++export function Hero(props: { needs: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
+   const n = props.needs;
+   return (
+     <div class="hero">
+@@ -90,7 +88,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
+             </>
+           )}
+         </h1>
+-        <p>{props.stale} stalled · {props.running} in progress</p>
++        <p>{props.running} in progress</p>
+       </div>
+       <div class="seg" role="group" aria-label="View">
+         {(["list", "card"] as const).map((v) => (
+@@ -103,7 +101,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
+   );
+ }
+ 
+-const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "stale", "running"];
++const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "running"];
+ 
+ /** 絞り込みは状態・リポジトリ・検索。 */
+ export function FilterBar(props: {
+diff --git a/src/ui/IssueDialog.tsx b/src/ui/IssueDialog.tsx
+deleted file mode 100644
+index 3bf01ee..0000000
+--- a/src/ui/IssueDialog.tsx
++++ /dev/null
+@@ -1,74 +0,0 @@
+-import { useEffect, useRef, useState } from "preact/hooks";
+-import { nodeUrl, type TreeEntry } from "../model/derive";
+-import { ago, shortAge } from "./format";
+-import { Row } from "./Rows";
+-import { flattenEntries } from "./tree";
+-
+-/** 行を押すと開く詳細。スマホでは下から出るシート。Esc は App のキー処理が閉じる。 */
+-export function IssueDialog(props: {
+-  repo: string;
+-  entry: TreeEntry;
+-  now: number;
+-  changed: ReadonlySet<string>;
+-  onOpenTab: (url: string) => void;
+-  onSelect: (key: string) => void;
+-  onClose: () => void;
+-}) {
+-  const { entry: e, repo, now } = props;
+-  const n = e.node;
+-  const box = useRef<HTMLDivElement>(null);
+-  useEffect(() => box.current?.focus(), [n.number, n.kind, repo]);
+-
+-  // 子ツリーも PR は畳んで始める。needs の PR だけ出す。
+-  const [prs, setPrs] = useState<Record<string, boolean>>({});
+-  const children = flattenEntries(repo, e.children, {}, true, 0, null, prs, false);
+-  const togglePrs = (key: string) => setPrs((v) => ({ ...v, [key]: (children.find((c) => c.key === key)?.hiddenPrs ?? 0) > 0 }));
+-  const childNeeds = children.filter((c) => c.entry!.display === "needs").length;
+-  const why =
+-    e.display === "needs"
+-      ? `This ${n.kind === "pr" ? "pull request" : "issue"} is waiting for your input.${childNeeds ? ` ${childNeeds} item${childNeeds === 1 ? "" : "s"} below also need${childNeeds === 1 ? "s" : ""} you.` : ""}`
+-      : e.display === "stale"
+-        ? `No update for ${shortAge(now - n.updatedAt)}. It may be stalled.`
+-        : childNeeds
+-          ? `${childNeeds} item${childNeeds === 1 ? "" : "s"} below need${childNeeds === 1 ? "s" : ""} you.`
+-          : null;
+-  const activity = [
+-    `Updated ${ago(now - n.updatedAt)}`,
+-    n.author ? `Opened by @${n.author}` : null,
+-    n.agent ? `Agent: ${n.agent}${n.agentLive ? " (working now)" : ""}` : null,
+-    n.commenters.length ? `Comments from ${n.commenters.map((c) => `@${c}`).join(", ")}` : null,
+-  ].filter((x): x is string => x !== null);
+-
+-  return (
+-    <div class="ov" onClick={(ev) => ev.target === ev.currentTarget && props.onClose()}>
+-      <div class="dlg" role="dialog" aria-modal="true" aria-label={n.title} tabIndex={-1} ref={box}>
+-        <div class="dh">
+-          <div class="dt">
+-            <h2>{n.title}</h2>
+-            <p class="sub">{n.kind === "pr" ? "PR " : ""}#{n.number} · {repo}</p>
+-          </div>
+-          <button type="button" class="btn" onClick={() => props.onOpenTab(nodeUrl(repo, n))}>Open in new tab</button>
+-          <button type="button" class="btn x" aria-label="Close" onClick={props.onClose}>✕</button>
+-        </div>
+-        <div class="db">
+-          <h4>Why it needs you</h4>
+-          {why ? <p class="ask">{why}</p> : <p class="none">Nothing needs you here right now.</p>}
+-          {children.length ? (
+-            <>
+-              <h4>Sub-issues and pull requests</h4>
+-              <div class="sub-tree">
+-                {children.map((c) => (
+-                  <Row key={c.key} item={c} level={c.depth} now={now} selected={false} changed={props.changed} compact onOpen={props.onSelect} onTogglePrs={togglePrs} />
+-                ))}
+-              </div>
+-            </>
+-          ) : null}
+-          <h4>Recent activity</h4>
+-          <ul class="act">
+-            {activity.map((a) => <li key={a}>{a}</li>)}
+-          </ul>
+-        </div>
+-      </div>
+-    </div>
+-  );
+-}
+diff --git a/src/ui/Notifications.test.tsx b/src/ui/Notifications.test.tsx
+index e6d3cde..3174c8f 100644
+--- a/src/ui/Notifications.test.tsx
++++ b/src/ui/Notifications.test.tsx
+@@ -93,12 +93,12 @@ describe("panel", () => {
+   });
+ 
+   it("lists newest first with kind, repo#number, title and relative time", async () => {
+-    await mountBell(fakeStore([ev(1), ev(2, { kind: "stale" })]));
++    await mountBell(fakeStore([ev(1), ev(2)]));
+     await click(bell());
+     expect(ids()).toEqual(["acme/x#1:needs:1", "acme/x#2:needs:2"]);
+     const rows = [...host.querySelectorAll(".nr")].map((r) => [...r.children].map(compact).filter(Boolean).join(" "));
+     expect(rows[0]).toBe("Unread. Needs your turn 1m ago acme/x#1 Title 1");
+-    expect(rows[1]).toBe("Unread. Stalled 2m ago acme/x#2 Title 2");
++    expect(rows[1]).toBe("Unread. Needs your turn 2m ago acme/x#2 Title 2");
+   });
+ 
+   it("shows the empty state, with Mark all as read disabled", async () => {
+@@ -150,7 +150,7 @@ describe("App integration", () => {
+   const src: StoreSource = { subscribe: () => () => {}, getState: state, refreshNow: vi.fn() };
+   const auth: AuthPort = { subscribe: (l) => (l("signed-in" as AuthState), () => {}), login: vi.fn(), logout: vi.fn() };
+ 
+-  it("opens the issue dialog for a row whose item is in the data, else its GitHub URL", async () => {
++  it("opens the GitHub URL of a row, whether or not its item is in the data", async () => {
+     const snap = demoSnapshots(NOW)[0];
+     const node = snap.roots[0];
+     const store = fakeStore([ev(999_999, { repo: "acme/gone" }), ev(node.number, { repo: snap.repo, title: node.title })]);
+@@ -160,10 +160,10 @@ describe("App integration", () => {
+ 
+     await click(bell());
+     await click(host.querySelector(`.nr[data-id="${ev(node.number, { repo: snap.repo }).id}"]`));
+-    expect(host.querySelector('.dlg[role="dialog"]')).not.toBeNull();
++    expect(openUrl).toHaveBeenCalledWith(`https://github.com/${snap.repo}/issues/${node.number}`);
++    expect(host.querySelector('[role="dialog"]')).toBeNull();
+     expect(document.title).toBe("(1) atomaton hub");
+ 
+-    await act(() => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+     await click(bell());
+     await click(host.querySelector('.nr[data-id="acme/x#999999:needs:999999"]'));
+     expect(openUrl).toHaveBeenCalledWith("https://github.com/acme/gone/issues/999999");
+diff --git a/src/ui/Notifications.tsx b/src/ui/Notifications.tsx
+index 386ec5a..2ca1862 100644
+--- a/src/ui/Notifications.tsx
++++ b/src/ui/Notifications.tsx
+@@ -11,7 +11,7 @@ export interface NotifyPort {
+   markAllRead(): void;
+ }
+ 
+-const KIND_TEXT: Record<NotifyEvent["kind"], string> = { needs: "Needs your turn", stale: "Stalled" };
++const KIND_TEXT: Record<NotifyEvent["kind"], string> = { needs: "Needs your turn" };
+ 
+ export const badgeText = (n: number) => (n > 99 ? "99+" : String(n));
+ 
+diff --git a/src/ui/Panels.tsx b/src/ui/Panels.tsx
+index 5560972..4ab5195 100644
+--- a/src/ui/Panels.tsx
++++ b/src/ui/Panels.tsx
+@@ -1,13 +1,12 @@
+ import type { AuthState } from "../auth";
+ import { ago } from "./format";
+-import { DEFAULT_SETTINGS, type Settings } from "./settings";
+ import type { RepoEntry } from "./source";
+ 
+ export function LoginPanel(props: { onLogin: () => void; installUrl: string | null }) {
+   return (
+     <section class="panel login">
+       <h2>Connect to GitHub</h2>
+-      <p>See what is waiting for you, in progress or stalled across every repository that uses atomaton, on one screen.</p>
++      <p>See what is waiting for you or in progress across every repository that uses atomaton, on one screen.</p>
+       <button type="button" class="primary" onClick={props.onLogin}>Connect GitHub</button>
+       {props.installUrl ? (
+         <p>
+@@ -96,34 +95,9 @@ export function Skeleton(props: { progress: { done: number; total: number } }) {
+   );
+ }
+ 
+-export function SettingsDialog(props: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void }) {
+-  const set = (k: keyof Settings) => (e: Event) => {
+-    const v = Number((e.currentTarget as HTMLInputElement).value);
+-    if (Number.isFinite(v) && v > 0) props.onChange({ ...props.settings, [k]: v });
+-  };
+-  return (
+-    <div class="dialog" role="dialog" aria-label="Settings">
+-      <h2>Settings</h2>
+-      <p>In progress and open items not updated for longer than this are treated as Stalled.</p>
+-      <label>
+-        Mark In progress as Stalled after (hours)
+-        <input type="number" min="1" step="1" name="runningHours" value={props.settings.runningHours} onInput={set("runningHours")} />
+-      </label>
+-      <label>
+-        Mark Open as Stalled after (days)
+-        <input type="number" min="1" step="1" name="openDays" value={props.settings.openDays} onInput={set("openDays")} />
+-      </label>
+-      <div class="actions">
+-        <button type="button" onClick={() => props.onChange(DEFAULT_SETTINGS)}>Reset to defaults</button>
+-        <button type="button" onClick={props.onClose}>Close</button>
+-      </div>
+-    </div>
+-  );
+-}
+-
+ const KEYS: [string, string][] = [
+   ["j / k", "Move down / up"],
+-  ["Enter / o", "Open details (repository rows expand or collapse)"],
++  ["Enter / o", "Open or close the selected row"],
+   ["h / l (← / →)", "Collapse / expand"],
+   ["/", "Search"],
+   ["Esc", "Close; clear search and filters"],
+diff --git a/src/ui/README.md b/src/ui/README.md
+index f32cf7a..4307e00 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -2,11 +2,11 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何
+ 
+ - `App.tsx` 状態・キー操作・hash の同期。`source`（ストア）と `auth` を props で受ける。
+ - 画面は上から、ヘッダー 1 行（`Header.tsx`。更新状態・テーマ・メニュー ⋯。通知ベルは `Notifications.tsx`）、見出し「N items need your turn」と List | Card の切り替え（`Hero`）、絞り込み（状態・リポジトリ・検索。`FilterBar`）、本体。
+-- 本体は `Views.tsx`。`ListView` はリポごとの見出しと入れ子のツリー、`CardView` はリポ 1 つにつき 1 枚（needs / stalled があれば橙の枠、無ければ小さな灰色のカード）。選んだ表示は `settings.ts` の `loadView` / `saveView`（localStorage `hub.view`、既定は list）。
++- 本体は `Views.tsx`。`ListView` はリポごとの見出しと入れ子のツリー、`CardView` はリポ 1 つにつき 1 枚（needs があれば橙の枠、無ければ小さな灰色のカード）。選んだ表示は `settings.ts` の `loadView` / `saveView`（localStorage `hub.view`、既定は list）。
+ - 開閉は `tree.ts`。needs を含む枝だけ開き、残りは畳んで「2 children · 1 PR」のような要約を出す。PR は既定で畳み、PR 自身か配下が needs のときだけ出す（親の紫の「N PR」ラベルで開閉）。検索・状態の絞り込み中は全部開く。手で開閉した分は `overrides`（行）と `prs`（親ごとの PR）で、取得の差し替えでは触らない。一覧の右上の Collapse all / Expand all / Expand all except PRs（`Tools`）はこの 2 つを一括で置き換える。見た目は親 Issue とその配下を 1 枚の枠にまとめる（`Views.tsx` の `Group`）。既定の状態フィルタは Needs you。
+-- 行（`Rows.tsx` の `Row` / `RepoHead`）を押すと `IssueDialog.tsx` が開く（スマホでは下からのシート）。「Open in new tab」、✕、Esc、背景クリックで閉じる。
+-- 設定・取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。
++- 行（`Rows.tsx` の `Row`）を押すと、その場で詳細（`Details`）と配下の行が開閉する（アコーディオン）。番号は行の先頭。題名のリンクだけが GitHub を新しいタブで開く。更新から 1 日を超えた日付は赤（`derive.isOutdated`）。エージェント名は作業中（`agentLive`）のときだけ出す。
++- 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。
+ - 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Updating n/m」を出し、無いときだけ骨組み（`Skeleton`）。
+-- `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / Stalled / In progress / Open / Done）はここだけ。
++- `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
+ - `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ。
+ - 他リポ由来の文字列はテキストノードでだけ描く。リンク先は `derive.nodeUrl` が作った URL だけ。
+diff --git a/src/ui/Rows.tsx b/src/ui/Rows.tsx
+index f4d263c..a5967c7 100644
+--- a/src/ui/Rows.tsx
++++ b/src/ui/Rows.tsx
+@@ -1,21 +1,21 @@
+ import type { ComponentChildren } from "preact";
+-import type { DisplayState } from "../model/derive";
+-import { nodeKey as changedKey } from "../model/derive";
++import { isOutdated, nodeKey as changedKey, nodeUrl, type TreeEntry } from "../model/derive";
++import type { State } from "../model/types";
+ import { ago, repoShort, shortAge } from "./format";
+ import { STATE_WORD } from "./states";
+-import { childCounts, issueLabel, prLabel, type Counts, type TreeItem } from "./tree";
++import { childCounts, countEntries, issueLabel, prLabel, type Counts, type TreeItem } from "./tree";
+ 
+ /** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先は repo/kind/number から作った URL だけ。 */
+-export function ExtLink(props: { href: string; class?: string; children: ComponentChildren }) {
++export function ExtLink(props: { href: string; class?: string; title?: string; onClick?: (e: MouseEvent) => void; children: ComponentChildren }) {
+   return (
+-    <a class={props.class} href={props.href} target="_blank" rel="noopener noreferrer">
++    <a class={props.class} href={props.href} title={props.title} onClick={props.onClick} target="_blank" rel="noopener noreferrer">
+       {props.children}
+     </a>
+   );
+ }
+ 
+ /** 状態の形。色だけに頼らないため、語と形を必ず一緒に出す。 */
+-function StateIcon({ state }: { state: DisplayState }) {
++function StateIcon({ state }: { state: State }) {
+   switch (state) {
+     case "needs":
+       return (
+@@ -25,14 +25,6 @@ function StateIcon({ state }: { state: DisplayState }) {
+           <rect x="7.2" y="10.4" width="1.6" height="1.6" fill="var(--bg)" />
+         </svg>
+       );
+-    case "stale":
+-      return (
+-        <svg viewBox="0 0 16 16" aria-hidden="true">
+-          <path d="M8 2 14.5 13.5h-13z" fill="currentColor" />
+-          <rect x="7.2" y="6.5" width="1.6" height="3.4" fill="var(--bg)" />
+-          <rect x="7.2" y="10.7" width="1.6" height="1.4" fill="var(--bg)" />
+-        </svg>
+-      );
+     case "running":
+       return (
+         <svg viewBox="0 0 16 16" aria-hidden="true">
+@@ -89,7 +81,7 @@ export function PrTag(props: { children?: ComponentChildren }) {
+   );
+ }
+ 
+-/** 行の補足。畳んでいる間は子の数、開いている間は作業中のエージェントと、出していない PR の件数。 */
++/** 行の補足。畳んでいる間は子の数、開いている間は作業中のエージェントと PR の件数。 */
+ function Note(props: { item: TreeItem; onTogglePrs?: (key: string) => void }) {
+   const { item } = props;
+   const e = item.entry!;
+@@ -102,7 +94,7 @@ function Note(props: { item: TreeItem; onTogglePrs?: (key: string) => void }) {
+       </>
+     );
+   }
+-  const agent = e.node.agent ? (e.node.agentLive ? `${e.node.agent} working` : e.node.agent) : "";
++  const agent = e.node.agentLive && e.node.agent ? `${e.node.agent} working` : "";
+   const toggle = props.onTogglePrs;
+   const pressed = item.hiddenPrs === 0;
+   const prTag = item.prs === 0 ? null : toggle ? (
+@@ -126,50 +118,79 @@ export function Row(props: {
+   level: number;
+   now: number;
+   selected: boolean;
++  /** 詳細を開いているか。 */
++  open: boolean;
+   changed: ReadonlySet<string>;
+-  compact?: boolean;
+-  onOpen: (key: string) => void;
+-  onToggle?: (key: string) => void;
+-  onTogglePrs?: (key: string) => void;
++  onActivate: (key: string) => void;
++  onToggle: (key: string) => void;
++  onTogglePrs: (key: string) => void;
+ }) {
+   const { item } = props;
+   const e = item.entry!;
+   const n = e.node;
+   return (
+     <div
+-      class={`row ${e.display}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}${props.compact ? " compact" : ""}`}
++      class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}`}
+       data-key={item.key}
+       role="button"
+       tabIndex={0}
+-      onClick={() => props.onOpen(item.key)}
++      aria-expanded={props.open}
++      onClick={() => props.onActivate(item.key)}
+       onKeyDown={(ev) => {
+         if ((ev.key === "Enter" || ev.key === " ") && ev.target === ev.currentTarget) {
+           ev.preventDefault();
+           ev.stopPropagation();
+-          props.onOpen(item.key);
++          props.onActivate(item.key);
+         }
+       }}
+     >
+       <span class="ic">
+-        <StateIcon state={e.display} />
++        <StateIcon state={n.state} />
+       </span>
+       <span class="mn">
+         {Array.from({ length: props.level }, (_, i) => <i class="g" key={i} />)}
+         <Chevron item={item} onToggle={props.onToggle} />
++        <span class="ref">#{n.number}</span>
+         {props.changed.has(changedKey(item.repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
+         {n.kind === "pr" ? <PrTag /> : null}
+-        <span class="t" title={n.title}>{n.title}</span>
+-        <span class="ref">#{n.number}</span>
++        <ExtLink class="t" title={n.title} href={nodeUrl(item.repo, n)} onClick={(ev) => ev.stopPropagation()}>{n.title}</ExtLink>
+       </span>
+       <span class="rt">
+-        <span class="st">{STATE_WORD[e.display]}</span>
++        <span class="st">{STATE_WORD[n.state]}</span>
+         <span class="nt"><Note item={item} onTogglePrs={props.onTogglePrs} /></span>
+-        <span class="ag">{shortAge(props.now - n.updatedAt)}</span>
++        <span class={`ag${isOutdated(n, props.now) ? " old" : ""}`}>{shortAge(props.now - n.updatedAt)}</span>
+       </span>
+     </div>
+   );
+ }
+ 
++/** 行を開くと下に出る詳細。子の Issue と PR は、この下に行として並ぶ。 */
++export function Details(props: { itemKey: string; entry: TreeEntry; now: number }) {
++  const { entry: e, now } = props;
++  const n = e.node;
++  const below = countEntries(e.children).needs;
++  const items = `${below} item${below === 1 ? "" : "s"}`;
++  const verb = below === 1 ? "needs" : "need";
++  const why =
++    n.state === "needs"
++      ? `This ${n.kind === "pr" ? "pull request" : "issue"} is waiting for your input.${below ? ` ${items} below also ${verb} you.` : ""}`
++      : below
++        ? `${items} below ${verb} you.`
++        : null;
++  return (
++    <div class="det" data-for={props.itemKey}>
++      {why ? <p class="ask">{why}</p> : null}
++      <ul class="act">
++        {e.progress.total ? <li>{e.progress.done} of {e.progress.total} sub-issues done</li> : null}
++        <li class={isOutdated(n, now) ? "old" : undefined}>Updated {ago(now - n.updatedAt)}</li>
++        {n.author ? <li>Opened by @{n.author}</li> : null}
++        {n.agentLive && n.agent ? <li>Agent: {n.agent} (working now)</li> : null}
++        {n.commenters.length ? <li>Comments from {n.commenters.map((c) => `@${c}`).join(", ")}</li> : null}
++      </ul>
++    </div>
++  );
++}
++
+ /** リポの見出し。件数は小さなピルで、状態の語つき。 */
+ export function RepoHead(props: {
+   repo: string;
+@@ -183,7 +204,7 @@ export function RepoHead(props: {
+ }) {
+   const c = props.counts;
+   const { item } = props;
+-  const quiet = !!item && c.needs + c.stale === 0 && !item.expanded;
++  const quiet = !!item && c.needs === 0 && !item.expanded;
+   return (
+     <div
+       class={`rh${props.selected ? " selected" : ""}${item && props.onToggle ? " clickable" : ""}${quiet ? " quiet" : ""}`}
+@@ -194,10 +215,9 @@ export function RepoHead(props: {
+       <h2 class="rn" title={props.repo}>{repoShort(props.repo)}</h2>
+       <span class="pls">
+         {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
+-        {c.stale ? <em class="pl s">{STATE_WORD.stale} {c.stale}</em> : null}
+         {c.running ? <em class="pl">{STATE_WORD.running} {c.running}</em> : null}
+         {props.failedAt !== undefined ? (
+-          <em class="pl s">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
++          <em class="pl warn">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
+         ) : null}
+       </span>
+       <span class="cnt">{quiet ? "Nothing needs you · " : ""}{c.total} {c.total === 1 ? "item" : "items"}</span>
+diff --git a/src/ui/Views.tsx b/src/ui/Views.tsx
+index 653ee0d..ad6bd09 100644
+--- a/src/ui/Views.tsx
++++ b/src/ui/Views.tsx
+@@ -1,14 +1,17 @@
++import { Fragment } from "preact";
+ import type { RepoGroup } from "../model/derive";
+-import { RepoHead, Row } from "./Rows";
++import { Details, RepoHead, Row } from "./Rows";
+ import { countEntries, flattenEntries, groupRoots, repoKey, type TreeItem } from "./tree";
+ 
+ interface Shared {
+   now: number;
+   selectedKey: string | null;
+   changed: ReadonlySet<string>;
++  /** 詳細を開いている行。 */
++  opened: ReadonlySet<string>;
+   /** 取得に失敗したリポ → 最後に取れた時刻。 */
+   failedAt: ReadonlyMap<string, number | null>;
+-  onOpen: (key: string) => void;
++  onActivate: (key: string) => void;
+   onToggle: (key: string) => void;
+   onTogglePrs: (key: string) => void;
+ }
+@@ -19,9 +22,15 @@ function Group(props: Shared & { items: TreeItem[]; level: number }) {
+   const cls = root.aggregate === "needs" ? " hot" : root.aggregate === "done" ? " dn" : "";
+   return (
+     <div class={`group${cls}`}>
+-      {props.items.map((it) => (
+-        <Row key={it.key} item={it} level={it.depth - props.level} now={props.now} selected={props.selectedKey === it.key} changed={props.changed} onOpen={props.onOpen} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} />
+-      ))}
++      {props.items.map((it) => {
++        const open = props.opened.has(it.key);
++        return (
++          <Fragment key={it.key}>
++            <Row item={it} level={it.depth - props.level} now={props.now} selected={props.selectedKey === it.key} open={open} changed={props.changed} onActivate={props.onActivate} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} />
++            {open ? <Details itemKey={it.key} entry={it.entry!} now={props.now} /> : null}
++          </Fragment>
++        );
++      })}
+     </div>
+   );
+ }
+@@ -40,7 +49,7 @@ export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[
+         const g = groups.get(head.key)!;
+         const counts = countEntries(g.trees);
+         return (
+-          <section key={head.key} class={`repo${counts.needs + counts.stale > 0 ? " hot" : ""}`}>
++          <section key={head.key} class={`repo${counts.needs > 0 ? " hot" : ""}`}>
+             <RepoHead repo={head.repo} counts={counts} item={head} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
+             {groupRoots(body, 1).map((items) => (
+               items.length ? <Group key={items[0].key} {...props} items={items} level={1} /> : null
+@@ -52,13 +61,13 @@ export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[
+   );
+ }
+ 
+-/** カード表示: リポ 1 つにつき 1 枚。needs か stalled があれば橙の枠、無ければ小さな灰色のカード。 */
++/** カード表示: リポ 1 つにつき 1 枚。needs があれば橙の枠、無ければ小さな灰色のカード。 */
+ export function CardView(props: Shared & { groups: RepoGroup[]; overrides: Record<string, boolean>; prs: Record<string, boolean>; expandAll: boolean }) {
+   return (
+     <div class="cards">
+       {props.groups.map((g) => {
+         const counts = countEntries(g.trees);
+-        const urgent = counts.needs + counts.stale > 0;
++        const urgent = counts.needs > 0;
+         // 「Expand all」はリポの上書きで開くので、それも畳まない理由にする。
+         const calm = !urgent && !props.expandAll && props.overrides[repoKey(g.repo)] !== true;
+         const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null, props.prs);
+diff --git a/src/ui/filter.test.ts b/src/ui/filter.test.ts
+index 7393bdb..45a1ac4 100644
+--- a/src/ui/filter.test.ts
++++ b/src/ui/filter.test.ts
+@@ -23,10 +23,10 @@ describe("hash の往復", () => {
+ });
+ 
+ describe("キューの並びと件数", () => {
+-  it("needs、stale、running、open の順で、done は出ない", () => {
+-    const rows = buildQueue(snaps, NOW);
+-    const order = rows.map((r) => r.display);
+-    const rank = { needs: 0, stale: 1, running: 2, open: 3 } as const;
++  it("needs、running、open の順で、done は出ない", () => {
++    const rows = buildQueue(snaps);
++    const order = rows.map((r) => r.node.state);
++    const rank = { needs: 0, running: 1, open: 2 } as const;
+     expect(order).toEqual([...order].sort((a, b) => rank[a as keyof typeof rank] - rank[b as keyof typeof rank]));
+     expect(order).not.toContain("done");
+     expect(order[0]).toBe("needs");
+@@ -34,7 +34,7 @@ describe("キューの並びと件数", () => {
+ });
+ 
+ describe("検索", () => {
+-  const row = buildQueue(snaps, NOW).find((r) => r.node.number === 9)!;
++  const row = buildQueue(snaps).find((r) => r.node.number === 9)!;
+   const m = (q: string) => matchesFilter(row, { ...EMPTY_FILTER, q });
+   it("タイトル・#番号・リポ名・エージェント・作成者に当たる", () => {
+     expect(m("threshold")).toBe(true);
+@@ -51,7 +51,7 @@ describe("検索", () => {
+ });
+ 
+ describe("ツリー", () => {
+-  const groups = buildTrees(snaps, NOW);
++  const groups = buildTrees(snaps);
+   it("needs を含む枝だけ開き、done の部分木と done だけのリポは畳まれる", () => {
+     const items = flattenTree(groups, {});
+     expect(items.some((i) => i.key === "acme/legacy#issue7")).toBe(false);
+@@ -82,7 +82,7 @@ describe("ツリー", () => {
+     expect(keys).not.toContain("acme/legacy#issue7");
+   });
+   it("状態の絞り込みはその状態のノードと祖先を残す", () => {
+-    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, "stale"), {}, true).map((i) => i.key);
+-    expect(keys).toEqual(["repo:acme/widgets", "acme/widgets#issue1", "acme/widgets#issue4", "acme/widgets#issue40"]);
++    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, "running"), {}, true).map((i) => i.key);
++    expect(keys).toEqual(["repo:acme/api-gateway-service", "acme/api-gateway-service#issue12", "repo:acme/widgets", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
+   });
+ });
+diff --git a/src/ui/format.ts b/src/ui/format.ts
+index ff298fb..11ee1d1 100644
+--- a/src/ui/format.ts
++++ b/src/ui/format.ts
+@@ -1,4 +1,4 @@
+-/** 行の経過時間。needs 5h、stale 3d のように短く。 */
++/** 行の経過時間。5h、3d のように短く。 */
+ export function shortAge(ms: number): string {
+   const m = Math.floor(Math.max(0, ms) / 60_000);
+   if (m < 1) return "<1m";
+@@ -8,7 +8,7 @@ export function shortAge(ms: number): string {
+   return `${Math.floor(h / 24)}d`;
+ }
+ 
+-/** "42s ago" のような文。ヘッダ・取得失敗・ダイアログの更新時刻に使う。 */
++/** "42s ago" のような文。ヘッダ・取得失敗・行の詳細の更新時刻に使う。 */
+ export function ago(ms: number): string {
+   const s = Math.floor(Math.max(0, ms) / 1000);
+   if (s < 60) return `${s}s ago`;
+diff --git a/src/ui/settings.ts b/src/ui/settings.ts
+index b160fa3..6e02893 100644
+--- a/src/ui/settings.ts
++++ b/src/ui/settings.ts
+@@ -1,38 +1,8 @@
+-import type { StaleThresholds } from "../model/derive";
+-
+-const HOUR = 3_600_000;
+-const DAY = 24 * HOUR;
+-const SETTINGS_KEY = "hub.settings.v1";
+ const THEME_KEY = "hub.theme";
+ const VIEW_KEY = "hub.view";
+ 
+ export type ThemeChoice = "auto" | "light" | "dark";
+ 
+-/** 画面に出す単位（running は時間、open は日）で持つ。 */
+-export interface Settings {
+-  runningHours: number;
+-  openDays: number;
+-}
+-
+-export const DEFAULT_SETTINGS: Settings = { runningHours: 2, openDays: 3 };
+-
+-export const toThresholds = (s: Settings): StaleThresholds => ({ runningMs: s.runningHours * HOUR, openMs: s.openDays * DAY });
+-
+-const positive = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback);
+-
+-export function loadSettings(): Settings {
+-  try {
+-    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null");
+-    return { runningHours: positive(raw?.runningHours, 2), openDays: positive(raw?.openDays, 3) };
+-  } catch {
+-    return DEFAULT_SETTINGS;
+-  }
+-}
+-
+-export function saveSettings(s: Settings): void {
+-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+-}
+-
+ export function loadTheme(): ThemeChoice {
+   const v = localStorage.getItem(THEME_KEY);
+   return v === "light" || v === "dark" ? v : "auto";
+diff --git a/src/ui/states.ts b/src/ui/states.ts
+index dbf331a..379bc10 100644
+--- a/src/ui/states.ts
++++ b/src/ui/states.ts
+@@ -1,9 +1,8 @@
+-import type { DisplayState } from "../model/derive";
++import type { State } from "../model/types";
+ 
+ /** 状態の語。色だけに頼らないため、画面に出す状態はすべてここを通す。 */
+-export const STATE_WORD: Record<DisplayState, string> = {
++export const STATE_WORD: Record<State, string> = {
+   needs: "Needs you",
+-  stale: "Stalled",
+   running: "In progress",
+   open: "Open",
+   done: "Done",
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 68e9fcd..7fa7425 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -1,20 +1,20 @@
+ :root {
+   color-scheme: light;
+   --bg: #f4f4f1; --sf: #fff; --bg2: #f8f8f6; --tx: #1c1c1a; --tx2: #5c5c57; --ln: #dcdcd6;
+-  --ac: #1d5fd1; --nd: #b4410a; --ndbg: #fdeee0; --nds: #f3c9a8; --st: #a12626; --pr: #6b3fc4; --prbg: #efe9fb; --ok: #3d7a4a;
++  --ac: #1d5fd1; --nd: #b4410a; --ndbg: #fdeee0; --nds: #f3c9a8; --old: #a12626; --pr: #6b3fc4; --prbg: #efe9fb; --ok: #3d7a4a;
+   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+ }
+ @media (prefers-color-scheme: dark) {
+   :root:not([data-theme="light"]) {
+     color-scheme: dark;
+     --bg: #111214; --sf: #1a1c1f; --bg2: #202327; --tx: #ececea; --tx2: #a2a29c; --ln: #35373b;
+-    --ac: #7fb0ff; --nd: #ff9a5c; --ndbg: #33231a; --nds: #6a4028; --st: #ff8f8f; --pr: #b99cff; --prbg: #2a2140; --ok: #7bc98a;
++    --ac: #7fb0ff; --nd: #ff9a5c; --ndbg: #33231a; --nds: #6a4028; --old: #ff8f8f; --pr: #b99cff; --prbg: #2a2140; --ok: #7bc98a;
+   }
+ }
+ :root[data-theme="dark"] {
+   color-scheme: dark;
+   --bg: #111214; --sf: #1a1c1f; --bg2: #202327; --tx: #ececea; --tx2: #a2a29c; --ln: #35373b;
+-  --ac: #7fb0ff; --nd: #ff9a5c; --ndbg: #33231a; --nds: #6a4028; --st: #ff8f8f; --pr: #b99cff; --prbg: #2a2140; --ok: #7bc98a;
++  --ac: #7fb0ff; --nd: #ff9a5c; --ndbg: #33231a; --nds: #6a4028; --old: #ff8f8f; --pr: #b99cff; --prbg: #2a2140; --ok: #7bc98a;
+ }
+ * { box-sizing: border-box; }
+ body { margin: 0; background: var(--bg); color: var(--tx); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+@@ -22,7 +22,7 @@ h1, h2, h4, p { margin: 0; }
+ a { color: inherit; }
+ button, input { font: inherit; color: inherit; }
+ button { cursor: pointer; }
+-button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible, .row:focus-visible, .dlg:focus-visible { outline: 2px solid var(--ac); outline-offset: -2px; }
++button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible, .row:focus-visible { outline: 2px solid var(--ac); outline-offset: -2px; }
+ .btn { border: 1px solid var(--ln); border-radius: 6px; padding: 4px 10px; font-size: 13px; white-space: nowrap; background: var(--sf); }
+ .btn:hover { background: var(--bg2); }
+ .primary { background: var(--tx); color: var(--bg); border: 1px solid var(--tx); border-radius: 6px; padding: 6px 14px; font-weight: 700; }
+@@ -72,7 +72,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .pls { display: flex; gap: 6px; flex-wrap: wrap; }
+ .pl { font-style: normal; font-size: 12px; padding: 1px 9px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--ln); color: var(--tx2); white-space: nowrap; }
+ .pl.n { background: var(--ndbg); border-color: var(--nds); color: var(--nd); font-weight: 600; }
+-.pl.s { color: var(--st); border-color: var(--st); background: transparent; font-weight: 600; }
++.pl.warn { color: var(--old); border-color: var(--old); background: transparent; font-weight: 600; }
+ .cnt { margin-left: auto; color: var(--tx2); font-size: 12px; white-space: nowrap; }
+ .rh.quiet { margin-top: 20px; padding: 0 4px; }
+ .rh.quiet .rn { font-size: 15px; color: var(--tx2); font-weight: 600; }
+@@ -98,11 +98,12 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .ic { width: 18px; height: 18px; color: var(--tx2); }
+ .ic svg { width: 18px; height: 18px; display: block; }
+ .needs > .ic { color: var(--nd); }
+-.stale > .ic { color: var(--st); }
+ .running > .ic { color: var(--ac); }
+ .done > .ic { color: var(--ok); }
+ .mn { display: flex; align-items: center; gap: 6px; min-width: 0; }
+ .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
++.t { color: inherit; text-decoration: none; }
++.t:hover { text-decoration: underline; }
+ .row.root .t { font-size: 15px; font-weight: 600; }
+ .row.needs .t { font-weight: 600; }
+ .row.done { color: var(--tx2); }
+@@ -110,12 +111,12 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .g { display: inline-block; width: 18px; align-self: stretch; border-left: 1.5px solid var(--ln); margin-left: 6px; flex: none; }
+ .rt { display: flex; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
+ .st { font-size: 12px; font-weight: 700; white-space: nowrap; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+-.row.needs .st, .row.stale .st { position: static; width: auto; height: auto; overflow: visible; clip: auto; border-radius: 6px; padding: 0 7px; }
++.row.needs .st { position: static; width: auto; height: auto; overflow: visible; clip: auto; border-radius: 6px; padding: 0 7px; }
+ .row.needs .st { color: var(--nd); background: var(--sf); border: 1.5px solid var(--nd); }
+-.row.stale .st { color: var(--st); border: 1.5px solid var(--st); }
+ .nt { display: inline-flex; align-items: center; gap: 8px; color: var(--tx2); font-size: 12.5px; white-space: nowrap; min-width: 0; }
+ .ag { text-align: right; color: var(--tx2); font-size: 12.5px; width: 32px; }
+ .row.needs .ag { color: var(--nd); font-weight: 600; }
++.row .ag.old, .act .old { color: var(--old); font-weight: 600; }
+ .changed { color: var(--ac); font-size: 10px; flex: none; }
+ .prt { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--pr); background: var(--prbg); border-radius: 5px; padding: 1px 6px 1px 4px; }
+ .prt svg { width: 12px; height: 12px; }
+@@ -144,21 +145,8 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .calm { color: var(--tx2); font-size: 13px; }
+ 
+ /* Issue ダイアログ（スマホでは下から出るシート） */
+-.ov { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .45); display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; overflow: auto; }
+-.dlg:focus { outline: none; }
+-.dlg { background: var(--sf); width: 100%; max-width: 680px; height: max-content; border-radius: 10px; border: 1px solid var(--ln); overflow: hidden; }
+-.dh { display: flex; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--ln); align-items: flex-start; }
+-.dt { flex: 1; min-width: 0; }
+-.dh h2 { font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+-.sub { color: var(--tx2); font-size: 12px; }
+ .x { width: 30px; text-align: center; padding: 4px 0; }
+-.db { padding: 14px 16px; }
+-.db h4 { font-size: 12px; color: var(--tx2); margin: 16px 0 4px; font-weight: 600; }
+-.db h4:first-child { margin-top: 0; }
+-.ask { background: var(--ndbg); border-left: 3px solid var(--nd); padding: 8px 12px; }
+-.none { color: var(--tx2); }
+-.sub-tree { background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; padding: 6px; }
+-.sub-tree .row { min-height: 34px; padding: 3px 8px; }
++.det { display: grid; gap: 6px; padding: 4px 10px 10px 38px; font-size: 13px; overflow-wrap: anywhere; }
+ .act { margin: 0; padding-left: 18px; color: var(--tx); }
+ 
+ .skeleton p { color: var(--tx2); margin: 12px 20px; }
+@@ -203,8 +191,6 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+   .row .rt { grid-area: rt; justify-content: flex-start; }
+   .row .mn .t { white-space: normal; }
+   .cards { grid-template-columns: 1fr; }
+-  .ov { padding: 0; align-items: flex-end; }
+-  .dlg { max-width: none; max-height: 90vh; overflow: auto; border-radius: 12px 12px 0 0; }
+ }
+ 
+ /* 通知ベルとパネル */
+diff --git a/src/ui/tree.ts b/src/ui/tree.ts
+index 7097615..18d97a8 100644
+--- a/src/ui/tree.ts
++++ b/src/ui/tree.ts
+@@ -6,14 +6,14 @@ export const nodeKey = (repo: string, n: { kind: string; number: number }) => `$
+ export const repoKey = (repo: string) => `repo:${repo}`;
+ 
+ /** 状態の絞り込み。all は絞らない。 */
+-export type StatusFilter = "all" | "needs" | "stale" | "running";
++export type StatusFilter = "all" | "needs" | "running";
+ 
+ /** 絞り込みに合うノードとその祖先だけを残す。リポの絞り込みもここで行う。 */
+ export function filterGroups(groups: RepoGroup[], f: Filter, status: StatusFilter = "all"): RepoGroup[] {
+   if (!isFilterActive(f) && status === "all") return groups;
+   const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
+     const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
+-    const hit = (status === "all" || e.display === status) && matchesFilter({ repo, node: e.node }, f);
++    const hit = (status === "all" || e.node.state === status) && matchesFilter({ repo, node: e.node }, f);
+     return children.length || hit ? { ...e, children } : null;
+   };
+   return groups
+@@ -24,17 +24,17 @@ export function filterGroups(groups: RepoGroup[], f: Filter, status: StatusFilte
+ 
+ export interface Counts {
+   needs: number;
+-  stale: number;
+   running: number;
+   total: number;
+ }
+ 
+ /** 部分木に含まれるノード（Issue と PR）の件数。 */
+ export function countEntries(trees: TreeEntry[]): Counts {
+-  const c: Counts = { needs: 0, stale: 0, running: 0, total: 0 };
++  const c: Counts = { needs: 0, running: 0, total: 0 };
+   const visit = (e: TreeEntry) => {
+     c.total += 1;
+-    if (e.display === "needs" || e.display === "stale" || e.display === "running") c[e.display] += 1;
++    const { state } = e.node;
++    if (state === "needs" || state === "running") c[state] += 1;
+     e.children.forEach(visit);
+   };
+   trees.forEach(visit);
+@@ -96,14 +96,13 @@ export function flattenEntries(
+   depth: number,
+   parentKey: string | null,
+   prs: Record<string, boolean> = {},
+-  prsOpen = expandAll,
+ ): TreeItem[] {
+   const out: TreeItem[] = [];
+   const walk = (e: TreeEntry, d: number, parent: string | null) => {
+     const key = nodeKey(repo, e.node);
+     const hasChildren = e.children.length > 0;
+     const expanded = hasChildren && isOpen(key, e.aggregate, overrides, expandAll);
+-    const shown = e.children.filter((c) => c.node.kind !== "pr" || showsPr(key, c, prs, prsOpen));
++    const shown = e.children.filter((c) => c.node.kind !== "pr" || showsPr(key, c, prs, expandAll));
+     const prCount = childCounts(e).prs;
+     out.push({ key, parentKey: parent, depth: d, repo, entry: e, aggregate: e.aggregate, hasChildren, expanded, prs: prCount, hiddenPrs: prCount - shown.filter((c) => c.node.kind === "pr").length });
+     if (expanded) for (const c of shown) walk(c, d + 1, key);
