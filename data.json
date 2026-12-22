@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T17:04:52.705Z",
-  "runNumber": "126",
+  "generatedAt": "2026-12-22T17:06:42.884Z",
+  "runNumber": "127",
   "issues": [
     {
       "number": 92,
@@ -15,7 +15,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T16:47:38Z",
+      "updatedAt": "2026-12-22T17:06:02Z",
       "prs": []
     },
     {
@@ -25,30 +25,6 @@
       "state": "running",
       "parent": null,
       "children": [
-        {
-          "number": 83,
-          "title": "New Issue ボタンを作る（画面右上・リポジトリカード・行の見出し）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/83",
-          "state": "needs",
-          "parent": 80,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-22T16:59:35Z",
-          "prs": [
-            {
-              "number": 84,
-              "title": "New Issue ボタンを作る（画面右上・リポジトリ見出し） (#83)",
-              "url": "https://github.com/yuma-seno/atomaton-hub/pull/84",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-22T17:02:34Z"
-            }
-          ]
-        },
         {
           "number": 82,
           "title": "Issue 行の UX を変える（アコーディオン・見出しリンク・番号先頭・Stalled 廃止・赤い日付）",
@@ -69,7 +45,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-22T17:04:50Z"
+              "updatedAt": "2026-12-22T17:05:05Z"
             }
           ]
         },
@@ -163,6 +139,30 @@
           },
           "updatedAt": "2026-12-22T16:21:52Z",
           "prs": []
+        },
+        {
+          "number": 83,
+          "title": "New Issue ボタンを作る（画面右上・リポジトリカード・行の見出し）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/83",
+          "state": "running",
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-22T17:06:41Z",
+          "prs": [
+            {
+              "number": 84,
+              "title": "New Issue ボタンを作る（画面右上・リポジトリ見出し） (#83)",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/84",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-22T17:02:34Z"
+            }
+          ]
         }
       ],
       "progress": {
