@@ -1,9 +1,9 @@
 // 通知の検出と既読の保存。UI には依存しない（src/ui からこのモジュールを使う側）。
 
-import { displayState, nodeKey } from "../model/derive";
+import { nodeKey } from "../model/derive";
 import type { Node, RepoSnapshot } from "../model/types";
 
-export type NotifyKind = "needs" | "stale";
+export type NotifyKind = "needs";
 
 export interface NotifyEvent {
   id: string;
@@ -31,7 +31,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 function asEvent(v: unknown): NotifyEvent | null {
   if (!isObject(v)) return null;
   const { id, kind, repo, number, title, at, read } = v;
-  if (typeof id !== "string" || (kind !== "needs" && kind !== "stale")) return null;
+  if (typeof id !== "string" || kind !== "needs") return null;
   if (typeof repo !== "string" || typeof number !== "number" || typeof title !== "string" || typeof at !== "number") return null;
   return { id, kind, repo, number, title, at, read: read === true };
 }
@@ -66,10 +66,10 @@ function commit(next: Stored) {
   for (const l of [...listeners]) l();
 }
 
-function states(snap: RepoSnapshot): Map<number, { node: Node; display: string }> {
-  const out = new Map<number, { node: Node; display: string }>();
+function nodesByNumber(snap: RepoSnapshot): Map<number, Node> {
+  const out = new Map<number, Node>();
   const visit = (node: Node) => {
-    out.set(node.number, { node, display: displayState(node, snap.fetchedAt) });
+    out.set(node.number, node);
     node.children.forEach(visit);
   };
   snap.roots.forEach(visit);
@@ -79,7 +79,6 @@ function states(snap: RepoSnapshot): Map<number, { node: Node; display: string }
 /**
  * 前回と今回のスナップショットから新しい通知を作る。
  * 前回が無いリポ（初回・新規発見）と取得に失敗したリポ（今回が null）は何も出さない。
- * 状態の判定は各スナップショットの取得時刻で行う（現在時刻だと前回分まで stale になり遷移が消える）。
  */
 export function detect(
   prev: Record<string, RepoSnapshot | null>,
@@ -90,12 +89,11 @@ export function detect(
   for (const [repo, snap] of Object.entries(next)) {
     const before = prev[repo];
     if (!snap || !before) continue;
-    const old = states(before);
-    for (const [number, { node, display }] of states(snap)) {
-      if (display !== "needs" && display !== "stale") continue;
-      if (old.get(number)?.display === display) continue;
+    const old = nodesByNumber(before);
+    for (const [number, node] of nodesByNumber(snap)) {
+      if (node.state !== "needs" || old.get(number)?.state === "needs") continue;
       const key = nodeKey(repo, node);
-      out.push({ id: `${key}:${display}:${at}`, kind: display, repo, number, title: node.title, at });
+      out.push({ id: `${key}:needs:${at}`, kind: "needs", repo, number, title: node.title, at });
     }
   }
   return out;
