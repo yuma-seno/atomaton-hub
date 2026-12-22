@@ -1,4 +1,4 @@
-// Cron 1 回分の同期。installations の発見 → 古い順に index.html を条件付きで取得して D1 に置く。
+// Cron 1 回分の同期。installations の発見 → 古い順に data.json を条件付きで取得して D1 に置く。
 import { appJwt, GitHubError, RateLimited, Requests } from "./github";
 
 export interface SyncEnv {
@@ -15,7 +15,7 @@ const DISCOVERY_REQUESTS = 25;
 // Cron の間隔（30 分）より少し短くする。起動の揺れで 1 回おきにならないように。
 const DISCOVERY_AFTER_MS = 25 * 60_000;
 // D1 の行の上限は 2,000,000 バイト。他の列の分を空ける。
-const MAX_HTML_BYTES = 1_900_000;
+const MAX_DATA_BYTES = 1_900_000;
 
 interface Installation {
   id: number;
@@ -113,7 +113,7 @@ class Run {
         .prepare(
           "INSERT INTO repos (repo_id, installation_id, full_name) " +
             "SELECT value ->> 'id', ?1, value ->> 'name' FROM json_each(?2) WHERE true " +
-            "ON CONFLICT (repo_id) DO UPDATE SET installation_id = excluded.installation_id, full_name = excluded.full_name",
+            "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name",
         )
         .bind(installationId, json),
       this.db
@@ -153,14 +153,14 @@ class Run {
   /** checked_at は必ず進める。失敗し続けるリポが順番の先頭に居座らないように。 */
   private async record(repo: Repo, set: string, ...values: unknown[]): Promise<void> {
     await this.db
-      .prepare(`UPDATE repos SET checked_at = ?, ${set} WHERE repo_id = ?`)
-      .bind(Date.now(), ...values, repo.repo_id)
+      .prepare(`UPDATE repos SET checked_at = ?, ${set} WHERE installation_id = ? AND repo_id = ?`)
+      .bind(Date.now(), ...values, repo.installation_id, repo.repo_id)
       .run();
   }
 
   private async fetchDashboard(repo: Repo): Promise<void> {
     const res = await this.requests.send(
-      `/repos/${repo.full_name}/contents/index.html?ref=atomaton-dashboard`,
+      `/repos/${repo.full_name}/contents/data.json?ref=atomaton-dashboard`,
       await this.token(repo.installation_id),
       { headers: { accept: "application/vnd.github.raw+json", ...(repo.etag ? { "if-none-match": repo.etag } : {}) } },
     );
@@ -169,14 +169,14 @@ class Run {
 
     const bytes = await res.arrayBuffer();
     // etag を残さない。残すと次の 304 でこの失敗が消える。
-    if (bytes.byteLength > MAX_HTML_BYTES) return this.record(repo, "last_error = ?", "index.html is too large for D1");
+    if (bytes.byteLength > MAX_DATA_BYTES) return this.record(repo, "last_error = ?", "data.json is too large for D1");
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
     const hash = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
     const etag = res.headers.get("etag");
     if (hash === repo.content_hash) return this.record(repo, "excluded = 0, last_error = NULL, etag = ?", etag);
     await this.record(
       repo,
-      "excluded = 0, last_error = NULL, etag = ?, content_hash = ?, html = ?, changed_at = ?",
+      "excluded = 0, last_error = NULL, etag = ?, content_hash = ?, data = ?, changed_at = ?",
       etag,
       hash,
       new TextDecoder().decode(bytes),
