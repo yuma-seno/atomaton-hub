@@ -3889,6 +3889,61 @@
       ]
     },
     {
+      "path": "sessions/issue-82/engineer.json",
+      "agent": "engineer",
+      "messages": 70,
+      "calls": 33,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing"
+      ],
+      "reported": false,
+      "tools": {
+        "bash": 9,
+        "read": 16,
+        "get_branch": 2,
+        "list_prs": 1,
+        "get_issue": 1,
+        "get_issue_comments": 1,
+        "load_skill": 1,
+        "commit_and_push": 1,
+        "create_pr": 1
+      },
+      "acts": {
+        "other": 8,
+        "edit": 1
+      },
+      "runs": [
+        {
+          "started": "2026-12-22T16:09:57Z",
+          "ended": "2026-12-22T16:12:09Z",
+          "seconds": 132,
+          "ended_because": "completed",
+          "messages": 70,
+          "compactions": 0,
+          "iterations": 12,
+          "server_calls": {
+            "files": {
+              "read": 16
+            },
+            "github": {
+              "commit_and_push": 1,
+              "create_pr": 1,
+              "get_branch": 2,
+              "get_issue": 1,
+              "get_issue_comments": 1,
+              "list_prs": 1
+            },
+            "shell": {
+              "bash": 9
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-83/engineer.json",
       "agent": "engineer",
       "messages": 46,
@@ -4824,6 +4879,14 @@
       }
     },
     {
+      "runId": "51105944602",
+      "attempt": "1",
+      "workflow": "Atomaton Validate PR",
+      "job": "machinery",
+      "at": "2026-12-22T16:12:13.194Z",
+      "counts": {}
+    },
+    {
       "runId": "51104035413",
       "attempt": "1",
       "workflow": "Atomaton Entry",
@@ -4833,6 +4896,14 @@
         "api repos/:repo/issues/:n": 2,
         "api repos/:repo/collaborators/yuma-seno/permission": 1
       }
+    },
+    {
+      "runId": "51105928351",
+      "attempt": "1",
+      "workflow": "Atomaton Check",
+      "job": "atomaton-tools",
+      "at": "2026-12-22T16:12:20.926Z",
+      "counts": {}
     },
     {
       "runId": "51104669252",
