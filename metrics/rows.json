@@ -3799,12 +3799,14 @@
     {
       "path": "sessions/issue-80/atomaton.json",
       "agent": "atomaton",
-      "messages": 25,
-      "calls": 11,
+      "messages": 30,
+      "calls": 12,
       "failed": 0,
       "refused": 0,
-      "skills": [],
-      "reported": false,
+      "skills": [
+        "japanese"
+      ],
+      "reported": true,
       "tools": {
         "get_issue": 1,
         "list": 1,
@@ -3813,7 +3815,8 @@
         "glob": 1,
         "delegate": 1,
         "create_sub_issue": 3,
-        "launch_sub_agent": 1
+        "launch_sub_agent": 1,
+        "load_skill": 1
       },
       "acts": {},
       "runs": [
@@ -3845,6 +3848,17 @@
               "search_code": 1
             }
           },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-22T16:21:16Z",
+          "ended": "2026-12-22T16:21:29Z",
+          "seconds": 13,
+          "ended_because": "completed",
+          "messages": 30,
+          "compactions": 0,
+          "iterations": 2,
+          "server_calls": {},
           "loop_recoveries": 0
         }
       ]
@@ -5346,6 +5360,14 @@
       "counts": {
         "api repos/:repo/issues/:n/comments": 1
       }
+    },
+    {
+      "runId": "51108082403",
+      "attempt": "1",
+      "workflow": "Atomaton Validate PR",
+      "job": "machinery",
+      "at": "2026-12-22T16:21:25.452Z",
+      "counts": {}
     },
     {
       "runId": "51104035413",
