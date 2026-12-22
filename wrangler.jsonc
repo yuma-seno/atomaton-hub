@@ -11,5 +11,14 @@
   "vars": {
     "GITHUB_CLIENT_ID": "Iv23liVfOjnYEx1kJ1o8",
     "GITHUB_APP_SLUG": "atomaton-hub"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "atomaton-hub",
+      // `npx wrangler d1 create atomaton-hub` が出す ID に置き換える。
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

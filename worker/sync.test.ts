@@ -229,7 +229,9 @@ describe("GitHub App の認証", () => {
 
   it("GitHub が求める User-Agent を全要求に付ける", async () => {
     github.install(1, "o/a");
-    for (const s of await cron(NOW)) expect(s.headers.get("user-agent")).toBeTruthy();
+    const sent = await cron(NOW);
+    expect(sent.length).toBeGreaterThan(0);
+    for (const s of sent) expect(s.headers.get("user-agent")).toBeTruthy();
   });
 
   it("秘密鍵が未設定なら何も送らずに終わる", async () => {
@@ -449,6 +451,7 @@ describe("発見", () => {
   it("30 分経つまではリポジトリ一覧を引き直さない", async () => {
     github.install(1, "o/a");
     await cron(NOW);
+    expect(await names()).toEqual(["o/a"]);
     const sent = await cron(NOW + 10 * MINUTE);
     expect(sent.filter((s) => s.url.pathname === "/installation/repositories")).toEqual([]);
   });
