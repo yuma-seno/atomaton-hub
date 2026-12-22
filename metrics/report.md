@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 167 | 15.6% | 30 | 442 | 8 | 5.0 |
-| Last 30 days | 167 | 15.6% | 30 | 442 | 8 | 5.0 |
-| Last year | 167 | 15.6% | 30 | 442 | 8 | 5.0 |
-| All time | 167 | 15.6% | 30 | 442 | 8 | 5.0 |
+| Last 7 days | 168 | 15.5% | 30 | 442 | 8 | 5.0 |
+| Last 30 days | 168 | 15.5% | 30 | 442 | 8 | 5.0 |
+| Last year | 168 | 15.5% | 30 | 442 | 8 | 5.0 |
+| All time | 168 | 15.5% | 30 | 442 | 8 | 5.0 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,14 +21,14 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 141 |
+| `completed` | 142 |
 | `failed` | 26 |
 
 ## Last 7 days
 
 82 sessions.
 
-**Ran to an end without a report:** 15 of 74 sessions whose last run the core recorded as `completed` — 20.3%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 14 of 74 sessions whose last run the core recorded as `completed` — 18.9%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 **20,637,787 tokens** over 65 runs that reported them, **99% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -37,7 +37,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 169,228 | 889,553 | 1,466,212 | 1,466,212 | 20,637,787 |
-| messages per session | 27 | 129 | 160 | 160 | 3,775 |
+| messages per session | 27 | 129 | 160 | 160 | 3,787 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -55,7 +55,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `read` | 265 | 22 | 0 | 8.3% |
 | `grep` | 59 | 2 | 1 | 3.4% |
 | `create_pr` | 49 | 13 | 0 | 26.5% |
-| `commit_and_push` | 37 | 0 | 2 | 0% |
+| `commit_and_push` | 38 | 0 | 2 | 0% |
 | `check_merge_readiness` | 34 | 0 | 0 | 0% |
 | `load_skill` | 34 | 0 | 1 | 0% |
 | `publish_draft` | 27 | 0 | 0 | 0% |
@@ -83,12 +83,13 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `search_code` | 2 | 0 | 0 | 0% |
 | `search_issues` | 2 | 0 | 0 | 0% |
 | `search_remote_code` | 2 | 1 | 0 | 50% |
+| `update_pr` | 2 | 0 | 0 | 0% |
 | `create_root_issue` | 1 | 0 | 0 | 0% |
 | `delegate` | 1 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
 | `delegate_readonly_large` | 1 | 0 | 0 | 0% |
+| `mark_ready_for_review` | 1 | 0 | 0 | 0% |
 | `report_to_owner` | 1 | 0 | 0 | 0% |
-| `update_pr` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
@@ -114,7 +115,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 82 sessions.
 
-**Ran to an end without a report:** 15 of 74 sessions whose last run the core recorded as `completed` — 20.3%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 14 of 74 sessions whose last run the core recorded as `completed` — 18.9%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 **20,637,787 tokens** over 65 runs that reported them, **99% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -123,7 +124,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 169,228 | 889,553 | 1,466,212 | 1,466,212 | 20,637,787 |
-| messages per session | 27 | 129 | 160 | 160 | 3,775 |
+| messages per session | 27 | 129 | 160 | 160 | 3,787 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -141,7 +142,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `read` | 265 | 22 | 0 | 8.3% |
 | `grep` | 59 | 2 | 1 | 3.4% |
 | `create_pr` | 49 | 13 | 0 | 26.5% |
-| `commit_and_push` | 37 | 0 | 2 | 0% |
+| `commit_and_push` | 38 | 0 | 2 | 0% |
 | `check_merge_readiness` | 34 | 0 | 0 | 0% |
 | `load_skill` | 34 | 0 | 1 | 0% |
 | `publish_draft` | 27 | 0 | 0 | 0% |
@@ -169,12 +170,13 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `search_code` | 2 | 0 | 0 | 0% |
 | `search_issues` | 2 | 0 | 0 | 0% |
 | `search_remote_code` | 2 | 1 | 0 | 50% |
+| `update_pr` | 2 | 0 | 0 | 0% |
 | `create_root_issue` | 1 | 0 | 0 | 0% |
 | `delegate` | 1 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
 | `delegate_readonly_large` | 1 | 0 | 0 | 0% |
+| `mark_ready_for_review` | 1 | 0 | 0 | 0% |
 | `report_to_owner` | 1 | 0 | 0 | 0% |
-| `update_pr` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
@@ -200,7 +202,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 82 sessions.
 
-**Ran to an end without a report:** 15 of 74 sessions whose last run the core recorded as `completed` — 20.3%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 14 of 74 sessions whose last run the core recorded as `completed` — 18.9%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 **20,637,787 tokens** over 65 runs that reported them, **99% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -209,7 +211,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 169,228 | 889,553 | 1,466,212 | 1,466,212 | 20,637,787 |
-| messages per session | 27 | 129 | 160 | 160 | 3,775 |
+| messages per session | 27 | 129 | 160 | 160 | 3,787 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -227,7 +229,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `read` | 265 | 22 | 0 | 8.3% |
 | `grep` | 59 | 2 | 1 | 3.4% |
 | `create_pr` | 49 | 13 | 0 | 26.5% |
-| `commit_and_push` | 37 | 0 | 2 | 0% |
+| `commit_and_push` | 38 | 0 | 2 | 0% |
 | `check_merge_readiness` | 34 | 0 | 0 | 0% |
 | `load_skill` | 34 | 0 | 1 | 0% |
 | `publish_draft` | 27 | 0 | 0 | 0% |
@@ -255,12 +257,13 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `search_code` | 2 | 0 | 0 | 0% |
 | `search_issues` | 2 | 0 | 0 | 0% |
 | `search_remote_code` | 2 | 1 | 0 | 50% |
+| `update_pr` | 2 | 0 | 0 | 0% |
 | `create_root_issue` | 1 | 0 | 0 | 0% |
 | `delegate` | 1 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
 | `delegate_readonly_large` | 1 | 0 | 0 | 0% |
+| `mark_ready_for_review` | 1 | 0 | 0 | 0% |
 | `report_to_owner` | 1 | 0 | 0 | 0% |
-| `update_pr` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
@@ -286,7 +289,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 82 sessions.
 
-**Ran to an end without a report:** 15 of 74 sessions whose last run the core recorded as `completed` — 20.3%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 14 of 74 sessions whose last run the core recorded as `completed` — 18.9%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 **20,637,787 tokens** over 65 runs that reported them, **99% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -295,7 +298,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 169,228 | 889,553 | 1,466,212 | 1,466,212 | 20,637,787 |
-| messages per session | 27 | 129 | 160 | 160 | 3,775 |
+| messages per session | 27 | 129 | 160 | 160 | 3,787 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -313,7 +316,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `read` | 265 | 22 | 0 | 8.3% |
 | `grep` | 59 | 2 | 1 | 3.4% |
 | `create_pr` | 49 | 13 | 0 | 26.5% |
-| `commit_and_push` | 37 | 0 | 2 | 0% |
+| `commit_and_push` | 38 | 0 | 2 | 0% |
 | `check_merge_readiness` | 34 | 0 | 0 | 0% |
 | `load_skill` | 34 | 0 | 1 | 0% |
 | `publish_draft` | 27 | 0 | 0 | 0% |
@@ -341,12 +344,13 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `search_code` | 2 | 0 | 0 | 0% |
 | `search_issues` | 2 | 0 | 0 | 0% |
 | `search_remote_code` | 2 | 1 | 0 | 50% |
+| `update_pr` | 2 | 0 | 0 | 0% |
 | `create_root_issue` | 1 | 0 | 0 | 0% |
 | `delegate` | 1 | 0 | 0 | 0% |
 | `delegate_readonly` | 1 | 0 | 0 | 0% |
 | `delegate_readonly_large` | 1 | 0 | 0 | 0% |
+| `mark_ready_for_review` | 1 | 0 | 0 | 0% |
 | `report_to_owner` | 1 | 0 | 0 | 0% |
-| `update_pr` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
