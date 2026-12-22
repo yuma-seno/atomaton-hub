@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:19:12.150Z",
-  "runNumber": "113",
+  "generatedAt": "2026-12-22T16:19:45.675Z",
+  "runNumber": "114",
   "issues": [
     {
       "number": 80,
@@ -17,10 +17,67 @@
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/81",
           "state": "running",
           "parent": 80,
-          "children": [],
+          "children": [
+            {
+              "number": 89,
+              "title": "デプロイ: deploy.sh で App 秘密鍵の確認・PKCS#8 変換・D1 マイグレーション適用",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/89",
+              "state": "open",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-22T16:19:41Z",
+              "prs": []
+            },
+            {
+              "number": 88,
+              "title": "FE: src/data/store.ts を Worker API 読みに切り替え、GitHub contents API 直読みを削除",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/88",
+              "state": "open",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-22T16:19:36Z",
+              "prs": []
+            },
+            {
+              "number": 87,
+              "title": "API: 利用者トークンで認可する /api/snapshots 一覧・本文（access_cache 付き）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/87",
+              "state": "open",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-22T16:19:31Z",
+              "prs": []
+            },
+            {
+              "number": 86,
+              "title": "同期: D1 マイグレーション・Cron・App installation token・ETag 付き index.html 取得",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/86",
+              "state": "open",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-22T16:19:27Z",
+              "prs": []
+            }
+          ],
           "progress": {
             "done": 0,
-            "total": 0
+            "total": 4
           },
           "updatedAt": "2026-12-22T16:18:10Z",
           "prs": []
@@ -45,7 +102,7 @@
               "state": "OPEN",
               "draft": true,
               "checks": "FAILURE",
-              "updatedAt": "2026-12-22T16:18:45Z"
+              "updatedAt": "2026-12-22T16:19:43Z"
             }
           ]
         },
