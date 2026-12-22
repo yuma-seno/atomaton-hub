@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T17:39:54.396Z",
-  "runNumber": "137",
+  "generatedAt": "2026-12-22T17:43:50.380Z",
+  "runNumber": "138",
   "issues": [
     {
       "number": 80,
@@ -36,9 +36,9 @@
                   "title": "Worker の Cron で index.html を D1 に同期し、data.json の取得をやめる (#86)",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/91",
                   "state": "OPEN",
-                  "draft": true,
+                  "draft": false,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-22T17:39:39Z"
+                  "updatedAt": "2026-12-22T17:43:47Z"
                 }
               ]
             },
