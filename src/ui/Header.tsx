@@ -22,7 +22,6 @@ export interface HeaderProps {
   onTheme: () => void;
   onNewIssue: () => void;
   onRefresh: () => void;
-  onSettings: () => void;
   onStatus: () => void;
   onHelp: () => void;
   onLogout: (() => void) | null;
@@ -64,7 +63,6 @@ export function Header(p: HeaderProps) {
             {p.user ? <span class="user">@{p.user}</span> : null}
             <button type="button" role="menuitem" onClick={item(p.onRefresh)}>Refresh now</button>
             <button type="button" role="menuitem" onClick={item(p.onStatus)}>Fetch status{p.failedCount ? ` (${p.failedCount} failed)` : ""}</button>
-            <button type="button" role="menuitem" onClick={item(p.onSettings)}>Settings</button>
             <button type="button" role="menuitem" onClick={item(p.onHelp)}>Keyboard shortcuts</button>
             {p.installUrl ? (
               <a class="install-link" role="menuitem" href={p.installUrl} target="_blank" rel="noopener noreferrer">Add or change repositories</a>
@@ -78,7 +76,7 @@ export function Header(p: HeaderProps) {
 }
 
 /** 見出し「N items need your turn」と、リスト / カードの切り替え。 */
-export function Hero(props: { needs: number; stale: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
+export function Hero(props: { needs: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
   const n = props.needs;
   return (
     <div class="hero">
@@ -92,7 +90,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
             </>
           )}
         </h1>
-        <p>{props.stale} stalled · {props.running} in progress</p>
+        <p>{props.running} in progress</p>
       </div>
       <div class="seg" role="group" aria-label="View">
         {(["list", "card"] as const).map((v) => (
@@ -105,7 +103,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
   );
 }
 
-const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "stale", "running"];
+const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "running"];
 
 /** 絞り込みは状態・リポジトリ・検索。 */
 export function FilterBar(props: {
