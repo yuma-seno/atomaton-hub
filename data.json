@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:08:48.191Z",
-  "runNumber": "108",
+  "generatedAt": "2026-12-22T16:09:01.899Z",
+  "runNumber": "15",
   "issues": [
     {
       "number": 80,
@@ -11,6 +11,20 @@
       "state": "running",
       "parent": null,
       "children": [
+        {
+          "number": 82,
+          "title": "Issue 行の UX を変える（アコーディオン・見出しリンク・番号先頭・Stalled 廃止・赤い日付）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/82",
+          "state": "running",
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-22T16:08:59Z",
+          "prs": []
+        },
         {
           "number": 83,
           "title": "New Issue ボタンを作る（画面右上・リポジトリカード・行の見出し）",
@@ -38,27 +52,13 @@
           },
           "updatedAt": "2026-12-22T16:08:35Z",
           "prs": []
-        },
-        {
-          "number": 82,
-          "title": "Issue 行の UX を変える（アコーディオン・見出しリンク・番号先頭・Stalled 廃止・赤い日付）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/82",
-          "state": "open",
-          "parent": 80,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-22T16:07:54Z",
-          "prs": []
         }
       ],
       "progress": {
         "done": 0,
         "total": 3
       },
-      "updatedAt": "2026-12-22T16:08:04Z",
+      "updatedAt": "2026-12-22T16:09:00Z",
       "prs": []
     },
     {
