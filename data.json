@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:19:45.675Z",
-  "runNumber": "114",
+  "generatedAt": "2026-12-22T16:20:32.993Z",
+  "runNumber": "115",
   "issues": [
     {
       "number": 80,
@@ -29,7 +29,21 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-22T16:19:41Z",
+              "updatedAt": "2026-12-22T16:20:19Z",
+              "prs": []
+            },
+            {
+              "number": 86,
+              "title": "同期: D1 マイグレーション・Cron・App installation token・ETag 付き index.html 取得",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/86",
+              "state": "open",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-22T16:20:09Z",
               "prs": []
             },
             {
@@ -59,27 +73,13 @@
               },
               "updatedAt": "2026-12-22T16:19:31Z",
               "prs": []
-            },
-            {
-              "number": 86,
-              "title": "同期: D1 マイグレーション・Cron・App installation token・ETag 付き index.html 取得",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/86",
-              "state": "open",
-              "parent": 81,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-22T16:19:27Z",
-              "prs": []
             }
           ],
           "progress": {
             "done": 0,
             "total": 4
           },
-          "updatedAt": "2026-12-22T16:18:10Z",
+          "updatedAt": "2026-12-22T16:20:23Z",
           "prs": []
         },
         {
@@ -135,7 +135,7 @@
         "done": 0,
         "total": 3
       },
-      "updatedAt": "2026-12-22T16:10:03Z",
+      "updatedAt": "2026-12-22T16:20:32Z",
       "prs": []
     },
     {
