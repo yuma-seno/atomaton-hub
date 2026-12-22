@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:58:06.794Z",
-  "runNumber": "125",
+  "generatedAt": "2026-12-22T17:01:32.437Z",
+  "runNumber": "126",
   "issues": [
     {
       "number": 92,
@@ -26,6 +26,30 @@
       "parent": null,
       "children": [
         {
+          "number": 83,
+          "title": "New Issue ボタンを作る（画面右上・リポジトリカード・行の見出し）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/83",
+          "state": "needs",
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-22T16:59:35Z",
+          "prs": [
+            {
+              "number": 84,
+              "title": "New Issue ボタンを作る（画面右上・リポジトリ見出し） (#83)",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/84",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-22T17:00:02Z"
+            }
+          ]
+        },
+        {
           "number": 82,
           "title": "Issue 行の UX を変える（アコーディオン・見出しリンク・番号先頭・Stalled 廃止・赤い日付）",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/82",
@@ -45,31 +69,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-22T16:47:01Z"
-            }
-          ]
-        },
-        {
-          "number": 83,
-          "title": "New Issue ボタンを作る（画面右上・リポジトリカード・行の見出し）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/83",
-          "state": "needs",
-          "parent": 80,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-22T16:34:46Z",
-          "prs": [
-            {
-              "number": 84,
-              "title": "New Issue ボタンを作る（画面右上・リポジトリ見出し） (#83)",
-              "url": "https://github.com/yuma-seno/atomaton-hub/pull/84",
-              "state": "OPEN",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-22T16:58:04Z"
+              "updatedAt": "2026-12-22T17:01:30Z"
             }
           ]
         },
@@ -183,7 +183,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T16:52:35Z",
+      "updatedAt": "2026-12-22T16:58:35Z",
       "prs": []
     },
     {
