@@ -3850,6 +3850,45 @@
       ]
     },
     {
+      "path": "sessions/issue-81/atomaton.json",
+      "agent": "atomaton",
+      "messages": 16,
+      "calls": 6,
+      "failed": 1,
+      "refused": 0,
+      "skills": [],
+      "reported": true,
+      "tools": {
+        "bash": 4,
+        "get_issue": 1,
+        "get_issue_comments": 1
+      },
+      "acts": {
+        "other": 4
+      },
+      "runs": [
+        {
+          "started": "2026-12-22T16:09:31Z",
+          "ended": "2026-12-22T16:10:05Z",
+          "seconds": 34,
+          "ended_because": "completed",
+          "messages": 16,
+          "compactions": 0,
+          "iterations": 6,
+          "server_calls": {
+            "github": {
+              "get_issue": 1,
+              "get_issue_comments": 1
+            },
+            "shell": {
+              "bash": 4
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/pr-23/engineer.json",
       "agent": "engineer",
       "messages": 13,
@@ -4694,6 +4733,27 @@
   ],
   "ghCalls": [
     {
+      "runId": "51105336295",
+      "attempt": "1",
+      "workflow": "Atomaton Run Watch",
+      "job": "watch",
+      "at": "2026-12-22T16:10:04.661Z",
+      "counts": {
+        "api rate_limit": 2,
+        "api repos/:repo/issues/:n/comments": 15,
+        "api repos/:repo/issues/:n": 4,
+        "api graphql": 24,
+        "api repos/:repo/actions/runs/:n": 1,
+        "run list": 8,
+        "label create": 1,
+        "api repos/:repo/issues/:n/labels": 1
+      },
+      "coreUsed": {
+        "start": 120,
+        "end": 127
+      }
+    },
+    {
       "runId": "51104035413",
       "attempt": "1",
       "workflow": "Atomaton Entry",
@@ -4724,6 +4784,34 @@
       "coreUsed": {
         "start": 22,
         "end": 22
+      }
+    },
+    {
+      "runId": "51104035413",
+      "attempt": "1",
+      "workflow": "Atomaton Entry",
+      "job": "run",
+      "at": "2026-12-22T16:09:10.129Z",
+      "counts": {
+        "api rate_limit": 2,
+        "api repos/:repo/issues/:n": 13,
+        "api repos/:repo/git/matching-refs/heads/atomaton/issue-80": 1,
+        "api graphql": 42,
+        "api repos/:repo/issues/:n/comments": 28,
+        "pr list": 1,
+        "api repos/:repo/issues/comments/:n": 4,
+        "api repos/:repo/collaborators": 1,
+        "label create": 2,
+        "api repos/:repo/issues/:n/labels": 2,
+        "api repos/:repo/issues/comments": 1,
+        "api repos/:repo/actions/artifacts": 1,
+        "api repos/:repo/actions/artifacts/:n/zip": 37,
+        "api repos/:repo/actions/runs/:n": 2,
+        "run list": 8
+      },
+      "coreUsed": {
+        "start": 1,
+        "end": 119
       }
     },
     {
