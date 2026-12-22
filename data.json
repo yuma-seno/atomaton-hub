@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:42:27.750Z",
-  "runNumber": "124",
+  "generatedAt": "2026-12-22T16:43:46.785Z",
+  "runNumber": "123",
   "issues": [
     {
       "number": 80,
@@ -86,7 +86,7 @@
                   "state": "OPEN",
                   "draft": true,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-22T16:42:14Z"
+                  "updatedAt": "2026-12-22T16:43:43Z"
                 }
               ]
             },
@@ -159,20 +159,6 @@
       "prs": []
     },
     {
-      "number": 93,
-      "title": "get_workflow_run: ジョブ数が多いと一部しか返らず、失敗ジョブに辿れない",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/93",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-22T16:42:26Z",
-      "prs": []
-    },
-    {
       "number": 92,
       "title": "get_workflow_run がジョブを一部しか返さず、失敗したジョブに辿れないことがある",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/92",
@@ -183,7 +169,21 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T16:39:47Z",
+      "updatedAt": "2026-12-22T16:43:15Z",
+      "prs": []
+    },
+    {
+      "number": 93,
+      "title": "get_workflow_run: ジョブ数が多いと一部しか返らず、失敗ジョブに辿れない",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/93",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-22T16:43:14Z",
       "prs": []
     },
     {
