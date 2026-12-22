@@ -1,20 +1,22 @@
 diff --git a/migrations/0001_sync.sql b/migrations/0001_sync.sql
 new file mode 100644
-index 0000000..2256e4f
+index 0000000..0600560
 --- /dev/null
 +++ b/migrations/0001_sync.sql
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,20 @@
 +CREATE TABLE repos (
-+  repo_id INTEGER PRIMARY KEY,
 +  installation_id INTEGER NOT NULL,
++  repo_id INTEGER NOT NULL,
 +  full_name TEXT NOT NULL,
 +  etag TEXT,
 +  content_hash TEXT,
-+  html TEXT,
++  data TEXT,
 +  changed_at INTEGER,
 +  checked_at INTEGER,
 +  last_error TEXT,
-+  excluded INTEGER NOT NULL DEFAULT 0
++  excluded INTEGER NOT NULL DEFAULT 0,
++  -- アカウントごとにキーを分ける。移管されたリポジトリが前のアカウントの行を引き継がないように。
++  PRIMARY KEY (installation_id, repo_id)
 +);
 +CREATE INDEX repos_checked_at ON repos (checked_at);
 +CREATE TABLE sync_state (
@@ -22,416 +24,6 @@ index 0000000..2256e4f
 +  last_discovery_at INTEGER,
 +  rate_limited_until INTEGER
 +);
-diff --git a/src/data/store.test.ts b/src/data/store.test.ts
-index c180afb..9149551 100644
---- a/src/data/store.test.ts
-+++ b/src/data/store.test.ts
-@@ -21,7 +21,9 @@ const start = () => store.start();
- const stop = () => store.stop();
- const subscribeStore = (l: () => void) => store.subscribeStore(l);
- 
--const snap = (repo: string) => JSON.stringify({ version: 1, repo, source: "data.json", fetchedAt: 1, roots: [] });
-+/** 中身の無いダッシュボード。repo は取りに行ったパスから決まる。 */
-+const snap = (_repo: string) => '<html><body><p class="lede">No issues yet.</p></body></html>';
-+const emptySnapshot = { version: 1, repo: "o/a", source: "index.html", fetchedAt: 1, roots: [] };
- const json = (body: unknown, headers: Record<string, string> = {}, status = 200) =>
-   new Response(JSON.stringify(body), { status, headers });
- const text = (body: string, status = 200, headers: Record<string, string> = {}) => new Response(body, { status, headers });
-@@ -78,7 +80,7 @@ describe("発見", () => {
- 
-   it("30 分ごとに発見し直し、消えたリポを外す", async () => {
-     oneRepo("o/a");
--    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
-+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
-     start();
-     await flush();
-     oneRepo("o/z");
-@@ -91,41 +93,23 @@ describe("発見", () => {
- });
- 
- describe("取得", () => {
--  it("data.json を raw・no-store で読み、snapshot にする", async () => {
-+  it("index.html を raw・no-store で読み、snapshot にする。data.json は読まない", async () => {
-     oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
-+    routes["/repos/o/a/contents/index.html"] = () => text(INDEX);
-     start();
-     await flush();
--    const [path, init] = calls("/repos/o/a/contents/data.json")[0];
-+    const [path, init] = calls("/repos/o/a/contents/index.html")[0];
-     expect(path).toContain("ref=atomaton-dashboard");
-     expect((init as RequestInit).cache).toBe("no-store");
-     expect(new Headers((init as RequestInit).headers).get("accept")).toBe("application/vnd.github.raw+json");
-     const r = getStoreState().repos["o/a"];
-     expect(r.snapshot?.repo).toBe("o/a");
-     expect(r.lastSuccessAt).toBe(1_000_000);
--    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(0);
--  });
--
--  it("data.json が 404 なら index.html を読む", async () => {
--    oneRepo();
--    routes["/repos/o/a/contents/index.html"] = () => text(INDEX);
--    start();
--    await flush();
--    expect(getStoreState().repos["o/a"].snapshot?.source).toBe("index.html");
-+    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(0);
-   });
- 
--  it("data.json の version が不明なら index.html にフォールバックする", async () => {
-+  it("ダッシュボードとして読めなければ取得失敗にする", async () => {
-     oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text(JSON.stringify({ roots: [] }));
--    routes["/repos/o/a/contents/index.html"] = () => text(INDEX);
--    start();
--    await flush();
--    expect(getStoreState().repos["o/a"].snapshot?.source).toBe("index.html");
--  });
--
--  it("どちらも読めなければ取得失敗、どちらも 404 なら対象外", async () => {
--    oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text("garbage");
-     routes["/repos/o/a/contents/index.html"] = () => text("<html></html>");
-     start();
-     await flush();
-@@ -133,7 +117,7 @@ describe("取得", () => {
-     expect(getStoreState().repos["o/a"].excluded).toBe(false);
-   });
- 
--  it("両方 404 のリポは対象外として記録し、次の周期では取りに行かない", async () => {
-+  it("index.html が 404 のリポは対象外として記録し、次の周期では取りに行かない", async () => {
-     oneRepo();
-     start();
-     await flush();
-@@ -146,7 +130,7 @@ describe("取得", () => {
-   it("ETag を If-None-Match で送り、304 では前回の snapshot を保つ", async () => {
-     oneRepo();
-     let n = 0;
--    routes["/repos/o/a/contents/data.json"] = (_p, init) => {
-+    routes["/repos/o/a/contents/index.html"] = (_p, init) => {
-       n++;
-       if (n === 1) return text(snap("o/a"), 200, { etag: '"v1"' });
-       expect(new Headers(init?.headers).get("if-none-match")).toBe('"v1"');
-@@ -165,7 +149,7 @@ describe("取得", () => {
-   it("失敗しても前回の snapshot を残す", async () => {
-     oneRepo();
-     let fail = false;
--    routes["/repos/o/a/contents/data.json"] = () => (fail ? text("", 500) : text(snap("o/a")));
-+    routes["/repos/o/a/contents/index.html"] = () => (fail ? text("", 500) : text(snap("o/a")));
-     start();
-     await flush();
-     fail = true;
-@@ -180,14 +164,14 @@ describe("取得", () => {
- describe("周期", () => {
-   it("60 秒間隔で取得する", async () => {
-     oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
-+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
-     start();
-     await flush();
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
-     await vi.advanceTimersByTimeAsync(59_000);
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
-     await vi.advanceTimersByTimeAsync(1_000);
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(2);
-   });
- 
-   it("同時 4 本まで", async () => {
-@@ -211,28 +195,28 @@ describe("周期", () => {
- 
-   it("hidden の間は止まり、visible に戻ると即時に取得する", async () => {
-     oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
-+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
-     start();
-     await flush();
-     setHidden(true);
-     await vi.advanceTimersByTimeAsync(5 * 60_000);
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
-     setHidden(false);
-     await flush();
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(2);
-   });
- 
-   it("reauth-required で止まり、signed-in に戻ると再開する", async () => {
-     oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
-+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
-     start();
-     await flush();
-     authListener!("reauth-required");
-     await vi.advanceTimersByTimeAsync(5 * 60_000);
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
-     authListener!("signed-in");
-     await flush();
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(2);
-   });
- });
- 
-@@ -240,7 +224,7 @@ describe("レート制限", () => {
-   it("retry-after まで待つ", async () => {
-     oneRepo();
-     let limited = true;
--    routes["/repos/o/a/contents/data.json"] = () =>
-+    routes["/repos/o/a/contents/index.html"] = () =>
-       limited ? text("", 429, { "retry-after": "300" }) : text(snap("o/a"));
-     start();
-     await flush();
-@@ -249,16 +233,16 @@ describe("レート制限", () => {
-     expect(getStoreState().repos).toEqual({});
-     limited = false;
-     await vi.advanceTimersByTimeAsync(299_000);
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
-     await vi.advanceTimersByTimeAsync(1_000);
--    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
-+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(2);
-     expect(getStoreState().rateLimitedUntil).toBeNull();
-     expect(getStoreState().repos["o/a"].snapshot).not.toBeNull();
-   });
- 
-   it("403 は x-ratelimit-reset（epoch 秒）まで待つ", async () => {
-     oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text("", 403, { "x-ratelimit-reset": "1200" });
-+    routes["/repos/o/a/contents/index.html"] = () => text("", 403, { "x-ratelimit-reset": "1200" });
-     start();
-     await flush();
-     expect(getStoreState().rateLimitedUntil).toBe(1_200_000);
-@@ -266,7 +250,7 @@ describe("レート制限", () => {
- 
-   it("待機中は refreshNow も取得しない", async () => {
-     oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text("", 429, { "retry-after": "300" });
-+    routes["/repos/o/a/contents/index.html"] = () => text("", 429, { "retry-after": "300" });
-     start();
-     await flush();
-     const n = fetchMock.mock.calls.length;
-@@ -278,7 +262,7 @@ describe("レート制限", () => {
- describe("購読", () => {
-   it("状態が変わると listener が呼ばれる", async () => {
-     oneRepo();
--    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
-+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
-     const l = vi.fn();
-     const off = subscribeStore(l);
-     start();
-@@ -289,7 +273,7 @@ describe("購読", () => {
- });
- 
- describe("キャッシュと表示用の状態", () => {
--  const cached = { version: 1, login: "me", syncedAt: 500, repos: { "o/a": { snapshot: JSON.parse(snap("o/a")), lastSuccessAt: 400, lastError: null, excluded: false } } };
-+  const cached = { version: 1, login: "me", syncedAt: 500, repos: { "o/a": { snapshot: emptySnapshot, lastSuccessAt: 400, lastError: null, excluded: false } } };
-   const reload = async () => {
-     vi.resetModules();
-     store = await import("./store");
-@@ -349,7 +333,7 @@ describe("キャッシュと表示用の状態", () => {
-     oneRepo();
-     let release!: () => void;
-     const gate = new Promise<void>((r) => (release = r));
--    routes["/repos/o/a/contents/data.json"] = async () => {
-+    routes["/repos/o/a/contents/index.html"] = async () => {
-       await gate;
-       return text(snap("o/a"));
-     };
-@@ -368,7 +352,7 @@ describe("キャッシュと表示用の状態", () => {
-     localStorage.setItem("hub.cache.v1", JSON.stringify({ ...cached, login: "someone-else" }));
-     await reload();
-     oneRepo("o/b");
--    routes["/repos/o/b/contents/data.json"] = () => text(snap("o/b"));
-+    routes["/repos/o/b/contents/index.html"] = () => text(snap("o/b"));
-     start();
-     await flush();
-     expect(Object.keys(getStoreState().repos)).toEqual(["o/b"]);
-@@ -388,7 +372,7 @@ describe("キャッシュと表示用の状態", () => {
-   it("失敗したリポは前回の内容を保ち、失敗一覧に出る", async () => {
-     oneRepo();
-     let fail = false;
--    routes["/repos/o/a/contents/data.json"] = () => (fail ? text("", 500) : text(snap("o/a")));
-+    routes["/repos/o/a/contents/index.html"] = () => (fail ? text("", 500) : text(snap("o/a")));
-     start();
-     await flush();
-     expect(getStoreState().failed).toEqual([]);
-@@ -400,16 +384,13 @@ describe("キャッシュと表示用の状態", () => {
- 
-   it("差し替えで新規・状態が変わったノードを changed に出す", async () => {
-     oneRepo();
--    const withNodes = (state: string, extra: boolean) =>
--      JSON.stringify({
--        version: 1, repo: "o/a", source: "data.json", fetchedAt: 1,
--        roots: [
--          { kind: "issue", number: 1, title: "t", state, updatedAt: 1, author: null, agent: null, agentLive: false, commenters: [], children: [] },
--          ...(extra ? [{ kind: "issue", number: 2, title: "u", state: "open", updatedAt: 1, author: null, agent: null, agentLive: false, commenters: [], children: [] }] : []),
--        ],
--      });
-+    const withNodes = (state: string, extra: boolean) => {
-+      const row = (n: number, rowState: string) =>
-+        `<section class="tree"><div class="row root" data-kind="issue" data-num="${n}" data-state="${rowState}" data-updated="1"><span class="ttl">t</span></div></section>`;
-+      return `<html><body>${row(1, state)}${extra ? row(2, "open") : ""}</body></html>`;
-+    };
-     let body = withNodes("open", false);
--    routes["/repos/o/a/contents/data.json"] = () => text(body);
-+    routes["/repos/o/a/contents/index.html"] = () => text(body);
-     start();
-     await flush();
-     expect(getStoreState().changed).toEqual([]);
-diff --git a/src/model/derive.test.ts b/src/model/derive.test.ts
-index 0abcff3..1eab800 100644
---- a/src/model/derive.test.ts
-+++ b/src/model/derive.test.ts
-@@ -13,7 +13,7 @@ function node(number: number, state: Node["state"], ageMs: number, children: Nod
-     agentLive: false, commenters: [], children,
-   };
- }
--const snap = (repo: string, ...roots: Node[]): RepoSnapshot => ({ version: 1, repo, source: "data.json", fetchedAt: NOW, roots });
-+const snap = (repo: string, ...roots: Node[]): RepoSnapshot => ({ version: 1, repo, source: "index.html", fetchedAt: NOW, roots });
- 
- describe("aggregateState", () => {
-   it("is the strongest state in the subtree: needs > running > open > done", () => {
-diff --git a/src/model/fixtures/data.json b/src/model/fixtures/data.json
-deleted file mode 100644
-index 4d419b5..0000000
---- a/src/model/fixtures/data.json
-+++ /dev/null
-@@ -1,28 +0,0 @@
--{
--  "version": 1,
--  "repo": "acme/widgets",
--  "source": "data.json",
--  "fetchedAt": 1797336000000,
--  "roots": [
--    {
--      "kind": "issue", "number": 1, "title": "Root epic", "state": "open", "updatedAt": 1796896800000,
--      "author": "alice", "agent": "atomaton", "agentLive": false, "commenters": ["bob"],
--      "children": [
--        {
--          "kind": "issue", "number": 2, "title": "Child waiting", "state": "needs", "updatedAt": 1796979600000,
--          "author": "alice", "agent": "architect", "agentLive": false, "commenters": ["bob"],
--          "children": [
--            {
--              "kind": "pr", "number": 20, "title": "Fix for 2", "state": "needs", "updatedAt": 1796979600000,
--              "author": "alice", "agent": "engineer", "agentLive": false, "commenters": [], "children": []
--            }
--          ]
--        },
--        {
--          "kind": "issue", "number": 3, "title": "Child running", "state": "running", "updatedAt": 1797321600000,
--          "author": "alice", "agent": "engineer", "agentLive": true, "commenters": [], "children": []
--        }
--      ]
--    }
--  ]
--}
-diff --git a/src/model/normalize.test.ts b/src/model/normalize.test.ts
-index 7ca5622..9bb2782 100644
---- a/src/model/normalize.test.ts
-+++ b/src/model/normalize.test.ts
-@@ -1,8 +1,7 @@
- // @vitest-environment jsdom
- import { describe, expect, it } from "vitest";
- import html from "./fixtures/index.html?raw";
--import json from "./fixtures/data.json?raw";
--import { parseDataJson, parseIndexHtml } from "./normalize";
-+import { parseIndexHtml } from "./normalize";
- import type { Node, RepoSnapshot } from "./types";
- 
- const ctx = { repo: "acme/widgets", fetchedAt: 123 };
-@@ -93,43 +92,3 @@ describe("parseIndexHtml", () => {
-     expect(parseIndexHtml(bad, ctx)).toMatchObject({ ok: false, reason: "invalid-shape" });
-   });
- });
--
--describe("parseDataJson", () => {
--  it("accepts the v1 fixture and overrides repo / fetchedAt with the caller's", () => {
--    const r = parseDataJson(json, { repo: "other/repo", fetchedAt: 9 });
--    expect(r.ok && r.snapshot).toMatchObject({ version: 1, repo: "other/repo", source: "data.json", fetchedAt: 9 });
--    expect(r.ok && r.snapshot.roots[0].children[1]).toMatchObject({ number: 3, state: "running", agentLive: true });
--  });
--
--  it("reports invalid JSON", () => {
--    expect(parseDataJson("{", ctx)).toMatchObject({ ok: false, reason: "invalid-json" });
--  });
--
--  it("reports a missing version so the caller can fall back to index.html", () => {
--    const { version: _v, ...rest } = JSON.parse(json);
--    expect(parseDataJson(JSON.stringify(rest), ctx)).toMatchObject({ ok: false, reason: "no-version" });
--  });
--
--  it("reports an unreadable version distinctly from a bad shape", () => {
--    expect(parseDataJson(JSON.stringify({ ...JSON.parse(json), version: 2 }), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
--    expect(parseDataJson(JSON.stringify({ ...JSON.parse(json), version: "1" }), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
--  });
--
--  it.each([
--    ["non-object", "[]"],
--    ["bad repo", (d: any) => ({ ...d, repo: "nope" })],
--    ["roots not an array", (d: any) => ({ ...d, roots: {} })],
--    ["unknown state", (d: any) => { d.roots[0].state = "stale"; return d; }],
--    ["unknown kind", (d: any) => { d.roots[0].kind = "discussion"; return d; }],
--    ["non-integer number", (d: any) => { d.roots[0].number = 1.5; return d; }],
--    ["string updatedAt", (d: any) => { d.roots[0].updatedAt = "2026-12-01"; return d; }],
--    ["non-string commenter", (d: any) => { d.roots[0].commenters = [1]; return d; }],
--    ["missing agentLive", (d: any) => { delete d.roots[0].agentLive; return d; }],
--    ["bad nested child", (d: any) => { d.roots[0].children[0].title = 5; return d; }],
--  ])("rejects %s", (_name, mutate) => {
--    const text = typeof mutate === "string" ? mutate : JSON.stringify(mutate(JSON.parse(json)));
--    const r = parseDataJson(text, ctx);
--    expect(r.ok).toBe(false);
--    if (!r.ok && typeof mutate !== "string") expect(r.reason).toBe("invalid-shape");
--  });
--});
-diff --git a/src/model/types.test.ts b/src/model/types.test.ts
-index 8b47c67..cc18d31 100644
---- a/src/model/types.test.ts
-+++ b/src/model/types.test.ts
-@@ -6,6 +6,6 @@ it("RepoSnapshot の型が組み立てられる", () => {
-     kind: "issue", number: 1, title: "t", state: "open", updatedAt: 0,
-     author: null, agent: null, agentLive: false, commenters: [], children: [],
-   };
--  const snap: RepoSnapshot = { version: 1, repo: "o/n", source: "data.json", fetchedAt: 0, roots: [node] };
-+  const snap: RepoSnapshot = { version: 1, repo: "o/n", source: "index.html", fetchedAt: 0, roots: [node] };
-   expect(snap.roots[0].number).toBe(1);
- });
-diff --git a/src/notify/store.test.ts b/src/notify/store.test.ts
-index 666a4f1..98c9cff 100644
---- a/src/notify/store.test.ts
-+++ b/src/notify/store.test.ts
-@@ -13,7 +13,7 @@ const H = 3_600_000;
- const node = (number: number, state: State, updatedAt = 0, title = `t${number}`): Node => ({
-   kind: "issue", number, title, state, updatedAt, author: null, agent: null, agentLive: false, commenters: [], children: [],
- });
--const snap = (roots: Node[], fetchedAt = 1000, repo = "o/r"): RepoSnapshot => ({ version: 1, repo, source: "data.json", fetchedAt, roots });
-+const snap = (roots: Node[], fetchedAt = 1000, repo = "o/r"): RepoSnapshot => ({ version: 1, repo, source: "index.html", fetchedAt, roots });
- const ingest = (prev: Record<string, RepoSnapshot | null>, next: Record<string, RepoSnapshot | null>) => n.notifications.ingest(prev, next);
- 
- describe("detect", () => {
-diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
-index 3e6b62c..24e8837 100644
---- a/src/ui/App.test.tsx
-+++ b/src/ui/App.test.tsx
-@@ -72,7 +72,7 @@ describe("headline and filters", () => {
-   });
- 
-   it("says so when nothing needs you, and uses the singular for one", async () => {
--    const one: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [] };
-+    const one: RepoSnapshot = { version: 1, repo: "acme/x", source: "index.html", fetchedAt: NOW, roots: [] };
-     await mount(source({ "acme/x": { snapshot: one } }));
-     expect(compact(host.querySelector("h1"))).toBe("Nothing needs your turn");
-     render(null, host);
-@@ -545,7 +545,7 @@ describe("safe rendering", () => {
-   });
-   it("<script> and javascript: in input only ever become text", async () => {
-     const payload = '<script>window.__pwn=1</script><img src=x onerror="window.__pwn=1">javascript:alert(1)';
--    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [evil(payload)] };
-+    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "index.html", fetchedAt: NOW, roots: [evil(payload)] };
-     await mount(source({ "acme/x": { snapshot: snap } }));
-     await click(row("acme/x#issue1"));
-     expect(host.querySelector("script, img, iframe, object, embed")).toBeNull();
 diff --git a/worker/index.test.ts b/worker/index.test.ts
 index 12e7376..5c7a102 100644
 --- a/worker/index.test.ts
@@ -470,10 +62,10 @@ index 422f4a0..2271f28 100644
  } satisfies ExportedHandler<Env>;
 diff --git a/worker/sync.test.ts b/worker/sync.test.ts
 new file mode 100644
-index 0000000..6581a42
+index 0000000..de13802
 --- /dev/null
 +++ b/worker/sync.test.ts
-@@ -0,0 +1,475 @@
+@@ -0,0 +1,517 @@
 +// Cron の同期。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
 +import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 +import { getPlatformProxy } from "wrangler";
@@ -489,9 +81,10 @@ index 0000000..6581a42
 +interface FakeRepo {
 +  id: number;
 +  name: string;
-+  /** null は dashboard ブランチ（index.html）が無い。 */
-+  html: string | null;
++  /** null は dashboard ブランチ（data.json）が無い。 */
++  data: string | null;
 +  etag: string;
++  private?: boolean;
 +}
 +
 +interface Sent {
@@ -511,7 +104,7 @@ index 0000000..6581a42
 +  install(installationId: number, ...names: string[]) {
 +    this.installations.set(
 +      installationId,
-+      names.map((name, i) => ({ id: installationId * 1000 + i, name, html: `<p>${name}</p>`, etag: `"${name}-1"` })),
++      names.map((name, i) => ({ id: installationId * 1000 + i, name, data: `{"repo":"${name}"}`, etag: `"${name}-1"` })),
 +    );
 +  }
 +
@@ -519,9 +112,9 @@ index 0000000..6581a42
 +    return [...this.installations.values()].flat().find((r) => r.name === name)!;
 +  }
 +
-+  /** index.html の取得だけ（要求順の repo 名）。 */
++  /** data.json の取得だけ（要求順の repo 名）。 */
 +  reads(): string[] {
-+    return this.sent.flatMap((s) => /^\/repos\/(.+)\/contents\/index\.html$/.exec(s.url.pathname)?.[1] ?? []);
++    return this.sent.flatMap((s) => /^\/repos\/(.+)\/contents\/data\.json$/.exec(s.url.pathname)?.[1] ?? []);
 +  }
 +
 +  readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -548,15 +141,15 @@ index 0000000..6581a42
 +    const repos = this.installations.get(Number(/^ghs_(\d+)$/.exec(bearer)?.[1]));
 +    if (!repos) return new Response(null, { status: 401 });
 +    if (url.pathname === "/installation/repositories") {
-+      const listed = repos.map((r) => ({ id: r.id, full_name: r.name }));
++      const listed = repos.map((r) => ({ id: r.id, full_name: r.name, private: r.private ?? false }));
 +      return this.page(url, listed, (items) => ({ total_count: listed.length, repositories: items }));
 +    }
-+    const file = repos.find((r) => url.pathname === `/repos/${r.name}/contents/index.html`);
-+    if (!file || file.html === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
++    const file = repos.find((r) => url.pathname === `/repos/${r.name}/contents/data.json`);
++    if (!file || file.data === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
 +      return new Response(null, { status: 404 });
 +    }
 +    if (headers.get("if-none-match") === file.etag) return new Response(null, { status: 304 });
-+    return new Response(file.html, { headers: { etag: file.etag } });
++    return new Response(file.data, { headers: { etag: file.etag } });
 +  }
 +
 +  private page<T>(url: URL, items: T[], wrap: (items: T[]) => unknown): Response {
@@ -592,10 +185,10 @@ index 0000000..6581a42
 +      await db.prepare(statement).run();
 +    }
 +  }
-+  // html 列への書き込みは、同じ値でも数える。
-+  await db.prepare("CREATE TABLE html_writes (repo_id INTEGER)").run();
++  // data 列への書き込みは、同じ値でも数える。
++  await db.prepare("CREATE TABLE data_writes (repo_id INTEGER)").run();
 +  await db
-+    .prepare("CREATE TRIGGER count_html AFTER UPDATE OF html ON repos BEGIN INSERT INTO html_writes VALUES (new.repo_id); END")
++    .prepare("CREATE TRIGGER count_data AFTER UPDATE OF data ON repos BEGIN INSERT INTO data_writes VALUES (new.repo_id); END")
 +    .run();
 +
 +  const pair = (await crypto.subtle.generateKey(
@@ -633,7 +226,7 @@ index 0000000..6581a42
 +  vi.useRealTimers();
 +  vi.unstubAllGlobals();
 +  vi.restoreAllMocks();
-+  await db.batch(["repos", "sync_state", "html_writes"].map((t) => db.prepare(`DELETE FROM ${t}`)));
++  await db.batch(["repos", "sync_state", "data_writes"].map((t) => db.prepare(`DELETE FROM ${t}`)));
 +});
 +
 +/** その時刻に Cron を 1 回起こし、この回に GitHub へ送ったものを返す。 */
@@ -657,7 +250,7 @@ index 0000000..6581a42
 +  full_name: string;
 +  etag: string | null;
 +  content_hash: string | null;
-+  html: string | null;
++  data: string | null;
 +  changed_at: number | null;
 +  checked_at: number | null;
 +  last_error: string | null;
@@ -667,9 +260,9 @@ index 0000000..6581a42
 +const rows = async () => (await db.prepare("SELECT * FROM repos ORDER BY full_name").all<Row>()).results;
 +const row = async (name: string) => (await rows()).find((r) => r.full_name === name)!;
 +const names = async () => (await rows()).map((r) => r.full_name);
-+const htmlWrites = async () =>
-+  (await db.prepare("SELECT COUNT(*) AS n FROM html_writes").first<{ n: number }>())!.n;
-+const contentsRequest = (sent: Sent[]) => sent.find((s) => s.url.pathname.endsWith("/contents/index.html"))!;
++const dataWrites = async () =>
++  (await db.prepare("SELECT COUNT(*) AS n FROM data_writes").first<{ n: number }>())!.n;
++const contentsRequest = (sent: Sent[]) => sent.find((s) => s.url.pathname.endsWith("/contents/data.json"))!;
 +
 +const decode = (part: string) => Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 +
@@ -720,8 +313,8 @@ index 0000000..6581a42
 +
 +// ---------------------------------------------------------------- 取得
 +
-+describe("index.html の取得", () => {
-+  it("初回の Cron で発見から保存まで行う。読むのは index.html だけ", async () => {
++describe("data.json の取得", () => {
++  it("初回の Cron で発見から保存まで行う。読むのは data.json だけ", async () => {
 +    github.install(1, "o/a");
 +    const sent = await cron(NOW);
 +
@@ -729,14 +322,14 @@ index 0000000..6581a42
 +      repo_id: 1000,
 +      installation_id: 1,
 +      etag: '"o/a-1"',
-+      html: "<p>o/a</p>",
++      data: '{"repo":"o/a"}',
 +      changed_at: NOW,
 +      checked_at: NOW,
 +      last_error: null,
 +      excluded: 0,
 +    });
 +    expect((await row("o/a")).content_hash).toBeTruthy();
-+    expect(sent.filter((s) => s.url.pathname.includes("data.json"))).toEqual([]);
++    expect(sent.filter((s) => s.url.pathname.includes("index.html"))).toEqual([]);
 +    expect(contentsRequest(sent).headers.get("accept")).toBe("application/vnd.github.raw+json");
 +    expect(contentsRequest(sent).headers.get("if-none-match")).toBeNull();
 +  });
@@ -745,44 +338,44 @@ index 0000000..6581a42
 +    github.install(1, "o/a");
 +    await cron(NOW);
 +    const before = await row("o/a");
-+    const writes = await htmlWrites();
++    const writes = await dataWrites();
 +
 +    const sent = await cron(NOW + CYCLE);
 +
 +    expect(contentsRequest(sent).headers.get("if-none-match")).toBe('"o/a-1"');
 +    expect(await row("o/a")).toEqual({ ...before, checked_at: NOW + CYCLE });
-+    expect(await htmlWrites()).toBe(writes);
++    expect(await dataWrites()).toBe(writes);
 +  });
 +
-+  it("200 でも内容が同じなら html を書かない", async () => {
++  it("200 でも内容が同じなら data を書かない", async () => {
 +    github.install(1, "o/a");
 +    await cron(NOW);
-+    const writes = await htmlWrites();
++    const writes = await dataWrites();
 +    github.repo("o/a").etag = '"o/a-2"';
 +
 +    await cron(NOW + CYCLE);
 +
-+    expect(await htmlWrites()).toBe(writes);
++    expect(await dataWrites()).toBe(writes);
 +    expect(await row("o/a")).toMatchObject({ etag: '"o/a-2"', changed_at: NOW, checked_at: NOW + CYCLE });
 +  });
 +
-+  it("内容が変われば html と changed_at を更新する", async () => {
++  it("内容が変われば data と changed_at を更新する", async () => {
 +    github.install(1, "o/a");
 +    await cron(NOW);
-+    Object.assign(github.repo("o/a"), { html: "<p>new</p>", etag: '"o/a-2"' });
++    Object.assign(github.repo("o/a"), { data: '{"repo":"new"}', etag: '"o/a-2"' });
 +
 +    await cron(NOW + CYCLE);
 +
-+    expect(await row("o/a")).toMatchObject({ html: "<p>new</p>", etag: '"o/a-2"', changed_at: NOW + CYCLE });
++    expect(await row("o/a")).toMatchObject({ data: '{"repo":"new"}', etag: '"o/a-2"', changed_at: NOW + CYCLE });
 +  });
 +
-+  it("失敗しても前回の html を残して last_error に記録し、次に成功すれば消す", async () => {
++  it("失敗しても前回の data を残して last_error に記録し、次に成功すれば消す", async () => {
 +    github.install(1, "o/a");
 +    await cron(NOW);
-+    github.fail = (s) => (s.url.pathname.endsWith("index.html") ? new Response("oops", { status: 500 }) : null);
++    github.fail = (s) => (s.url.pathname.endsWith("data.json") ? new Response("oops", { status: 500 }) : null);
 +
 +    await cron(NOW + CYCLE);
-+    expect(await row("o/a")).toMatchObject({ html: "<p>o/a</p>", checked_at: NOW + CYCLE });
++    expect(await row("o/a")).toMatchObject({ data: '{"repo":"o/a"}', checked_at: NOW + CYCLE });
 +    expect((await row("o/a")).last_error).toContain("500");
 +
 +    github.fail = () => null;
@@ -790,27 +383,27 @@ index 0000000..6581a42
 +    expect((await row("o/a")).last_error).toBeNull();
 +  });
 +
-+  it("D1 の行に入らない大きさなら、前回の html を残して last_error に記録する", async () => {
++  it("D1 の行に入らない大きさなら、前回の data を残して last_error に記録する", async () => {
 +    github.install(1, "o/a");
 +    await cron(NOW);
 +    // 文字数では 2,000,000 未満だが、UTF-8 では超える。
-+    Object.assign(github.repo("o/a"), { html: "あ".repeat(700_000), etag: '"big"' });
++    Object.assign(github.repo("o/a"), { data: "あ".repeat(700_000), etag: '"big"' });
 +
 +    await cron(NOW + CYCLE);
 +
-+    expect(await row("o/a")).toMatchObject({ html: "<p>o/a</p>", checked_at: NOW + CYCLE });
++    expect(await row("o/a")).toMatchObject({ data: '{"repo":"o/a"}', checked_at: NOW + CYCLE });
 +    expect((await row("o/a")).last_error).toBeTruthy();
 +  });
 +
-+  it("index.html が無い（404）リポは excluded にし、現れたら戻す", async () => {
++  it("data.json が無い（404）リポは excluded にし、現れたら戻す", async () => {
 +    github.install(1, "o/a");
-+    github.repo("o/a").html = null;
++    github.repo("o/a").data = null;
 +    await cron(NOW);
-+    expect(await row("o/a")).toMatchObject({ excluded: 1, html: null, last_error: null });
++    expect(await row("o/a")).toMatchObject({ excluded: 1, data: null, last_error: null });
 +
-+    github.repo("o/a").html = "<p>came</p>";
++    github.repo("o/a").data = '{"repo":"came"}';
 +    await cron(NOW + CYCLE);
-+    expect(await row("o/a")).toMatchObject({ excluded: 0, html: "<p>came</p>" });
++    expect(await row("o/a")).toMatchObject({ excluded: 0, data: '{"repo":"came"}' });
 +  });
 +
 +  it("レート制限を受けた installation は解除まで読まず、他は読む", async () => {
@@ -818,7 +411,7 @@ index 0000000..6581a42
 +    github.install(2, "p/a");
 +    const reset = (NOW + 2 * 60 * MINUTE) / 1000;
 +    github.fail = (s) =>
-+      s.url.pathname === "/repos/o/a/contents/index.html"
++      s.url.pathname === "/repos/o/a/contents/data.json"
 +        ? new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(reset) } })
 +        : null;
 +    await cron(NOW);
@@ -871,7 +464,7 @@ index 0000000..6581a42
 +    for (let id = 1; id <= 40; id++) github.install(id, `u${id}/a`);
 +    for (let run = 0; run < 6; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
 +    expect(await rows()).toHaveLength(40);
-+    expect((await rows()).filter((r) => r.html === null)).toEqual([]);
++    expect((await rows()).filter((r) => r.data === null)).toEqual([]);
 +  });
 +});
 +
@@ -906,6 +499,8 @@ index 0000000..6581a42
 +    await cron(NOW + CYCLE);
 +
 +    expect(await names()).toEqual(["o/a"]);
++    const state = (await db.prepare("SELECT installation_id FROM sync_state").all()).results;
++    expect(state).toEqual([{ installation_id: 1 }]);
 +  });
 +
 +  it.each([
@@ -933,13 +528,52 @@ index 0000000..6581a42
 +  });
 +});
 +
++// ---------------------------------------------------------------- アカウントの分離
++
++describe("アカウント（installation）の分離", () => {
++  it("private を含む全リポジトリを、それを持つ installation のキーで保存し、その token でだけ読む", async () => {
++    github.install(1, "o/public", "o/private");
++    github.install(2, "p/private");
++    github.repo("o/private").private = true;
++    github.repo("p/private").private = true;
++
++    const sent = await cron(NOW);
++
++    expect((await rows()).map((r) => [r.installation_id, r.full_name, r.data])).toEqual([
++      [1, "o/private", '{"repo":"o/private"}'],
++      [1, "o/public", '{"repo":"o/public"}'],
++      [2, "p/private", '{"repo":"p/private"}'],
++    ]);
++    const tokens = sent.flatMap((s) => {
++      const repo = /^\/repos\/(.+)\/contents\//.exec(s.url.pathname)?.[1];
++      return repo ? [[repo, s.headers.get("authorization")!.split("_")[1]]] : [];
++    });
++    expect(tokens.sort()).toEqual([["o/private", "1"], ["o/public", "1"], ["p/private", "2"]]);
++  });
++
++  it("別のアカウントへ移ったリポジトリに、前のアカウントで保存した内容を引き継がない", async () => {
++    github.install(1, "o/a");
++    github.install(2);
++    await cron(NOW);
++    const [moved] = github.installations.get(1)!;
++    github.installations.set(1, []);
++    github.installations.set(2, [{ ...moved, name: "p/a" }]);
++    // 移った先の取得はまだ成功していない。
++    github.fail = (s) => (s.url.pathname.endsWith("data.json") ? new Response(null, { status: 502 }) : null);
++
++    await cron(NOW + CYCLE);
++
++    expect((await rows()).map((r) => [r.installation_id, r.full_name, r.data, r.etag])).toEqual([[2, "p/a", null, null]]);
++  });
++});
++
 +// ---------------------------------------------------------------- 秘密
 +
 +describe("秘密の扱い", () => {
 +  it("失敗が起きても、鍵・トークンをコンソールにも last_error にも出さない", async () => {
 +    github.install(1, "o/a");
 +    github.fail = (s) => {
-+      if (s.url.pathname.endsWith("index.html")) throw new Error(`boom ${s.headers.get("authorization")}`);
++      if (s.url.pathname.endsWith("data.json")) throw new Error(`boom ${s.headers.get("authorization")}`);
 +      return null;
 +    };
 +    await cron(NOW);
