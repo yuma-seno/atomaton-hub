@@ -4509,8 +4509,8 @@
     {
       "path": "sessions/issue-86/reviewer.json",
       "agent": "reviewer",
-      "messages": 54,
-      "calls": 23,
+      "messages": 85,
+      "calls": 34,
       "failed": 0,
       "refused": 0,
       "skills": [
@@ -4521,17 +4521,21 @@
       "tools": {
         "load_skill": 2,
         "get_workflow_run": 1,
-        "get_pr_diff": 1,
+        "get_pr_diff": 2,
         "grep": 2,
-        "get_job_log": 2,
+        "get_job_log": 4,
         "read": 8,
         "list_workflow_runs": 1,
         "glob": 1,
         "get_check_runs": 1,
         "list": 1,
-        "fetch": 1,
+        "fetch": 2,
         "search_issues": 1,
-        "create_root_issue": 1
+        "create_root_issue": 1,
+        "get_pr": 1,
+        "get_issue_comments": 3,
+        "check_merge_readiness": 1,
+        "get_issue": 2
       },
       "acts": {},
       "runs": [
@@ -4560,6 +4564,29 @@
             },
             "search": {
               "search_issues": 1
+            },
+            "web": {
+              "fetch": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-22T17:32:45Z",
+          "ended": "2026-12-22T17:33:37Z",
+          "seconds": 52,
+          "ended_because": "completed",
+          "messages": 85,
+          "compactions": 0,
+          "iterations": 7,
+          "server_calls": {
+            "github": {
+              "check_merge_readiness": 1,
+              "get_issue": 2,
+              "get_issue_comments": 3,
+              "get_job_log": 2,
+              "get_pr": 1,
+              "get_pr_diff": 1
             },
             "web": {
               "fetch": 1
@@ -5753,6 +5780,41 @@
     }
   ],
   "ghCalls": [
+    {
+      "runId": "51122864747",
+      "attempt": "1",
+      "workflow": "Atomaton Runner",
+      "job": "run",
+      "at": "2026-12-22T17:33:58.906Z",
+      "counts": {
+        "api rate_limit": 2,
+        "api repos/:repo/issues/:n": 15,
+        "api repos/:repo/git/matching-refs/heads/atomaton/issue-82": 1,
+        "api graphql": 33,
+        "api repos/:repo/git/matching-refs/heads/atomaton/issue-80": 2,
+        "api repos/:repo/pulls": 2,
+        "api repos/:repo/merges": 1,
+        "api repos/:repo/issues/:n/comments": 13,
+        "pr list": 1,
+        "api repos/:repo/pulls/:n": 2,
+        "api repos/:repo/pulls/:n/reviews": 1,
+        "api repos/:repo/pulls/:n/comments": 1,
+        "api repos/:repo/issues/comments/:n": 4,
+        "api repos/:repo/collaborators": 1,
+        "label create": 1,
+        "api repos/:repo/issues/:n/labels": 1,
+        "api repos/:repo/issues/:n/labels/atomaton%2Fwaiting-for-person": 1,
+        "api repos/:repo/issues/comments": 1,
+        "api repos/:repo/actions/artifacts": 3,
+        "api repos/:repo/actions/artifacts/:n/zip": 214,
+        "run list": 8,
+        "api repos/:repo/issues/:n/labels/atomaton%2Fin-progress": 1
+      },
+      "coreUsed": {
+        "start": 1535,
+        "end": 2115
+      }
+    },
     {
       "runId": "51122692702",
       "attempt": "1",
