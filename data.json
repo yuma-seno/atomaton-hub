@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:20:32.993Z",
-  "runNumber": "115",
+  "generatedAt": "2026-12-22T16:21:03.291Z",
+  "runNumber": "116",
   "issues": [
     {
       "number": 80,
@@ -19,6 +19,20 @@
           "parent": 80,
           "children": [
             {
+              "number": 86,
+              "title": "同期: D1 マイグレーション・Cron・App installation token・ETag 付き index.html 取得",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/86",
+              "state": "running",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-22T16:21:02Z",
+              "prs": []
+            },
+            {
               "number": 89,
               "title": "デプロイ: deploy.sh で App 秘密鍵の確認・PKCS#8 変換・D1 マイグレーション適用",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/89",
@@ -30,20 +44,6 @@
                 "total": 0
               },
               "updatedAt": "2026-12-22T16:20:19Z",
-              "prs": []
-            },
-            {
-              "number": 86,
-              "title": "同期: D1 マイグレーション・Cron・App installation token・ETag 付き index.html 取得",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/86",
-              "state": "open",
-              "parent": 81,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-22T16:20:09Z",
               "prs": []
             },
             {
