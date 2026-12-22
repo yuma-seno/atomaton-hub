@@ -1,0 +1,472 @@
+// Cron の同期。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { getPlatformProxy } from "wrangler";
+import worker, { type Env } from "./index";
+
+const MIGRATIONS = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
+const NOW = Date.UTC(2026, 11, 22, 12, 0, 0);
+const MINUTE = 60_000;
+const CYCLE = 30 * MINUTE;
+
+// ---------------------------------------------------------------- 偽の GitHub
+
+interface FakeRepo {
+  id: number;
+  name: string;
+  /** null は dashboard ブランチ（index.html）が無い。 */
+  html: string | null;
+  etag: string;
+}
+
+interface Sent {
+  method: string;
+  url: URL;
+  headers: Headers;
+  body: string;
+}
+
+class FakeGitHub {
+  installations = new Map<number, FakeRepo[]>();
+  sent: Sent[] = [];
+  pageSize = 100;
+  /** Response を返せば、その要求はそれで応える。 */
+  fail: (request: Sent) => Response | null = () => null;
+
+  install(installationId: number, ...names: string[]) {
+    this.installations.set(
+      installationId,
+      names.map((name, i) => ({ id: installationId * 1000 + i, name, html: `<p>${name}</p>`, etag: `"${name}-1"` })),
+    );
+  }
+
+  repo(name: string): FakeRepo {
+    return [...this.installations.values()].flat().find((r) => r.name === name)!;
+  }
+
+  /** index.html の取得だけ（要求順の repo 名）。 */
+  reads(): string[] {
+    return this.sent.flatMap((s) => /^\/repos\/(.+)\/contents\/index\.html$/.exec(s.url.pathname)?.[1] ?? []);
+  }
+
+  readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const request = new Request(input, init);
+    const sent: Sent = {
+      method: request.method,
+      url: new URL(request.url),
+      headers: request.headers,
+      body: await request.text(),
+    };
+    this.sent.push(sent);
+    return this.fail(sent) ?? this.answer(sent);
+  };
+
+  private answer({ method, url, headers }: Sent): Response {
+    if (url.origin !== "https://api.github.com") return new Response(null, { status: 404 });
+    const bearer = (headers.get("authorization") ?? "").replace(/^Bearer /i, "");
+    if (url.pathname === "/app/installations") {
+      return this.page(url, [...this.installations.keys()].map((id) => ({ id })), (items) => items);
+    }
+    const tokenFor = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(url.pathname);
+    if (tokenFor && method === "POST") return Response.json({ token: `ghs_${tokenFor[1]}` }, { status: 201 });
+
+    const repos = this.installations.get(Number(/^ghs_(\d+)$/.exec(bearer)?.[1]));
+    if (!repos) return new Response(null, { status: 401 });
+    if (url.pathname === "/installation/repositories") {
+      const listed = repos.map((r) => ({ id: r.id, full_name: r.name }));
+      return this.page(url, listed, (items) => ({ total_count: listed.length, repositories: items }));
+    }
+    const file = repos.find((r) => url.pathname === `/repos/${r.name}/contents/index.html`);
+    if (!file || file.html === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
+      return new Response(null, { status: 404 });
+    }
+    if (headers.get("if-none-match") === file.etag) return new Response(null, { status: 304 });
+    return new Response(file.html, { headers: { etag: file.etag } });
+  }
+
+  private page<T>(url: URL, items: T[], wrap: (items: T[]) => unknown): Response {
+    const page = Number(url.searchParams.get("page") ?? 1);
+    const next = new URL(url);
+    next.searchParams.set("page", String(page + 1));
+    const headers: Record<string, string> =
+      page * this.pageSize < items.length ? { link: `<${next.href}>; rel="next"` } : {};
+    return Response.json(wrap(items.slice((page - 1) * this.pageSize, page * this.pageSize)), { headers });
+  }
+}
+
+// ---------------------------------------------------------------- 土台
+
+let db: D1Database;
+let dispose: () => Promise<void>;
+let github: FakeGitHub;
+let privateKey: string;
+let publicKey: CryptoKey;
+let env: Env;
+let consoleSpies: ReturnType<typeof vi.spyOn>[];
+
+const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+
+beforeAll(async () => {
+  const proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
+  db = proxy.env.DB;
+  dispose = proxy.dispose;
+
+  for (const path of Object.keys(MIGRATIONS).sort()) {
+    const sql = MIGRATIONS[path].replace(/--.*$/gm, "");
+    for (const statement of sql.split(";").map((s) => s.trim()).filter(Boolean)) {
+      await db.prepare(statement).run();
+    }
+  }
+  // html 列への書き込みは、同じ値でも数える。
+  await db.prepare("CREATE TABLE html_writes (repo_id INTEGER)").run();
+  await db
+    .prepare("CREATE TRIGGER count_html AFTER UPDATE OF html ON repos BEGIN INSERT INTO html_writes VALUES (new.repo_id); END")
+    .run();
+
+  const pair = (await crypto.subtle.generateKey(
+    { ...RS256, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  publicKey = pair.publicKey;
+  const der = new Uint8Array((await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer);
+  const lines = btoa(String.fromCharCode(...der)).match(/.{1,64}/g)!;
+  privateKey = `-----BEGIN PRIVATE KEY-----\n${lines.join("\n")}\n-----END PRIVATE KEY-----\n`;
+}, 60_000);
+
+afterAll(async () => {
+  await dispose?.();
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  github = new FakeGitHub();
+  vi.stubGlobal("fetch", github.fetch);
+  consoleSpies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
+    vi.spyOn(console, m).mockImplementation(() => {}),
+  );
+  env = {
+    DB: db,
+    GITHUB_CLIENT_ID: "cid",
+    GITHUB_APP_SLUG: "my-app",
+    GITHUB_CLIENT_SECRET: "s3cret-value",
+    HUB_GITHUB_APP_PRIVATE_KEY: privateKey,
+  };
+});
+
+afterEach(async () => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  await db.batch(["repos", "sync_state", "html_writes"].map((t) => db.prepare(`DELETE FROM ${t}`)));
+});
+
+/** その時刻に Cron を 1 回起こし、この回に GitHub へ送ったものを返す。 */
+async function cron(at: number): Promise<Sent[]> {
+  vi.setSystemTime(at);
+  const from = github.sent.length;
+  const pending: Promise<unknown>[] = [];
+  const handler: ExportedHandler<Env> = worker;
+  await handler.scheduled!(
+    { scheduledTime: at, cron: "*/30 * * * *", noRetry: () => {} },
+    env,
+    { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException: () => {} } as ExecutionContext,
+  );
+  await Promise.all(pending);
+  return github.sent.slice(from);
+}
+
+interface Row {
+  repo_id: number;
+  installation_id: number;
+  full_name: string;
+  etag: string | null;
+  content_hash: string | null;
+  html: string | null;
+  changed_at: number | null;
+  checked_at: number | null;
+  last_error: string | null;
+  excluded: number;
+}
+
+const rows = async () => (await db.prepare("SELECT * FROM repos ORDER BY full_name").all<Row>()).results;
+const row = async (name: string) => (await rows()).find((r) => r.full_name === name)!;
+const names = async () => (await rows()).map((r) => r.full_name);
+const htmlWrites = async () =>
+  (await db.prepare("SELECT COUNT(*) AS n FROM html_writes").first<{ n: number }>())!.n;
+const contentsRequest = (sent: Sent[]) => sent.find((s) => s.url.pathname.endsWith("/contents/index.html"))!;
+
+const decode = (part: string) => Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+// ---------------------------------------------------------------- 認証
+
+describe("GitHub App の認証", () => {
+  it("Client ID を iss にした RS256 の JWT で installations を列挙する", async () => {
+    github.install(1, "o/a");
+    const sent = await cron(NOW);
+
+    const list = sent.find((s) => s.url.pathname === "/app/installations")!;
+    const [header, claims, signature] = list.headers.get("authorization")!.replace("Bearer ", "").split(".");
+    const json = (part: string) => JSON.parse(new TextDecoder().decode(decode(part)));
+    expect(json(header)).toEqual({ alg: "RS256", typ: "JWT" });
+    const { iss, iat, exp } = json(claims);
+    expect(iss).toBe("cid");
+    expect(iat).toBeLessThanOrEqual(NOW / 1000 - 30);
+    expect(exp).toBeGreaterThan(NOW / 1000);
+    expect(exp - NOW / 1000).toBeLessThanOrEqual(600);
+    const signed = new TextEncoder().encode(`${header}.${claims}`);
+    expect(await crypto.subtle.verify(RS256, publicKey, decode(signature), signed)).toBe(true);
+  });
+
+  it("installation token は contents: read だけで発行し、D1 に残さない", async () => {
+    github.install(1, "o/a");
+    const sent = await cron(NOW);
+
+    const issued = sent.find((s) => s.url.pathname === "/app/installations/1/access_tokens")!;
+    expect(JSON.parse(issued.body)).toEqual({ permissions: { contents: "read" } });
+    const state = (await db.prepare("SELECT * FROM sync_state").all()).results;
+    expect(JSON.stringify([state, await rows()])).not.toContain("ghs_");
+  });
+
+  it("GitHub が求める User-Agent を全要求に付ける", async () => {
+    github.install(1, "o/a");
+    for (const s of await cron(NOW)) expect(s.headers.get("user-agent")).toBeTruthy();
+  });
+
+  it("秘密鍵が未設定なら何も送らずに終わる", async () => {
+    env.HUB_GITHUB_APP_PRIVATE_KEY = undefined;
+    github.install(1, "o/a");
+    expect(await cron(NOW)).toEqual([]);
+    expect(await rows()).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- 取得
+
+describe("index.html の取得", () => {
+  it("初回の Cron で発見から保存まで行う。読むのは index.html だけ", async () => {
+    github.install(1, "o/a");
+    const sent = await cron(NOW);
+
+    expect(await row("o/a")).toMatchObject({
+      repo_id: 1000,
+      installation_id: 1,
+      etag: '"o/a-1"',
+      html: "<p>o/a</p>",
+      changed_at: NOW,
+      checked_at: NOW,
+      last_error: null,
+      excluded: 0,
+    });
+    expect((await row("o/a")).content_hash).toBeTruthy();
+    expect(sent.filter((s) => s.url.pathname.includes("data.json"))).toEqual([]);
+    expect(contentsRequest(sent).headers.get("accept")).toBe("application/vnd.github.raw+json");
+    expect(contentsRequest(sent).headers.get("if-none-match")).toBeNull();
+  });
+
+  it("2 回目は If-None-Match 付きで、304 なら checked_at だけ進める", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    const before = await row("o/a");
+    const writes = await htmlWrites();
+
+    const sent = await cron(NOW + CYCLE);
+
+    expect(contentsRequest(sent).headers.get("if-none-match")).toBe('"o/a-1"');
+    expect(await row("o/a")).toEqual({ ...before, checked_at: NOW + CYCLE });
+    expect(await htmlWrites()).toBe(writes);
+  });
+
+  it("200 でも内容が同じなら html を書かない", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    const writes = await htmlWrites();
+    github.repo("o/a").etag = '"o/a-2"';
+
+    await cron(NOW + CYCLE);
+
+    expect(await htmlWrites()).toBe(writes);
+    expect(await row("o/a")).toMatchObject({ etag: '"o/a-2"', changed_at: NOW, checked_at: NOW + CYCLE });
+  });
+
+  it("内容が変われば html と changed_at を更新する", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    Object.assign(github.repo("o/a"), { html: "<p>new</p>", etag: '"o/a-2"' });
+
+    await cron(NOW + CYCLE);
+
+    expect(await row("o/a")).toMatchObject({ html: "<p>new</p>", etag: '"o/a-2"', changed_at: NOW + CYCLE });
+  });
+
+  it("失敗しても前回の html を残して last_error に記録し、次に成功すれば消す", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    github.fail = (s) => (s.url.pathname.endsWith("index.html") ? new Response("oops", { status: 500 }) : null);
+
+    await cron(NOW + CYCLE);
+    expect(await row("o/a")).toMatchObject({ html: "<p>o/a</p>", checked_at: NOW + CYCLE });
+    expect((await row("o/a")).last_error).toContain("500");
+
+    github.fail = () => null;
+    await cron(NOW + 2 * CYCLE);
+    expect((await row("o/a")).last_error).toBeNull();
+  });
+
+  it("D1 の行に入らない大きさなら、前回の html を残して last_error に記録する", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    // 文字数では 2,000,000 未満だが、UTF-8 では超える。
+    Object.assign(github.repo("o/a"), { html: "あ".repeat(700_000), etag: '"big"' });
+
+    await cron(NOW + CYCLE);
+
+    expect(await row("o/a")).toMatchObject({ html: "<p>o/a</p>", checked_at: NOW + CYCLE });
+    expect((await row("o/a")).last_error).toBeTruthy();
+  });
+
+  it("index.html が無い（404）リポは excluded にし、現れたら戻す", async () => {
+    github.install(1, "o/a");
+    github.repo("o/a").html = null;
+    await cron(NOW);
+    expect(await row("o/a")).toMatchObject({ excluded: 1, html: null, last_error: null });
+
+    github.repo("o/a").html = "<p>came</p>";
+    await cron(NOW + CYCLE);
+    expect(await row("o/a")).toMatchObject({ excluded: 0, html: "<p>came</p>" });
+  });
+
+  it("レート制限を受けた installation は解除まで読まず、他は読む", async () => {
+    github.install(1, "o/a", "o/b");
+    github.install(2, "p/a");
+    const reset = (NOW + 2 * 60 * MINUTE) / 1000;
+    github.fail = (s) =>
+      s.url.pathname === "/repos/o/a/contents/index.html"
+        ? new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(reset) } })
+        : null;
+    await cron(NOW);
+    github.fail = () => null;
+
+    let from = github.reads().length;
+    await cron(NOW + CYCLE);
+    expect(github.reads().slice(from)).toEqual(["p/a"]);
+
+    from = github.reads().length;
+    await cron(reset * 1000 + CYCLE);
+    expect(github.reads().slice(from).sort()).toEqual(["o/a", "o/b", "p/a"]);
+  });
+});
+
+// ---------------------------------------------------------------- 1 回の上限
+
+describe("Cron 1 回の上限", () => {
+  const many = Array.from({ length: 60 }, (_, i) => `o/r${String(i).padStart(2, "0")}`);
+
+  it("外部への要求は Workers 無料プランの 50 以内で、残りは次の回に回る", async () => {
+    github.install(1, ...many);
+    const seen = new Set<string>();
+    for (let run = 0; run < 6; run++) {
+      const from = github.reads().length;
+      const sent = await cron(NOW + run * CYCLE);
+      expect(sent.length).toBeLessThanOrEqual(50);
+      const read = github.reads().slice(from);
+      expect(read.length).toBeGreaterThan(0);
+      if (run === 0) expect(read.length).toBeLessThan(many.length);
+      read.forEach((n) => seen.add(n));
+    }
+    expect([...seen].sort()).toEqual(many);
+  });
+
+  it("checked_at が古いものから読む", async () => {
+    github.install(1, ...many);
+    await cron(NOW);
+    await db.prepare("UPDATE repos SET checked_at = ?").bind(NOW).run();
+    await db.prepare("UPDATE repos SET checked_at = ? WHERE full_name = 'o/r59'").bind(NOW - 2).run();
+    await db.prepare("UPDATE repos SET checked_at = ? WHERE full_name = 'o/r58'").bind(NOW - 1).run();
+
+    const from = github.reads().length;
+    await cron(NOW + CYCLE);
+
+    expect(github.reads().slice(from, from + 2)).toEqual(["o/r59", "o/r58"]);
+  });
+
+  it("installation が多くても 50 以内で、何回かで全部を発見する", async () => {
+    for (let id = 1; id <= 40; id++) github.install(id, `u${id}/a`);
+    for (let run = 0; run < 6; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
+    expect(await rows()).toHaveLength(40);
+    expect((await rows()).filter((r) => r.html === null)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- 発見
+
+describe("発見", () => {
+  it("installations とリポジトリの全ページをたどる", async () => {
+    github.pageSize = 1;
+    github.install(1, "o/a", "o/b");
+    github.install(2, "p/a");
+    await cron(NOW);
+    expect(await names()).toEqual(["o/a", "o/b", "p/a"]);
+  });
+
+  it("全ページ成功したら、消えたリポジトリの行を削除し、改名は追随する", async () => {
+    github.install(1, "o/a", "o/b");
+    await cron(NOW);
+    const [a] = github.installations.get(1)!;
+    github.installations.set(1, [{ ...a, name: "o/renamed" }]);
+
+    await cron(NOW + CYCLE);
+
+    expect(await names()).toEqual(["o/renamed"]);
+  });
+
+  it("アンインストールされた installation の行を削除する", async () => {
+    github.install(1, "o/a");
+    github.install(2, "p/a");
+    await cron(NOW);
+    github.installations.delete(2);
+
+    await cron(NOW + CYCLE);
+
+    expect(await names()).toEqual(["o/a"]);
+  });
+
+  it.each([
+    ["リポジトリ一覧", "/installation/repositories"],
+    ["installations", "/app/installations"],
+  ])("%s の 2 ページ目が失敗したら行を消さない", async (_label, path) => {
+    github.pageSize = 1;
+    github.install(1, "o/a", "o/b");
+    github.install(2, "p/a");
+    await cron(NOW);
+    github.fail = (s) =>
+      s.url.pathname === path && s.url.searchParams.get("page") === "2" ? new Response(null, { status: 502 }) : null;
+
+    await cron(NOW + CYCLE);
+
+    expect(await names()).toEqual(["o/a", "o/b", "p/a"]);
+  });
+
+  it("30 分経つまではリポジトリ一覧を引き直さない", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    const sent = await cron(NOW + 10 * MINUTE);
+    expect(sent.filter((s) => s.url.pathname === "/installation/repositories")).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- 秘密
+
+describe("秘密の扱い", () => {
+  it("失敗が起きても、鍵・トークンをコンソールにも last_error にも出さない", async () => {
+    github.install(1, "o/a");
+    github.fail = (s) => {
+      if (s.url.pathname.endsWith("index.html")) throw new Error(`boom ${s.headers.get("authorization")}`);
+      return null;
+    };
+    await cron(NOW);
+
+    expect((await row("o/a")).last_error).toBeTruthy();
+    expect((await row("o/a")).last_error).not.toMatch(/ghs_|PRIVATE KEY/);
+    expect(consoleSpies.flatMap((s) => s.mock.calls)).toEqual([]);
+  });
+});

@@ -72,7 +72,7 @@ describe("headline and filters", () => {
   });
 
   it("says so when nothing needs you, and uses the singular for one", async () => {
-    const one: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [] };
+    const one: RepoSnapshot = { version: 1, repo: "acme/x", source: "index.html", fetchedAt: NOW, roots: [] };
     await mount(source({ "acme/x": { snapshot: one } }));
     expect(compact(host.querySelector("h1"))).toBe("Nothing needs your turn");
     render(null, host);
@@ -545,7 +545,7 @@ describe("safe rendering", () => {
   });
   it("<script> and javascript: in input only ever become text", async () => {
     const payload = '<script>window.__pwn=1</script><img src=x onerror="window.__pwn=1">javascript:alert(1)';
-    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [evil(payload)] };
+    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "index.html", fetchedAt: NOW, roots: [evil(payload)] };
     await mount(source({ "acme/x": { snapshot: snap } }));
     await click(row("acme/x#issue1"));
     expect(host.querySelector("script, img, iframe, object, embed")).toBeNull();

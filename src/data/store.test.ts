@@ -21,7 +21,9 @@ const start = () => store.start();
 const stop = () => store.stop();
 const subscribeStore = (l: () => void) => store.subscribeStore(l);
 
-const snap = (repo: string) => JSON.stringify({ version: 1, repo, source: "data.json", fetchedAt: 1, roots: [] });
+/** 中身の無いダッシュボード。repo は取りに行ったパスから決まる。 */
+const snap = (_repo: string) => '<html><body><p class="lede">No issues yet.</p></body></html>';
+const emptySnapshot = { version: 1, repo: "o/a", source: "index.html", fetchedAt: 1, roots: [] };
 const json = (body: unknown, headers: Record<string, string> = {}, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 const text = (body: string, status = 200, headers: Record<string, string> = {}) => new Response(body, { status, headers });
@@ -78,7 +80,7 @@ describe("発見", () => {
 
   it("30 分ごとに発見し直し、消えたリポを外す", async () => {
     oneRepo("o/a");
-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
     start();
     await flush();
     oneRepo("o/z");
@@ -91,41 +93,23 @@ describe("発見", () => {
 });
 
 describe("取得", () => {
-  it("data.json を raw・no-store で読み、snapshot にする", async () => {
+  it("index.html を raw・no-store で読み、snapshot にする。data.json は読まない", async () => {
     oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+    routes["/repos/o/a/contents/index.html"] = () => text(INDEX);
     start();
     await flush();
-    const [path, init] = calls("/repos/o/a/contents/data.json")[0];
+    const [path, init] = calls("/repos/o/a/contents/index.html")[0];
     expect(path).toContain("ref=atomaton-dashboard");
     expect((init as RequestInit).cache).toBe("no-store");
     expect(new Headers((init as RequestInit).headers).get("accept")).toBe("application/vnd.github.raw+json");
     const r = getStoreState().repos["o/a"];
     expect(r.snapshot?.repo).toBe("o/a");
     expect(r.lastSuccessAt).toBe(1_000_000);
-    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(0);
+    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(0);
   });
 
-  it("data.json が 404 なら index.html を読む", async () => {
+  it("ダッシュボードとして読めなければ取得失敗にする", async () => {
     oneRepo();
-    routes["/repos/o/a/contents/index.html"] = () => text(INDEX);
-    start();
-    await flush();
-    expect(getStoreState().repos["o/a"].snapshot?.source).toBe("index.html");
-  });
-
-  it("data.json の version が不明なら index.html にフォールバックする", async () => {
-    oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text(JSON.stringify({ roots: [] }));
-    routes["/repos/o/a/contents/index.html"] = () => text(INDEX);
-    start();
-    await flush();
-    expect(getStoreState().repos["o/a"].snapshot?.source).toBe("index.html");
-  });
-
-  it("どちらも読めなければ取得失敗、どちらも 404 なら対象外", async () => {
-    oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text("garbage");
     routes["/repos/o/a/contents/index.html"] = () => text("<html></html>");
     start();
     await flush();
@@ -133,7 +117,7 @@ describe("取得", () => {
     expect(getStoreState().repos["o/a"].excluded).toBe(false);
   });
 
-  it("両方 404 のリポは対象外として記録し、次の周期では取りに行かない", async () => {
+  it("index.html が 404 のリポは対象外として記録し、次の周期では取りに行かない", async () => {
     oneRepo();
     start();
     await flush();
@@ -146,7 +130,7 @@ describe("取得", () => {
   it("ETag を If-None-Match で送り、304 では前回の snapshot を保つ", async () => {
     oneRepo();
     let n = 0;
-    routes["/repos/o/a/contents/data.json"] = (_p, init) => {
+    routes["/repos/o/a/contents/index.html"] = (_p, init) => {
       n++;
       if (n === 1) return text(snap("o/a"), 200, { etag: '"v1"' });
       expect(new Headers(init?.headers).get("if-none-match")).toBe('"v1"');
@@ -165,7 +149,7 @@ describe("取得", () => {
   it("失敗しても前回の snapshot を残す", async () => {
     oneRepo();
     let fail = false;
-    routes["/repos/o/a/contents/data.json"] = () => (fail ? text("", 500) : text(snap("o/a")));
+    routes["/repos/o/a/contents/index.html"] = () => (fail ? text("", 500) : text(snap("o/a")));
     start();
     await flush();
     fail = true;
@@ -180,14 +164,14 @@ describe("取得", () => {
 describe("周期", () => {
   it("60 秒間隔で取得する", async () => {
     oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
     start();
     await flush();
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(59_000);
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(2);
   });
 
   it("同時 4 本まで", async () => {
@@ -211,28 +195,28 @@ describe("周期", () => {
 
   it("hidden の間は止まり、visible に戻ると即時に取得する", async () => {
     oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
     start();
     await flush();
     setHidden(true);
     await vi.advanceTimersByTimeAsync(5 * 60_000);
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
     setHidden(false);
     await flush();
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(2);
   });
 
   it("reauth-required で止まり、signed-in に戻ると再開する", async () => {
     oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
     start();
     await flush();
     authListener!("reauth-required");
     await vi.advanceTimersByTimeAsync(5 * 60_000);
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
     authListener!("signed-in");
     await flush();
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(2);
   });
 });
 
@@ -240,7 +224,7 @@ describe("レート制限", () => {
   it("retry-after まで待つ", async () => {
     oneRepo();
     let limited = true;
-    routes["/repos/o/a/contents/data.json"] = () =>
+    routes["/repos/o/a/contents/index.html"] = () =>
       limited ? text("", 429, { "retry-after": "300" }) : text(snap("o/a"));
     start();
     await flush();
@@ -249,16 +233,16 @@ describe("レート制限", () => {
     expect(getStoreState().repos).toEqual({});
     limited = false;
     await vi.advanceTimersByTimeAsync(299_000);
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
+    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(2);
     expect(getStoreState().rateLimitedUntil).toBeNull();
     expect(getStoreState().repos["o/a"].snapshot).not.toBeNull();
   });
 
   it("403 は x-ratelimit-reset（epoch 秒）まで待つ", async () => {
     oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text("", 403, { "x-ratelimit-reset": "1200" });
+    routes["/repos/o/a/contents/index.html"] = () => text("", 403, { "x-ratelimit-reset": "1200" });
     start();
     await flush();
     expect(getStoreState().rateLimitedUntil).toBe(1_200_000);
@@ -266,7 +250,7 @@ describe("レート制限", () => {
 
   it("待機中は refreshNow も取得しない", async () => {
     oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text("", 429, { "retry-after": "300" });
+    routes["/repos/o/a/contents/index.html"] = () => text("", 429, { "retry-after": "300" });
     start();
     await flush();
     const n = fetchMock.mock.calls.length;
@@ -278,7 +262,7 @@ describe("レート制限", () => {
 describe("購読", () => {
   it("状態が変わると listener が呼ばれる", async () => {
     oneRepo();
-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+    routes["/repos/o/a/contents/index.html"] = () => text(snap("o/a"));
     const l = vi.fn();
     const off = subscribeStore(l);
     start();
@@ -289,7 +273,7 @@ describe("購読", () => {
 });
 
 describe("キャッシュと表示用の状態", () => {
-  const cached = { version: 1, login: "me", syncedAt: 500, repos: { "o/a": { snapshot: JSON.parse(snap("o/a")), lastSuccessAt: 400, lastError: null, excluded: false } } };
+  const cached = { version: 1, login: "me", syncedAt: 500, repos: { "o/a": { snapshot: emptySnapshot, lastSuccessAt: 400, lastError: null, excluded: false } } };
   const reload = async () => {
     vi.resetModules();
     store = await import("./store");
@@ -349,7 +333,7 @@ describe("キャッシュと表示用の状態", () => {
     oneRepo();
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
-    routes["/repos/o/a/contents/data.json"] = async () => {
+    routes["/repos/o/a/contents/index.html"] = async () => {
       await gate;
       return text(snap("o/a"));
     };
@@ -368,7 +352,7 @@ describe("キャッシュと表示用の状態", () => {
     localStorage.setItem("hub.cache.v1", JSON.stringify({ ...cached, login: "someone-else" }));
     await reload();
     oneRepo("o/b");
-    routes["/repos/o/b/contents/data.json"] = () => text(snap("o/b"));
+    routes["/repos/o/b/contents/index.html"] = () => text(snap("o/b"));
     start();
     await flush();
     expect(Object.keys(getStoreState().repos)).toEqual(["o/b"]);
@@ -388,7 +372,7 @@ describe("キャッシュと表示用の状態", () => {
   it("失敗したリポは前回の内容を保ち、失敗一覧に出る", async () => {
     oneRepo();
     let fail = false;
-    routes["/repos/o/a/contents/data.json"] = () => (fail ? text("", 500) : text(snap("o/a")));
+    routes["/repos/o/a/contents/index.html"] = () => (fail ? text("", 500) : text(snap("o/a")));
     start();
     await flush();
     expect(getStoreState().failed).toEqual([]);
@@ -400,16 +384,13 @@ describe("キャッシュと表示用の状態", () => {
 
   it("差し替えで新規・状態が変わったノードを changed に出す", async () => {
     oneRepo();
-    const withNodes = (state: string, extra: boolean) =>
-      JSON.stringify({
-        version: 1, repo: "o/a", source: "data.json", fetchedAt: 1,
-        roots: [
-          { kind: "issue", number: 1, title: "t", state, updatedAt: 1, author: null, agent: null, agentLive: false, commenters: [], children: [] },
-          ...(extra ? [{ kind: "issue", number: 2, title: "u", state: "open", updatedAt: 1, author: null, agent: null, agentLive: false, commenters: [], children: [] }] : []),
-        ],
-      });
+    const withNodes = (state: string, extra: boolean) => {
+      const row = (n: number, rowState: string) =>
+        `<section class="tree"><div class="row root" data-kind="issue" data-num="${n}" data-state="${rowState}" data-updated="1"><span class="ttl">t</span></div></section>`;
+      return `<html><body>${row(1, state)}${extra ? row(2, "open") : ""}</body></html>`;
+    };
     let body = withNodes("open", false);
-    routes["/repos/o/a/contents/data.json"] = () => text(body);
+    routes["/repos/o/a/contents/index.html"] = () => text(body);
     start();
     await flush();
     expect(getStoreState().changed).toEqual([]);
