@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:36:45.603Z",
-  "runNumber": "121",
+  "generatedAt": "2026-12-22T16:37:05.746Z",
+  "runNumber": "122",
   "issues": [
     {
       "number": 80,
@@ -86,7 +86,7 @@
                   "state": "OPEN",
                   "draft": true,
                   "checks": "FAILURE",
-                  "updatedAt": "2026-12-22T16:36:43Z"
+                  "updatedAt": "2026-12-22T16:36:57Z"
                 }
               ]
             },
@@ -162,14 +162,14 @@
       "number": 92,
       "title": "get_workflow_run がジョブを一部しか返さず、失敗したジョブに辿れないことがある",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/92",
-      "state": "open",
+      "state": "running",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T16:35:07Z",
+      "updatedAt": "2026-12-22T16:37:04Z",
       "prs": []
     },
     {
