@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { DisplayState } from "../model/derive";
-import { nodeKey as changedKey } from "../model/derive";
+import { newIssueUrl, nodeKey as changedKey } from "../model/derive";
 import { ago, repoShort, shortAge } from "./format";
 import { STATE_WORD } from "./states";
 import { childCounts, issueLabel, prLabel, type Counts, type TreeItem } from "./tree";
@@ -188,10 +188,17 @@ export function RepoHead(props: {
     <div
       class={`rh${props.selected ? " selected" : ""}${item && props.onToggle ? " clickable" : ""}${quiet ? " quiet" : ""}`}
       data-key={item?.key}
-      onClick={item && props.onToggle ? () => props.onToggle!(item.key) : undefined}
+      // リンクの click は開閉に数えない。伝播は止めず、document 側で拾う処理には届かせる。
+      onClick={item && props.onToggle ? (ev) => (ev.target as Element).closest("a") || props.onToggle!(item.key) : undefined}
     >
       {item ? <Chevron item={item} onToggle={props.onToggle} /> : null}
       <h2 class="rn" title={props.repo}>{repoShort(props.repo)}</h2>
+      {/* 文字を持たせない。見出しの読みは名前と件数だけにする。 */}
+      <a class="ni" href={newIssueUrl(props.repo)} target="_blank" rel="noopener noreferrer" aria-label={`New Issue in ${props.repo}`} title="New Issue">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+      </a>
       <span class="pls">
         {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
         {c.stale ? <em class="pl s">{STATE_WORD.stale} {c.stale}</em> : null}

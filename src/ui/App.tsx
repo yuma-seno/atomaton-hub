@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AuthState } from "../auth";
-import { buildTrees, countByDisplayState, nodeUrl, type TreeEntry } from "../model/derive";
+import { buildTrees, countByDisplayState, newIssueUrl, nodeUrl, type TreeEntry } from "../model/derive";
 import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
 import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
 import { IssueDialog } from "./IssueDialog";
+import { NewIssueDialog } from "./NewIssueDialog";
 import { Bell, type NotifyPort, useUnread } from "./Notifications";
 import { notifications } from "../notify/store";
 import type { NotifyEvent } from "../notify/store";
@@ -47,7 +48,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const [view, setViewState] = useState<ViewChoice>(loadView);
   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [overlay, setOverlay] = useState<"help" | "settings" | "status" | null>(null);
+  const [overlay, setOverlay] = useState<"help" | "settings" | "status" | "new-issue" | null>(null);
   const [dialogKey, setDialogKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
@@ -251,6 +252,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         bell={<Bell store={notify} now={now} onOpen={openEvent} />}
         theme={theme}
         onTheme={cycleTheme}
+        onNewIssue={() => setOverlay("new-issue")}
         onRefresh={() => source.refreshNow()}
         onSettings={() => setOverlay("settings")}
         onStatus={() => setOverlay("status")}
@@ -284,6 +286,16 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
       )}
       {dialog ? (
         <IssueDialog repo={dialog.repo} entry={dialog.entry} now={now} changed={changed} onOpenTab={openUrl} onSelect={setDialogKey} onClose={() => setDialogKey(null)} />
+      ) : null}
+      {overlay === "new-issue" ? (
+        <NewIssueDialog
+          repos={repoNames}
+          onPick={(repo) => {
+            openUrl(newIssueUrl(repo));
+            setOverlay(null);
+          }}
+          onClose={() => setOverlay(null)}
+        />
       ) : null}
       {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
       {overlay === "settings" ? <SettingsDialog settings={settings} onChange={changeSettings} onClose={() => setOverlay(null)} /> : null}
