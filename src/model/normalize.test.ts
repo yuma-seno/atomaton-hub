@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import html from "./fixtures/index.html?raw";
-import { parseIndexHtml } from "./normalize";
+import json from "./fixtures/data.json?raw";
+import { parseDataJson, parseIndexHtml } from "./normalize";
 import type { Node, RepoSnapshot } from "./types";
 
 const ctx = { repo: "acme/widgets", fetchedAt: 123 };
@@ -90,5 +91,45 @@ describe("parseIndexHtml", () => {
   it("rejects a tree whose row has an unknown state", () => {
     const bad = html.replace('data-state="running"', 'data-state="bogus"').replace('data-num="1" data-state="needs"', 'data-num="1" data-state="bogus"');
     expect(parseIndexHtml(bad, ctx)).toMatchObject({ ok: false, reason: "invalid-shape" });
+  });
+});
+
+describe("parseDataJson", () => {
+  it("accepts the v1 fixture and overrides repo / fetchedAt with the caller's", () => {
+    const r = parseDataJson(json, { repo: "other/repo", fetchedAt: 9 });
+    expect(r.ok && r.snapshot).toMatchObject({ version: 1, repo: "other/repo", source: "data.json", fetchedAt: 9 });
+    expect(r.ok && r.snapshot.roots[0].children[1]).toMatchObject({ number: 3, state: "running", agentLive: true });
+  });
+
+  it("reports invalid JSON", () => {
+    expect(parseDataJson("{", ctx)).toMatchObject({ ok: false, reason: "invalid-json" });
+  });
+
+  it("reports a missing version so the caller can fall back to index.html", () => {
+    const { version: _v, ...rest } = JSON.parse(json);
+    expect(parseDataJson(JSON.stringify(rest), ctx)).toMatchObject({ ok: false, reason: "no-version" });
+  });
+
+  it("reports an unreadable version distinctly from a bad shape", () => {
+    expect(parseDataJson(JSON.stringify({ ...JSON.parse(json), version: 2 }), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
+    expect(parseDataJson(JSON.stringify({ ...JSON.parse(json), version: "1" }), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
+  });
+
+  it.each([
+    ["non-object", "[]"],
+    ["bad repo", (d: any) => ({ ...d, repo: "nope" })],
+    ["roots not an array", (d: any) => ({ ...d, roots: {} })],
+    ["unknown state", (d: any) => { d.roots[0].state = "stale"; return d; }],
+    ["unknown kind", (d: any) => { d.roots[0].kind = "discussion"; return d; }],
+    ["non-integer number", (d: any) => { d.roots[0].number = 1.5; return d; }],
+    ["string updatedAt", (d: any) => { d.roots[0].updatedAt = "2026-12-01"; return d; }],
+    ["non-string commenter", (d: any) => { d.roots[0].commenters = [1]; return d; }],
+    ["missing agentLive", (d: any) => { delete d.roots[0].agentLive; return d; }],
+    ["bad nested child", (d: any) => { d.roots[0].children[0].title = 5; return d; }],
+  ])("rejects %s", (_name, mutate) => {
+    const text = typeof mutate === "string" ? mutate : JSON.stringify(mutate(JSON.parse(json)));
+    const r = parseDataJson(text, ctx);
+    expect(r.ok).toBe(false);
+    if (!r.ok && typeof mutate !== "string") expect(r.reason).toBe("invalid-shape");
   });
 });

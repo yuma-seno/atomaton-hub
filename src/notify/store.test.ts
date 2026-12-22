@@ -13,7 +13,7 @@ const H = 3_600_000;
 const node = (number: number, state: State, updatedAt = 0, title = `t${number}`): Node => ({
   kind: "issue", number, title, state, updatedAt, author: null, agent: null, agentLive: false, commenters: [], children: [],
 });
-const snap = (roots: Node[], fetchedAt = 1000, repo = "o/r"): RepoSnapshot => ({ version: 1, repo, source: "index.html", fetchedAt, roots });
+const snap = (roots: Node[], fetchedAt = 1000, repo = "o/r"): RepoSnapshot => ({ version: 1, repo, source: "data.json", fetchedAt, roots });
 const ingest = (prev: Record<string, RepoSnapshot | null>, next: Record<string, RepoSnapshot | null>) => n.notifications.ingest(prev, next);
 
 describe("detect", () => {

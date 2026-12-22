@@ -13,9 +13,10 @@ const CYCLE = 30 * MINUTE;
 interface FakeRepo {
   id: number;
   name: string;
-  /** null は dashboard ブランチ（index.html）が無い。 */
-  html: string | null;
+  /** null は dashboard ブランチ（data.json）が無い。 */
+  data: string | null;
   etag: string;
+  private?: boolean;
 }
 
 interface Sent {
@@ -35,7 +36,7 @@ class FakeGitHub {
   install(installationId: number, ...names: string[]) {
     this.installations.set(
       installationId,
-      names.map((name, i) => ({ id: installationId * 1000 + i, name, html: `<p>${name}</p>`, etag: `"${name}-1"` })),
+      names.map((name, i) => ({ id: installationId * 1000 + i, name, data: `{"repo":"${name}"}`, etag: `"${name}-1"` })),
     );
   }
 
@@ -43,9 +44,9 @@ class FakeGitHub {
     return [...this.installations.values()].flat().find((r) => r.name === name)!;
   }
 
-  /** index.html の取得だけ（要求順の repo 名）。 */
+  /** data.json の取得だけ（要求順の repo 名）。 */
   reads(): string[] {
-    return this.sent.flatMap((s) => /^\/repos\/(.+)\/contents\/index\.html$/.exec(s.url.pathname)?.[1] ?? []);
+    return this.sent.flatMap((s) => /^\/repos\/(.+)\/contents\/data\.json$/.exec(s.url.pathname)?.[1] ?? []);
   }
 
   readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -72,15 +73,15 @@ class FakeGitHub {
     const repos = this.installations.get(Number(/^ghs_(\d+)$/.exec(bearer)?.[1]));
     if (!repos) return new Response(null, { status: 401 });
     if (url.pathname === "/installation/repositories") {
-      const listed = repos.map((r) => ({ id: r.id, full_name: r.name }));
+      const listed = repos.map((r) => ({ id: r.id, full_name: r.name, private: r.private ?? false }));
       return this.page(url, listed, (items) => ({ total_count: listed.length, repositories: items }));
     }
-    const file = repos.find((r) => url.pathname === `/repos/${r.name}/contents/index.html`);
-    if (!file || file.html === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
+    const file = repos.find((r) => url.pathname === `/repos/${r.name}/contents/data.json`);
+    if (!file || file.data === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
       return new Response(null, { status: 404 });
     }
     if (headers.get("if-none-match") === file.etag) return new Response(null, { status: 304 });
-    return new Response(file.html, { headers: { etag: file.etag } });
+    return new Response(file.data, { headers: { etag: file.etag } });
   }
 
   private page<T>(url: URL, items: T[], wrap: (items: T[]) => unknown): Response {
@@ -116,10 +117,10 @@ beforeAll(async () => {
       await db.prepare(statement).run();
     }
   }
-  // html 列への書き込みは、同じ値でも数える。
-  await db.prepare("CREATE TABLE html_writes (repo_id INTEGER)").run();
+  // data 列への書き込みは、同じ値でも数える。
+  await db.prepare("CREATE TABLE data_writes (repo_id INTEGER)").run();
   await db
-    .prepare("CREATE TRIGGER count_html AFTER UPDATE OF html ON repos BEGIN INSERT INTO html_writes VALUES (new.repo_id); END")
+    .prepare("CREATE TRIGGER count_data AFTER UPDATE OF data ON repos BEGIN INSERT INTO data_writes VALUES (new.repo_id); END")
     .run();
 
   const pair = (await crypto.subtle.generateKey(
@@ -157,7 +158,7 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  await db.batch(["repos", "sync_state", "html_writes"].map((t) => db.prepare(`DELETE FROM ${t}`)));
+  await db.batch(["repos", "sync_state", "data_writes"].map((t) => db.prepare(`DELETE FROM ${t}`)));
 });
 
 /** その時刻に Cron を 1 回起こし、この回に GitHub へ送ったものを返す。 */
@@ -181,7 +182,7 @@ interface Row {
   full_name: string;
   etag: string | null;
   content_hash: string | null;
-  html: string | null;
+  data: string | null;
   changed_at: number | null;
   checked_at: number | null;
   last_error: string | null;
@@ -191,9 +192,9 @@ interface Row {
 const rows = async () => (await db.prepare("SELECT * FROM repos ORDER BY full_name").all<Row>()).results;
 const row = async (name: string) => (await rows()).find((r) => r.full_name === name)!;
 const names = async () => (await rows()).map((r) => r.full_name);
-const htmlWrites = async () =>
-  (await db.prepare("SELECT COUNT(*) AS n FROM html_writes").first<{ n: number }>())!.n;
-const contentsRequest = (sent: Sent[]) => sent.find((s) => s.url.pathname.endsWith("/contents/index.html"))!;
+const dataWrites = async () =>
+  (await db.prepare("SELECT COUNT(*) AS n FROM data_writes").first<{ n: number }>())!.n;
+const contentsRequest = (sent: Sent[]) => sent.find((s) => s.url.pathname.endsWith("/contents/data.json"))!;
 
 const decode = (part: string) => Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
@@ -244,8 +245,8 @@ describe("GitHub App の認証", () => {
 
 // ---------------------------------------------------------------- 取得
 
-describe("index.html の取得", () => {
-  it("初回の Cron で発見から保存まで行う。読むのは index.html だけ", async () => {
+describe("data.json の取得", () => {
+  it("初回の Cron で発見から保存まで行う。読むのは data.json だけ", async () => {
     github.install(1, "o/a");
     const sent = await cron(NOW);
 
@@ -253,14 +254,14 @@ describe("index.html の取得", () => {
       repo_id: 1000,
       installation_id: 1,
       etag: '"o/a-1"',
-      html: "<p>o/a</p>",
+      data: '{"repo":"o/a"}',
       changed_at: NOW,
       checked_at: NOW,
       last_error: null,
       excluded: 0,
     });
     expect((await row("o/a")).content_hash).toBeTruthy();
-    expect(sent.filter((s) => s.url.pathname.includes("data.json"))).toEqual([]);
+    expect(sent.filter((s) => s.url.pathname.includes("index.html"))).toEqual([]);
     expect(contentsRequest(sent).headers.get("accept")).toBe("application/vnd.github.raw+json");
     expect(contentsRequest(sent).headers.get("if-none-match")).toBeNull();
   });
@@ -269,44 +270,44 @@ describe("index.html の取得", () => {
     github.install(1, "o/a");
     await cron(NOW);
     const before = await row("o/a");
-    const writes = await htmlWrites();
+    const writes = await dataWrites();
 
     const sent = await cron(NOW + CYCLE);
 
     expect(contentsRequest(sent).headers.get("if-none-match")).toBe('"o/a-1"');
     expect(await row("o/a")).toEqual({ ...before, checked_at: NOW + CYCLE });
-    expect(await htmlWrites()).toBe(writes);
+    expect(await dataWrites()).toBe(writes);
   });
 
-  it("200 でも内容が同じなら html を書かない", async () => {
+  it("200 でも内容が同じなら data を書かない", async () => {
     github.install(1, "o/a");
     await cron(NOW);
-    const writes = await htmlWrites();
+    const writes = await dataWrites();
     github.repo("o/a").etag = '"o/a-2"';
 
     await cron(NOW + CYCLE);
 
-    expect(await htmlWrites()).toBe(writes);
+    expect(await dataWrites()).toBe(writes);
     expect(await row("o/a")).toMatchObject({ etag: '"o/a-2"', changed_at: NOW, checked_at: NOW + CYCLE });
   });
 
-  it("内容が変われば html と changed_at を更新する", async () => {
+  it("内容が変われば data と changed_at を更新する", async () => {
     github.install(1, "o/a");
     await cron(NOW);
-    Object.assign(github.repo("o/a"), { html: "<p>new</p>", etag: '"o/a-2"' });
+    Object.assign(github.repo("o/a"), { data: '{"repo":"new"}', etag: '"o/a-2"' });
 
     await cron(NOW + CYCLE);
 
-    expect(await row("o/a")).toMatchObject({ html: "<p>new</p>", etag: '"o/a-2"', changed_at: NOW + CYCLE });
+    expect(await row("o/a")).toMatchObject({ data: '{"repo":"new"}', etag: '"o/a-2"', changed_at: NOW + CYCLE });
   });
 
-  it("失敗しても前回の html を残して last_error に記録し、次に成功すれば消す", async () => {
+  it("失敗しても前回の data を残して last_error に記録し、次に成功すれば消す", async () => {
     github.install(1, "o/a");
     await cron(NOW);
-    github.fail = (s) => (s.url.pathname.endsWith("index.html") ? new Response("oops", { status: 500 }) : null);
+    github.fail = (s) => (s.url.pathname.endsWith("data.json") ? new Response("oops", { status: 500 }) : null);
 
     await cron(NOW + CYCLE);
-    expect(await row("o/a")).toMatchObject({ html: "<p>o/a</p>", checked_at: NOW + CYCLE });
+    expect(await row("o/a")).toMatchObject({ data: '{"repo":"o/a"}', checked_at: NOW + CYCLE });
     expect((await row("o/a")).last_error).toContain("500");
 
     github.fail = () => null;
@@ -314,27 +315,27 @@ describe("index.html の取得", () => {
     expect((await row("o/a")).last_error).toBeNull();
   });
 
-  it("D1 の行に入らない大きさなら、前回の html を残して last_error に記録する", async () => {
+  it("D1 の行に入らない大きさなら、前回の data を残して last_error に記録する", async () => {
     github.install(1, "o/a");
     await cron(NOW);
     // 文字数では 2,000,000 未満だが、UTF-8 では超える。
-    Object.assign(github.repo("o/a"), { html: "あ".repeat(700_000), etag: '"big"' });
+    Object.assign(github.repo("o/a"), { data: "あ".repeat(700_000), etag: '"big"' });
 
     await cron(NOW + CYCLE);
 
-    expect(await row("o/a")).toMatchObject({ html: "<p>o/a</p>", checked_at: NOW + CYCLE });
+    expect(await row("o/a")).toMatchObject({ data: '{"repo":"o/a"}', checked_at: NOW + CYCLE });
     expect((await row("o/a")).last_error).toBeTruthy();
   });
 
-  it("index.html が無い（404）リポは excluded にし、現れたら戻す", async () => {
+  it("data.json が無い（404）リポは excluded にし、現れたら戻す", async () => {
     github.install(1, "o/a");
-    github.repo("o/a").html = null;
+    github.repo("o/a").data = null;
     await cron(NOW);
-    expect(await row("o/a")).toMatchObject({ excluded: 1, html: null, last_error: null });
+    expect(await row("o/a")).toMatchObject({ excluded: 1, data: null, last_error: null });
 
-    github.repo("o/a").html = "<p>came</p>";
+    github.repo("o/a").data = '{"repo":"came"}';
     await cron(NOW + CYCLE);
-    expect(await row("o/a")).toMatchObject({ excluded: 0, html: "<p>came</p>" });
+    expect(await row("o/a")).toMatchObject({ excluded: 0, data: '{"repo":"came"}' });
   });
 
   it("レート制限を受けた installation は解除まで読まず、他は読む", async () => {
@@ -342,7 +343,7 @@ describe("index.html の取得", () => {
     github.install(2, "p/a");
     const reset = (NOW + 2 * 60 * MINUTE) / 1000;
     github.fail = (s) =>
-      s.url.pathname === "/repos/o/a/contents/index.html"
+      s.url.pathname === "/repos/o/a/contents/data.json"
         ? new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(reset) } })
         : null;
     await cron(NOW);
@@ -395,7 +396,7 @@ describe("Cron 1 回の上限", () => {
     for (let id = 1; id <= 40; id++) github.install(id, `u${id}/a`);
     for (let run = 0; run < 6; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
     expect(await rows()).toHaveLength(40);
-    expect((await rows()).filter((r) => r.html === null)).toEqual([]);
+    expect((await rows()).filter((r) => r.data === null)).toEqual([]);
   });
 });
 
@@ -430,6 +431,8 @@ describe("発見", () => {
     await cron(NOW + CYCLE);
 
     expect(await names()).toEqual(["o/a"]);
+    const state = (await db.prepare("SELECT installation_id FROM sync_state").all()).results;
+    expect(state).toEqual([{ installation_id: 1 }]);
   });
 
   it.each([
@@ -457,13 +460,52 @@ describe("発見", () => {
   });
 });
 
+// ---------------------------------------------------------------- アカウントの分離
+
+describe("アカウント（installation）の分離", () => {
+  it("private を含む全リポジトリを、それを持つ installation のキーで保存し、その token でだけ読む", async () => {
+    github.install(1, "o/public", "o/private");
+    github.install(2, "p/private");
+    github.repo("o/private").private = true;
+    github.repo("p/private").private = true;
+
+    const sent = await cron(NOW);
+
+    expect((await rows()).map((r) => [r.installation_id, r.full_name, r.data])).toEqual([
+      [1, "o/private", '{"repo":"o/private"}'],
+      [1, "o/public", '{"repo":"o/public"}'],
+      [2, "p/private", '{"repo":"p/private"}'],
+    ]);
+    const tokens = sent.flatMap((s) => {
+      const repo = /^\/repos\/(.+)\/contents\//.exec(s.url.pathname)?.[1];
+      return repo ? [[repo, s.headers.get("authorization")!.split("_")[1]]] : [];
+    });
+    expect(tokens.sort()).toEqual([["o/private", "1"], ["o/public", "1"], ["p/private", "2"]]);
+  });
+
+  it("別のアカウントへ移ったリポジトリに、前のアカウントで保存した内容を引き継がない", async () => {
+    github.install(1, "o/a");
+    github.install(2);
+    await cron(NOW);
+    const [moved] = github.installations.get(1)!;
+    github.installations.set(1, []);
+    github.installations.set(2, [{ ...moved, name: "p/a" }]);
+    // 移った先の取得はまだ成功していない。
+    github.fail = (s) => (s.url.pathname.endsWith("data.json") ? new Response(null, { status: 502 }) : null);
+
+    await cron(NOW + CYCLE);
+
+    expect((await rows()).map((r) => [r.installation_id, r.full_name, r.data, r.etag])).toEqual([[2, "p/a", null, null]]);
+  });
+});
+
 // ---------------------------------------------------------------- 秘密
 
 describe("秘密の扱い", () => {
   it("失敗が起きても、鍵・トークンをコンソールにも last_error にも出さない", async () => {
     github.install(1, "o/a");
     github.fail = (s) => {
-      if (s.url.pathname.endsWith("index.html")) throw new Error(`boom ${s.headers.get("authorization")}`);
+      if (s.url.pathname.endsWith("data.json")) throw new Error(`boom ${s.headers.get("authorization")}`);
       return null;
     };
     await cron(NOW);

@@ -1,14 +1,16 @@
 CREATE TABLE repos (
-  repo_id INTEGER PRIMARY KEY,
   installation_id INTEGER NOT NULL,
+  repo_id INTEGER NOT NULL,
   full_name TEXT NOT NULL,
   etag TEXT,
   content_hash TEXT,
-  html TEXT,
+  data TEXT,
   changed_at INTEGER,
   checked_at INTEGER,
   last_error TEXT,
-  excluded INTEGER NOT NULL DEFAULT 0
+  excluded INTEGER NOT NULL DEFAULT 0,
+  -- アカウントごとにキーを分ける。移管されたリポジトリが前のアカウントの行を引き継がないように。
+  PRIMARY KEY (installation_id, repo_id)
 );
 CREATE INDEX repos_checked_at ON repos (checked_at);
 CREATE TABLE sync_state (

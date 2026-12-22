@@ -13,7 +13,7 @@ function node(number: number, state: Node["state"], ageMs: number, children: Nod
     agentLive: false, commenters: [], children,
   };
 }
-const snap = (repo: string, ...roots: Node[]): RepoSnapshot => ({ version: 1, repo, source: "index.html", fetchedAt: NOW, roots });
+const snap = (repo: string, ...roots: Node[]): RepoSnapshot => ({ version: 1, repo, source: "data.json", fetchedAt: NOW, roots });
 
 describe("aggregateState", () => {
   it("is the strongest state in the subtree: needs > running > open > done", () => {
