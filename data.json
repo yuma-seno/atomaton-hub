@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T17:25:38.931Z",
-  "runNumber": "133",
+  "generatedAt": "2026-12-22T17:28:16.762Z",
+  "runNumber": "132",
   "issues": [
     {
       "number": 80,
@@ -22,16 +22,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-22T16:34:53Z",
+          "updatedAt": "2026-12-22T17:26:43Z",
           "prs": [
             {
               "number": 85,
               "title": "Issue 行をアコーディオンにし、Stalled を廃止する",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/85",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-22T17:25:36Z"
+              "updatedAt": "2026-12-22T17:27:02Z"
             }
           ]
         },
@@ -62,7 +62,7 @@
                   "state": "OPEN",
                   "draft": true,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-22T17:25:18Z"
+                  "updatedAt": "2026-12-22T17:28:13Z"
                 }
               ]
             },
