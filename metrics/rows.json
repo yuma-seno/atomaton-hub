@@ -3998,6 +3998,49 @@
       ]
     },
     {
+      "path": "sessions/issue-82/reviewer.json",
+      "agent": "reviewer",
+      "messages": 25,
+      "calls": 9,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 2,
+        "get_workflow_run": 1,
+        "get_issue_comments": 1,
+        "get_job_log": 3,
+        "grep": 2
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-22T16:16:30Z",
+          "ended": "2026-12-22T16:17:06Z",
+          "seconds": 36,
+          "ended_because": "completed",
+          "messages": 25,
+          "compactions": 0,
+          "iterations": 7,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 2
+            },
+            "github": {
+              "get_issue_comments": 1,
+              "get_job_log": 3,
+              "get_workflow_run": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-83/engineer.json",
       "agent": "engineer",
       "messages": 46,
@@ -4941,6 +4984,38 @@
     }
   ],
   "ghCalls": [
+    {
+      "runId": "51105827150",
+      "attempt": "1",
+      "workflow": "Atomaton Runner",
+      "job": "run",
+      "at": "2026-12-22T16:17:07.990Z",
+      "counts": {
+        "api rate_limit": 2,
+        "api repos/:repo/issues/:n": 19,
+        "api repos/:repo/git/matching-refs/heads/atomaton/issue-81": 1,
+        "api graphql": 41,
+        "api repos/:repo/git/matching-refs/heads/atomaton/issue-80": 2,
+        "api repos/:repo/pulls": 2,
+        "api repos/:repo/merges": 1,
+        "api repos/:repo/issues/:n/comments": 19,
+        "pr list": 1,
+        "api repos/:repo/issues/comments/:n": 3,
+        "api repos/:repo/collaborators": 1,
+        "label create": 2,
+        "api repos/:repo/issues/:n/labels": 2,
+        "api repos/:repo/actions/runs/:n": 1,
+        "run list": 12,
+        "api repos/:repo/issues/comments": 1,
+        "api repos/:repo/actions/artifacts": 1,
+        "api repos/:repo/actions/artifacts/:n/zip": 59,
+        "workflow run": 1
+      },
+      "coreUsed": {
+        "start": 213,
+        "end": 480
+      }
+    },
     {
       "runId": "51105944602",
       "attempt": "1",
