@@ -20,6 +20,7 @@ export interface HeaderProps {
   bell: ComponentChildren;
   theme: ThemeChoice;
   onTheme: () => void;
+  onNewIssue: () => void;
   onRefresh: () => void;
   onStatus: () => void;
   onHelp: () => void;
@@ -54,6 +55,7 @@ export function Header(p: HeaderProps) {
       <button type="button" class="btn" onClick={p.onTheme} title="Theme (t)" aria-label={`Theme: ${THEME_LABEL[p.theme]}`}>
         {THEME_LABEL[p.theme]}
       </button>
+      <button type="button" class="btn" aria-haspopup="dialog" onClick={p.onNewIssue}>New Issue</button>
       <div class="menu">
         <button type="button" class="btn" aria-label="Menu" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
         {menu ? (

@@ -169,9 +169,15 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
 .dialog .actions button { border: 1px solid var(--ln); border-radius: 6px; padding: 4px 10px; background: var(--sf); }
 .repo-list ul { margin: 0; padding-left: 18px; max-height: 50vh; overflow: auto; }
 .repo-list li.failed { color: var(--nd); }
+.repo-pick ul { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+.repo-pick li button { width: 100%; text-align: left; border: 0; border-radius: 6px; background: none; padding: 7px 8px; overflow-wrap: anywhere; }
+.repo-pick li button:hover { background: var(--bg2); }
+.ni { display: inline-flex; padding: 4px; border: 1px solid var(--ln); border-radius: 6px; color: var(--tx2); background: var(--sf); }
+.ni:hover { background: var(--bg2); color: var(--tx); }
+.ni svg { width: 14px; height: 14px; }
 
 @media (max-width: 600px) {
-  .top { padding: 10px 14px; gap: 8px; }
+  .top { padding: 10px 14px; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   .upd { font-size: 12px; }
   .upd i { width: 36px; margin-left: 6px; }
   .btn { padding: 4px 8px; }

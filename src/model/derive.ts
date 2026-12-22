@@ -30,6 +30,11 @@ export function nodeUrl(repo: string, node: Pick<Node, "kind" | "number">): stri
   return `https://github.com/${repo}/${node.kind === "pr" ? "pull" : "issues"}/${node.number}`;
 }
 
+/** GitHub 標準の Issue 作成画面。 */
+export function newIssueUrl(repo: string): string {
+  return `https://github.com/${repo}/issues/new`;
+}
+
 export interface AncestorRef {
   kind: Node["kind"];
   number: number;

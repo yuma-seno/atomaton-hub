@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AuthState } from "../auth";
-import { buildTrees, countByState } from "../model/derive";
+import { buildTrees, countByState, newIssueUrl } from "../model/derive";
 import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
 import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
+import { NewIssueDialog } from "./NewIssueDialog";
 import { Bell, type NotifyPort, useUnread } from "./Notifications";
 import { notifications } from "../notify/store";
 import type { NotifyEvent } from "../notify/store";
@@ -45,7 +46,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const [status, setStatus] = useState<StatusFilter>("needs");
   const [view, setViewState] = useState<ViewChoice>(loadView);
   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
-  const [overlay, setOverlay] = useState<"help" | "status" | null>(null);
+  const [overlay, setOverlay] = useState<"help" | "status" | "new-issue" | null>(null);
   // 詳細を開いている行。
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
@@ -237,6 +238,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         bell={<Bell store={notify} now={now} onOpen={openEvent} />}
         theme={theme}
         onTheme={cycleTheme}
+        onNewIssue={() => setOverlay("new-issue")}
         onRefresh={() => source.refreshNow()}
         onStatus={() => setOverlay("status")}
         onHelp={() => setOverlay("help")}
@@ -267,6 +269,16 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
           )}
         </main>
       )}
+      {overlay === "new-issue" ? (
+        <NewIssueDialog
+          repos={repoNames}
+          onPick={(repo) => {
+            openUrl(newIssueUrl(repo));
+            setOverlay(null);
+          }}
+          onClose={() => setOverlay(null)}
+        />
+      ) : null}
       {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
       {overlay === "status" ? <StatusDialog entries={entries} failed={state.failed} now={now} installUrl={installUrl} onClose={() => setOverlay(null)} /> : null}
     </div>
