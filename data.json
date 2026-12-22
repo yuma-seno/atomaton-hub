@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:43:46.785Z",
-  "runNumber": "123",
+  "generatedAt": "2026-12-22T16:58:06.794Z",
+  "runNumber": "125",
   "issues": [
+    {
+      "number": 92,
+      "title": "get_workflow_run がジョブを一部しか返さず、失敗したジョブに辿れないことがある",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/92",
+      "state": "needs",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-22T16:47:38Z",
+      "prs": []
+    },
     {
       "number": 80,
       "title": "githubとの同期をworker側で行うようにする",
@@ -31,7 +45,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-22T16:36:25Z"
+              "updatedAt": "2026-12-22T16:47:01Z"
             }
           ]
         },
@@ -55,7 +69,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-22T16:36:24Z"
+              "updatedAt": "2026-12-22T16:58:04Z"
             }
           ]
         },
@@ -86,7 +100,7 @@
                   "state": "OPEN",
                   "draft": true,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-22T16:43:43Z"
+                  "updatedAt": "2026-12-22T16:51:58Z"
                 }
               ]
             },
@@ -110,7 +124,7 @@
                   "state": "OPEN",
                   "draft": false,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-22T16:42:20Z"
+                  "updatedAt": "2026-12-22T16:49:08Z"
                 }
               ]
             },
@@ -159,31 +173,17 @@
       "prs": []
     },
     {
-      "number": 92,
-      "title": "get_workflow_run がジョブを一部しか返さず、失敗したジョブに辿れないことがある",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/92",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-22T16:43:15Z",
-      "prs": []
-    },
-    {
       "number": 93,
       "title": "get_workflow_run: ジョブ数が多いと一部しか返らず、失敗ジョブに辿れない",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/93",
-      "state": "open",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T16:43:14Z",
+      "updatedAt": "2026-12-22T16:52:35Z",
       "prs": []
     },
     {
