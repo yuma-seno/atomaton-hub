@@ -8,7 +8,8 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ�
 
 - `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
 - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
-- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` を扱う
+- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` と、30 分ごとの同期（Cron）を扱う
+- `migrations/` — D1 のテーブル定義
 - `public/` — 中身は `dist/` にそのままコピーされる。今は CSP を書いた `_headers` のみ
 - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
 - ルートの設定ファイル、`index.html`、`.github/**` はビルド・デプロイ・atomaton の仕組みが決まった場所から読むので動かさない
@@ -31,9 +32,21 @@ GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
 | `GITHUB_CLIENT_ID` | var | `wrangler.jsonc` の `vars` |
 | `GITHUB_APP_SLUG` | var | `wrangler.jsonc` の `vars` |
 | `GITHUB_CLIENT_SECRET` | secret | `npx wrangler secret put GITHUB_CLIENT_SECRET`（値をコードやファイルに置かない） |
+| `HUB_GITHUB_APP_PRIVATE_KEY` | secret | GitHub App の Private key（PKCS#8 の PEM）。未設定なら同期は何もしない |
 | `VITE_API_BASE` | ブラウザ側（ビルド時） | 既定 `/api` |
 
 ローカルで secret が要るときは `.dev.vars`（git 管理外）に書く。
+
+## 同期と保存する内容
+
+Worker の Cron が 30 分ごとに GitHub App として GitHub を読み、D1 に保存する。利用者のサインインは要らない。
+
+- 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json` の原文。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
+- あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。
+- 行のキーはアカウント（installation）ごとに分ける。
+- アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
+- `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
+- 無料プランの上限に合わせ、1 回に発見するのは 8 installation まで、取得するのは 20 リポジトリまで。超える分は次の回に回る。
 
 ## ローカル開発
 
@@ -43,6 +56,7 @@ npm run dev      # Vite の開発サーバー
 npm test         # vitest
 npm run build    # 型チェック + dist/ を生成
 npx wrangler dev # ビルド後、Worker + assets をローカルで確認
+npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 にテーブルを作る
 ```
 
 ## デプロイ（CD）
@@ -51,7 +65,7 @@ npx wrangler dev # ビルド後、Worker + assets をローカルで確認
 
 ### 人が用意するもの
 
-1. **Cloudflare API トークン**（Cloudflare → My Profile → API Tokens）。権限は Account › **Workers Scripts: Edit**。ほかに要るものはない。アカウントに workers.dev のサブドメインが登録済みであること。
+1. **Cloudflare API トークン**（Cloudflare → My Profile → API Tokens）。権限は Account › **Workers Scripts: Edit** と **D1: Edit**。アカウントに workers.dev のサブドメインが登録済みであること。
 2. **GitHub の Secrets**（Settings → Secrets and variables → Actions → Repository secrets）
 
    | 名前 | 内容 | 状態 |
@@ -59,12 +73,15 @@ npx wrangler dev # ビルド後、Worker + assets をローカルで確認
    | `CLOUDFLARE_API_TOKEN` | 上のトークン | 登録済み |
    | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare のアカウント ID | 登録済み |
    | `HUB_GITHUB_APP_CLIENT_SECRET` | GitHub App の Client secret | 未登録（下の手順 3 の後） |
+   | `HUB_GITHUB_APP_PRIVATE_KEY` | GitHub App の Private key | 登録済み。Worker に渡す処理は `deploy.sh` に未実装（#89） |
 
    GitHub の Secrets は名前が `GITHUB_` で始まれず登録できないため、`GITHUB_APP_CLIENT_SECRET` ではなく `HUB_GITHUB_APP_CLIENT_SECRET` とした。Worker 側の secret 名は `GITHUB_CLIENT_SECRET` のまま。
 3. **GitHub App の登録**（上の「GitHub App の登録手順」）。決めるのは次の値。
    - Callback URL: `https://<公開 URL のホスト>/auth/callback`。公開 URL は初回配置後の下記 URL。
    - 登録後に控える Client ID と slug を `wrangler.jsonc` の `vars`（`GITHUB_CLIENT_ID` / `GITHUB_APP_SLUG`）に書いてマージする。
    - Client secret を生成して `HUB_GITHUB_APP_CLIENT_SECRET` に登録し、次の配置（何かをマージするか、Actions から再実行）で Worker に渡る。
+
+4. **D1 データベース**。`npx wrangler d1 create atomaton-hub` を実行し、出力の `database_id` を `wrangler.jsonc` に書いてマージする。テーブルの適用（`wrangler d1 migrations apply`）は `deploy.sh` に未実装（#89）。
 
 ### 公開 URL
 

@@ -398,6 +398,20 @@ describe("Cron 1 回の上限", () => {
     expect(await rows()).toHaveLength(40);
     expect((await rows()).filter((r) => r.data === null)).toEqual([]);
   });
+
+  it("D1 の問い合わせも、発見と取得がどちらも上限になる回で 50 以内", async () => {
+    for (let id = 1; id <= 8; id++) github.install(id, `u${id}/a`, `u${id}/b`, `u${id}/c`);
+    let queries = 0;
+    env.DB = {
+      prepare: (sql: string) => (queries++, db.prepare(sql)),
+      batch: db.batch.bind(db),
+    } as D1Database;
+
+    await cron(NOW);
+
+    expect((await rows()).filter((r) => r.data !== null)).toHaveLength(20);
+    expect(queries).toBeLessThanOrEqual(50);
+  });
 });
 
 // ---------------------------------------------------------------- 発見

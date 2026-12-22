@@ -2,18 +2,16 @@
 // 静的アセットと SPA フォールバックは assets に任せる。
 //
 // 本文・トークン・code・secret はログにもエラー文にも出さない。
-// このファイルに console 呼び出しを足さないこと（テストが監視している）。
+// worker/ に console 呼び出しを足さないこと（テストが監視している）。
 
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
 import type { AppConfig } from "../src/model/types";
+import { sync, type SyncEnv } from "./sync";
 
-export interface Env {
-  DB: D1Database;
-  GITHUB_CLIENT_ID: string;
+export interface Env extends SyncEnv {
   GITHUB_APP_SLUG: string;
   GITHUB_CLIENT_SECRET: string; // secret: wrangler secret put
-  HUB_GITHUB_APP_PRIVATE_KEY?: string; // secret。PKCS#8 PEM
 }
 
 function json(body: unknown, status = 200): Response {
@@ -138,6 +136,7 @@ export default {
     return exchange(env, { grant_type: "refresh_token", refresh_token: p.refresh_token });
   },
 
-  // 同期は未実装。
-  async scheduled(): Promise<void> {},
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await sync(env);
+  },
 } satisfies ExportedHandler<Env>;
