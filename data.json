@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-22T16:09:01.063Z",
-  "runNumber": "107",
+  "generatedAt": "2026-12-22T16:11:13.599Z",
+  "runNumber": "106",
   "issues": [
     {
       "number": 80,
@@ -12,9 +12,9 @@
       "parent": null,
       "children": [
         {
-          "number": 82,
-          "title": "Issue 行の UX を変える（アコーディオン・見出しリンク・番号先頭・Stalled 廃止・赤い日付）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/82",
+          "number": 81,
+          "title": "Worker 側で GitHub のデータを同期し D1 に保存する（FE は Worker API から読む）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/81",
           "state": "running",
           "parent": 80,
           "children": [],
@@ -22,7 +22,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-22T16:08:59Z",
+          "updatedAt": "2026-12-22T16:11:11Z",
           "prs": []
         },
         {
@@ -36,13 +36,23 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-22T16:08:47Z",
-          "prs": []
+          "updatedAt": "2026-12-22T16:11:04Z",
+          "prs": [
+            {
+              "number": 84,
+              "title": "New Issue ボタンを作る（画面右上・リポジトリ見出し） (#83)",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/84",
+              "state": "OPEN",
+              "draft": true,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-22T16:11:02Z"
+            }
+          ]
         },
         {
-          "number": 81,
-          "title": "Worker 側で GitHub のデータを同期し D1 に保存する（FE は Worker API から読む）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/81",
+          "number": 82,
+          "title": "Issue 行の UX を変える（アコーディオン・見出しリンク・番号先頭・Stalled 廃止・赤い日付）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/82",
           "state": "running",
           "parent": 80,
           "children": [],
@@ -50,7 +60,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-22T16:08:35Z",
+          "updatedAt": "2026-12-22T16:08:59Z",
           "prs": []
         }
       ],
@@ -58,7 +68,7 @@
         "done": 0,
         "total": 3
       },
-      "updatedAt": "2026-12-22T16:09:00Z",
+      "updatedAt": "2026-12-22T16:10:03Z",
       "prs": []
     },
     {
