@@ -1,0 +1,290 @@
+diff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml
+index 992897af..e8a46881 100644
+--- a/.github/atomaton/config.yaml
++++ b/.github/atomaton/config.yaml
+@@ -101,6 +101,8 @@ deploy:
+         - CLOUDFLARE_ACCOUNT_ID
+         - HUB_GITHUB_APP_CLIENT_SECRET
+         - HUB_GITHUB_APP_PRIVATE_KEY
++        - VAPID_PUBLIC_KEY
++        - VAPID_PRIVATE_KEY
+       commands:
+         - bash scripts/deploy.sh
+   # on_merge:
+diff --git a/README.md b/README.md
+index 1a6397f8..d4ea220b 100644
+--- a/README.md
++++ b/README.md
+@@ -33,6 +33,7 @@ GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
+ | `GITHUB_APP_SLUG` | var | `wrangler.jsonc` の `vars` |
+ | `GITHUB_CLIENT_SECRET` | secret | `npx wrangler secret put GITHUB_CLIENT_SECRET`（値をコードやファイルに置かない） |
+ | `HUB_GITHUB_APP_PRIVATE_KEY` | secret | GitHub App の Private key（PKCS#8 の PEM）。未設定なら同期は何もしない |
++| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | secret | Web Push の鍵。配置のとき `deploy.sh` が置く |
+ | `VITE_API_BASE` | ブラウザ側（ビルド時） | 既定 `/api` |
+ 
+ ローカルで secret が要るときは `.dev.vars`（git 管理外）に書く。
+@@ -73,11 +74,12 @@ npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 に
+ 
+ 配置は人が手でやらない。main へのマージで atomaton の `deploy.on_merge`（`.github/atomaton/config.yaml`）が `scripts/deploy.sh` を実行し、次の順に行う。
+ 
+-1. `HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。未登録か変換できなければ、何も配置せずに失敗する
+-2. `npm run build`
+-3. `wrangler d1 migrations apply DB --remote`
+-4. `wrangler deploy`
+-5. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）と `GITHUB_CLIENT_SECRET` を設定する
++1. `VAPID_PUBLIC_KEY` と `VAPID_PRIVATE_KEY` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
++2. D1 データベース `atomaton-hub` を探し、無ければ作る。その ID を配置先の `wrangler.jsonc` に書く
++3. `npm run build`
++4. `wrangler d1 migrations apply DB --remote`
++5. `wrangler deploy`
++6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_CLIENT_SECRET` を設定する
+ 
+ secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_APP_CLIENT_SECRET` が未登録なら `GITHUB_CLIENT_SECRET` の設定だけを飛ばし、警告を出して配置は成功する。
+ 
+@@ -92,6 +94,8 @@ secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_A
+    | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare のアカウント ID | 登録済み |
+    | `HUB_GITHUB_APP_CLIENT_SECRET` | GitHub App の Client secret | 未登録（下の手順 3 の後） |
+    | `HUB_GITHUB_APP_PRIVATE_KEY` | GitHub App の秘密鍵（`.pem` の中身全体） | 登録済み。ないと配置が失敗する |
++   | `VAPID_PUBLIC_KEY` | Web Push の公開鍵 | 登録済み。ないと配置が失敗する |
++   | `VAPID_PRIVATE_KEY` | Web Push の秘密鍵 | 登録済み。ないと配置が失敗する |
+ 
+    GitHub の Secrets は名前が `GITHUB_` で始まれず登録できないため、`GITHUB_APP_CLIENT_SECRET` ではなく `HUB_GITHUB_APP_CLIENT_SECRET` とした。Worker 側の secret 名は `GITHUB_CLIENT_SECRET` のまま。
+ 3. **GitHub App の登録**（上の「GitHub App の登録手順」）。決めるのは次の値。
+@@ -99,7 +103,6 @@ secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_A
+    - 登録後に控える Client ID と slug を `wrangler.jsonc` の `vars`（`GITHUB_CLIENT_ID` / `GITHUB_APP_SLUG`）に書いてマージする。
+    - Client secret を生成して `HUB_GITHUB_APP_CLIENT_SECRET` に登録し、次の配置（何かをマージするか、Actions から再実行）で Worker に渡る。
+    - App の設定画面の Private keys で鍵を生成し、ダウンロードした `.pem` の中身を `HUB_GITHUB_APP_PRIVATE_KEY` に登録する。PKCS#8 への変換は `deploy.sh` が行う。
+-4. **D1 データベースの作成**（初回だけ）。`npx wrangler d1 create atomaton-hub` を実行し、`wrangler.jsonc` の `d1_databases` にある仮の `database_id` を、表示された値に置き換えてマージする。
+ 
+ ### 公開 URL
+ 
+diff --git a/scripts/deploy.sh b/scripts/deploy.sh
+index d9d1a128..f213ac1d 100644
+--- a/scripts/deploy.sh
++++ b/scripts/deploy.sh
+@@ -1,11 +1,20 @@
+ #!/usr/bin/env bash
+ # Cloudflare への配置。atomaton の deploy.on_merge から呼ばれる。
+ # 必要な環境変数: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID（wrangler が読む）,
+-#   HUB_GITHUB_APP_PRIVATE_KEY（GitHub App の秘密鍵の PEM）
++#   HUB_GITHUB_APP_PRIVATE_KEY（GitHub App の秘密鍵の PEM）,
++#   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY（Web Push の鍵）
+ # 任意: HUB_GITHUB_APP_CLIENT_SECRET（未設定なら Worker の secret 設定を飛ばす）
+ set -euo pipefail
+ set +x  # 値を含みうるコマンドをトレースに出さない
+ 
++# 通知を使えない配置は許さない。
++for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
++  if [ -z "${!name:-}" ]; then
++    echo "::error::$name が未登録です（README「人が用意するもの」参照）"
++    exit 1
++  fi
++done
++
+ # 秘密鍵の確認と変換はビルドより前に行う。鍵がないまま配置すると同期が動かない。
+ if [ -z "${HUB_GITHUB_APP_PRIVATE_KEY:-}" ]; then
+   echo "::error::HUB_GITHUB_APP_PRIVATE_KEY が未登録です（README「人が用意するもの」参照）"
+@@ -17,6 +26,26 @@ if ! private_key_pkcs8="$(printf '%s\n' "$HUB_GITHUB_APP_PRIVATE_KEY" | openssl
+   exit 1
+ fi
+ 
++# D1 は無ければ作り、その ID を wrangler.jsonc に書く（コミットはしない。配置のたびに書く）。
++d1_id() {
++  npx wrangler d1 list --json | jq -r '.[] | select(.name == "atomaton-hub") | .uuid'
++}
++database_id="$(d1_id)"
++if [ -z "$database_id" ]; then
++  # 出力に ID が含まれるので捨てる。
++  npx wrangler d1 create atomaton-hub >/dev/null
++  database_id="$(d1_id)"
++  echo "D1 データベース atomaton-hub を作成しました"
++fi
++if [ -z "$database_id" ]; then
++  echo "::error::D1 データベース atomaton-hub の ID を取得できません"
++  exit 1
++fi
++# wrangler.jsonc はコメントがあり jq で読めないので、行を置き換える。
++if ! grep -qF "\"database_id\": \"$database_id\"" wrangler.jsonc; then
++  sed -i -E "s/(\"database_id\": *\")[^\"]*/\1$database_id/" wrangler.jsonc
++fi
++
+ npm run build
+ npx wrangler d1 migrations apply DB --remote
+ npx wrangler deploy
+@@ -24,6 +53,10 @@ npx wrangler deploy
+ # 値は標準入力で渡す。引数やログには出さない。
+ printf '%s' "$private_key_pkcs8" | npx wrangler secret put HUB_GITHUB_APP_PRIVATE_KEY >/dev/null
+ echo "Worker secret HUB_GITHUB_APP_PRIVATE_KEY を設定しました"
++for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
++  printf '%s' "${!name}" | npx wrangler secret put "$name" >/dev/null
++  echo "Worker secret $name を設定しました"
++done
+ 
+ if [ -n "${HUB_GITHUB_APP_CLIENT_SECRET:-}" ]; then
+   printf '%s' "$HUB_GITHUB_APP_CLIENT_SECRET" | npx wrangler secret put GITHUB_CLIENT_SECRET >/dev/null
+diff --git a/scripts/deploy.test.ts b/scripts/deploy.test.ts
+index 7e6bb945..d9f7e047 100644
+--- a/scripts/deploy.test.ts
++++ b/scripts/deploy.test.ts
+@@ -12,17 +12,33 @@ const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+ const pkcs1 = privateKey.export({ type: "pkcs1", format: "pem" }) as string;
+ const keyBody = pkcs1.split("\n")[1];
+ 
++// deploy.sh が書き換えるので、作業ディレクトリに置いた写しを使う。
++const wranglerConfig = readFileSync(resolve(__dirname, "../wrangler.jsonc"), "utf8");
++const dbId = "11111111-2222-4333-8444-555555555555";
++const otherDb = { uuid: "99999999-9999-4999-8999-999999999999", name: "atomaton-hub-staging" };
++const hubDb = { uuid: dbId, name: "atomaton-hub" };
++const vapid = { VAPID_PUBLIC_KEY: "vapid-publ1c", VAPID_PRIVATE_KEY: "vapid-pr1vate" };
++const required = { HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, ...vapid };
++
+ let dir: string;
+ 
+ beforeEach(() => {
+   dir = mkdtempSync(join(tmpdir(), "deploy-"));
++  writeFileSync(join(dir, "wrangler.jsonc"), wranglerConfig);
++  setDatabases([otherDb, hubDb]);
+   // 呼び出しを calls に記録し、`secret put <名前>` は標準入力を stdin-<名前> に残す。
++  // `d1 list` は d1.json を返す。`d1 create` は一覧に足し、wrangler と同じく ID を標準出力に出す。
+   for (const name of ["npm", "npx"]) {
+     writeFileSync(
+       join(dir, name),
+       `#!${bash}
+ echo "${name} $*" >> "${dir}/calls"
+ if [ "$2 $3" = "secret put" ]; then cat > "${dir}/stdin-$4"; fi
++if [ "$2 $3 $4" = "d1 list --json" ]; then cat "${dir}/d1.json"; fi
++if [ "$2 $3" = "d1 create" ]; then
++  echo '${JSON.stringify([hubDb])}' > "${dir}/d1.json"
++  echo '"database_id": "${dbId}"'
++fi
+ `,
+     );
+     chmodSync(join(dir, name), 0o755);
+@@ -30,8 +46,10 @@ if [ "$2 $3" = "secret put" ]; then cat > "${dir}/stdin-$4"; fi
+ });
+ afterEach(() => rmSync(dir, { recursive: true, force: true }));
+ 
++const setDatabases = (dbs: object[]) => writeFileSync(join(dir, "d1.json"), JSON.stringify(dbs));
+ const deploy = (env: Record<string, string>) => {
+   const r = spawnSync(bash, [script], {
++    cwd: dir,
+     env: { PATH: `${dir}:${process.env.PATH}`, ...env },
+     encoding: "utf8",
+   });
+@@ -50,18 +68,75 @@ describe("scripts/deploy.sh", () => {
+     expect(calls()).toEqual([]);
+   });
+ 
+-  it("ビルド、マイグレーション、配置、秘密鍵の登録の順に実行する", () => {
+-    expect(deploy({ HUB_GITHUB_APP_PRIVATE_KEY: pkcs1 }).status).toBe(0);
++  it.each([
++    ["VAPID_PUBLIC_KEY", undefined],
++    ["VAPID_PUBLIC_KEY", ""],
++    ["VAPID_PRIVATE_KEY", undefined],
++    ["VAPID_PRIVATE_KEY", ""],
++  ])("%s が欠けていれば（値: %s）、::error:: を出して何も実行しない", (name, value) => {
++    const env: Record<string, string> = { ...required };
++    if (value === undefined) delete env[name];
++    else env[name] = value;
++    const { status, output } = deploy(env);
++    expect(status).not.toBe(0);
++    expect(output).toMatch(new RegExp(`::error::.*${name}`));
++    expect(calls()).toEqual([]);
++  });
++
++  it("D1 の確認、ビルド、マイグレーション、配置、secret の登録の順に実行する", () => {
++    expect(deploy(required).status).toBe(0);
+     expect(calls()).toEqual([
++      "npx wrangler d1 list --json",
+       "npm run build",
+       "npx wrangler d1 migrations apply DB --remote",
+       "npx wrangler deploy",
+       "npx wrangler secret put HUB_GITHUB_APP_PRIVATE_KEY",
++      "npx wrangler secret put VAPID_PUBLIC_KEY",
++      "npx wrangler secret put VAPID_PRIVATE_KEY",
+     ]);
+   });
+ 
++  const withDbId = wranglerConfig.replace(/("database_id": ")[^"]*/, `$1${dbId}`);
++
++  it("D1 があれば作らずに、その ID を wrangler.jsonc の database_id だけに書く", () => {
++    expect(deploy(required).status).toBe(0);
++    expect(calls().join("\n")).not.toContain("d1 create");
++    expect(read("wrangler.jsonc")).toBe(withDbId);
++  });
++
++  it("D1 が無ければ、ビルドより前に作り、その ID を書く", () => {
++    setDatabases([otherDb]);
++    expect(deploy(required).status).toBe(0);
++    const made = calls().indexOf("npx wrangler d1 create atomaton-hub");
++    expect(made).toBeGreaterThanOrEqual(0);
++    expect(made).toBeLessThan(calls().indexOf("npm run build"));
++    expect(read("wrangler.jsonc")).toBe(withDbId);
++  });
++
++  it("database_id が一致していれば、wrangler.jsonc を変えない", () => {
++    writeFileSync(join(dir, "wrangler.jsonc"), withDbId);
++    expect(deploy(required).status).toBe(0);
++    expect(read("wrangler.jsonc")).toBe(withDbId);
++  });
++
++  it("D1 の一覧が読めなければ、作成もビルドもせずに失敗する", () => {
++    writeFileSync(join(dir, "d1.json"), "Authentication error");
++    expect(deploy(required).status).not.toBe(0);
++    expect(calls()).toEqual(["npx wrangler d1 list --json"]);
++  });
++
++  it.each([
++    ["既存", [hubDb]],
++    ["新規作成", []],
++  ])("D1 の ID を出力に出さない（%s）", (_label, dbs) => {
++    setDatabases(dbs);
++    const { status, output } = deploy(required);
++    expect(status).toBe(0);
++    expect(output).not.toContain(dbId);
++  });
++
+   it("PKCS#1 の鍵を、同じ鍵の PKCS#8 にして登録する", () => {
+-    deploy({ HUB_GITHUB_APP_PRIVATE_KEY: pkcs1 });
++    deploy(required);
+     const stored = read("stdin-HUB_GITHUB_APP_PRIVATE_KEY");
+     // PEM の見出しをハイフン付きで書くと、gitleaks が秘密鍵と誤検知する。
+     expect(stored.split("\n")[0]).toContain("BEGIN PRIVATE KEY");
+@@ -69,15 +144,22 @@ describe("scripts/deploy.sh", () => {
+   });
+ 
+   it("Client secret があれば、それも Worker に登録する", () => {
+-    deploy({ HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
++    deploy({ ...required, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
+     expect(read("stdin-GITHUB_CLIENT_SECRET")).toBe("client-s3cret");
+   });
+ 
++  it("VAPID の鍵を、標準入力で同じ名前の Worker secret に登録する", () => {
++    deploy(required);
++    expect(read("stdin-VAPID_PUBLIC_KEY")).toBe(vapid.VAPID_PUBLIC_KEY);
++    expect(read("stdin-VAPID_PRIVATE_KEY")).toBe(vapid.VAPID_PRIVATE_KEY);
++  });
++
+   it("secret の値を出力や引数に出さない", () => {
+-    const { output } = deploy({ HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
++    const { output } = deploy({ ...required, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
+     const visible = output + read("calls");
+     expect(visible).not.toContain("client-s3cret");
+     expect(visible).not.toContain("PRIVATE KEY-----");
+     expect(visible).not.toContain(keyBody);
++    for (const value of Object.values(vapid)) expect(visible).not.toContain(value);
+   });
+ });
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 99f11a83..18130b21 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -16,7 +16,7 @@
+     {
+       "binding": "DB",
+       "database_name": "atomaton-hub",
+-      // `npx wrangler d1 create atomaton-hub` が出す ID に置き換える。
++      // 仮の値のままでよい。配置のとき scripts/deploy.sh が実際の ID を書く。
+       "database_id": "00000000-0000-0000-0000-000000000000",
+       "migrations_dir": "migrations"
+     }
