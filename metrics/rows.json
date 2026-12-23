@@ -2128,7 +2128,7 @@
     {
       "path": "sessions/issue-111/reviewer.json",
       "agent": "reviewer",
-      "messages": 119,
+      "messages": 110,
       "calls": 51,
       "failed": 0,
       "refused": 0,
@@ -2139,21 +2139,19 @@
       ],
       "reported": true,
       "tools": {
+        "check_merge_readiness": 3,
+        "get_issue_comments": 3,
+        "read": 22,
+        "get_job_log": 2,
+        "grep": 4,
+        "fetch": 2,
+        "get_pr": 2,
+        "get_pr_diff": 2,
+        "glob": 5,
+        "get_pr_reviews": 1,
         "load_skill": 3,
-        "get_workflow_run": 2,
-        "get_pr": 4,
-        "get_issue_comments": 4,
-        "glob": 4,
-        "get_job_log": 3,
-        "list_workflow_runs": 2,
-        "check_merge_readiness": 2,
         "list": 1,
-        "list_prs": 2,
-        "read": 11,
-        "get_pr_diff": 3,
-        "grep": 7,
-        "get_branch": 1,
-        "fetch": 2
+        "merge_pr": 1
       },
       "acts": {},
       "runs": [
@@ -2221,6 +2219,32 @@
             },
             "web": {
               "fetch": 2
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-23T21:58:01Z",
+          "ended": "2026-12-23T22:00:38Z",
+          "seconds": 157,
+          "ended_because": "completed",
+          "messages": 110,
+          "compactions": 1,
+          "iterations": 24,
+          "server_calls": {
+            "files_readonly": {
+              "glob": 5,
+              "grep": 1,
+              "list": 1,
+              "read": 18
+            },
+            "github": {
+              "check_merge_readiness": 2,
+              "get_issue_comments": 2,
+              "get_pr": 2,
+              "get_pr_diff": 2,
+              "get_pr_reviews": 1,
+              "merge_pr": 1
             }
           },
           "loop_recoveries": 0
@@ -8119,6 +8143,108 @@
             },
             "shell": {
               "bash": 2
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/pr-116/archive/reviewer-1.json",
+      "agent": "reviewer",
+      "messages": 122,
+      "calls": 51,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "object-design",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 3,
+        "get_workflow_run": 2,
+        "get_pr": 4,
+        "get_issue_comments": 4,
+        "glob": 4,
+        "get_job_log": 3,
+        "list_workflow_runs": 2,
+        "check_merge_readiness": 2,
+        "list": 1,
+        "list_prs": 2,
+        "read": 11,
+        "get_pr_diff": 3,
+        "grep": 7,
+        "get_branch": 1,
+        "fetch": 2
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-23T16:59:23Z",
+          "ended": "2026-12-23T16:59:24Z",
+          "seconds": 1,
+          "ended_because": "failed",
+          "messages": 7,
+          "compactions": 0,
+          "iterations": 1,
+          "server_calls": {},
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-23T19:13:00Z",
+          "ended": "2026-12-23T19:14:03Z",
+          "seconds": 63,
+          "ended_because": "completed",
+          "messages": 78,
+          "compactions": 0,
+          "iterations": 12,
+          "server_calls": {
+            "files_readonly": {
+              "glob": 4,
+              "grep": 4,
+              "list": 1,
+              "read": 7
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_branch": 1,
+              "get_issue_comments": 3,
+              "get_job_log": 1,
+              "get_pr": 3,
+              "get_pr_diff": 2,
+              "get_workflow_run": 1,
+              "list_prs": 2,
+              "list_workflow_runs": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-23T21:32:35Z",
+          "ended": "2026-12-23T21:33:20Z",
+          "seconds": 45,
+          "ended_because": "completed",
+          "messages": 119,
+          "compactions": 0,
+          "iterations": 11,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 3,
+              "read": 4
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_issue_comments": 1,
+              "get_job_log": 2,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "get_workflow_run": 1,
+              "list_workflow_runs": 1
+            },
+            "web": {
+              "fetch": 2
             }
           },
           "loop_recoveries": 0
