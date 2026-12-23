@@ -31,7 +31,6 @@ interface Installation {
 interface Repo {
   repo_id: number;
   installation_id: number;
-  full_name: string;
   etag: string | null;
   content_hash: string | null;
 }
@@ -143,7 +142,7 @@ class Run {
   async fetchOldest(): Promise<void> {
     const { results } = await this.db
       .prepare(
-        "SELECT r.repo_id, r.installation_id, r.full_name, r.etag, r.content_hash FROM repos r " +
+        "SELECT r.repo_id, r.installation_id, r.etag, r.content_hash FROM repos r " +
           "LEFT JOIN sync_state s ON s.installation_id = r.installation_id " +
           "WHERE coalesce(s.rate_limited_until, 0) <= ? ORDER BY r.checked_at, r.repo_id LIMIT ?",
       )
@@ -172,7 +171,8 @@ class Run {
 
   private async fetchDashboard(repo: Repo): Promise<void> {
     const res = await this.requests.send(
-      `/repos/${repo.full_name}/contents/data.json?ref=atomaton-dashboard`,
+      // full_name は次の発見まで古いままで、同じ名前の別リポジトリを指しうる。
+      `/repositories/${repo.repo_id}/contents/data.json?ref=atomaton-dashboard`,
       await this.token(repo.installation_id),
       { headers: { accept: "application/vnd.github.raw+json", ...(repo.etag ? { "if-none-match": repo.etag } : {}) } },
     );
