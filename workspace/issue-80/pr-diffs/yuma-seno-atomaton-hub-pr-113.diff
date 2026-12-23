@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index d4ea220..b09d8d1 100644
+index 30d873e6..50032c96 100644
 --- a/README.md
 +++ b/README.md
 @@ -6,11 +6,11 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ
@@ -9,7 +9,7 @@ index d4ea220..b09d8d1 100644
 -- `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
 +- `src/<module>/` — モジュールの境界（auth / data / model / pwa / ui）。各フォルダに README がある
  - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
- - `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期（Cron）を扱う
+ - `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）を扱う
  - `migrations/` — D1 のテーブル定義
 -- `public/` — 中身は `dist/` にそのままコピーされる。今は CSP を書いた `_headers` のみ
 +- `public/` — 中身は `dist/` にそのままコピーされる。CSP とキャッシュ指定の `_headers`、PWA の `manifest.webmanifest` と `sw.js`
@@ -17,7 +17,7 @@ index d4ea220..b09d8d1 100644
  - ルートの設定ファイル、`index.html`、`.github/**` はビルド・デプロイ・atomaton の仕組みが決まった場所から読むので動かさない
  
 diff --git a/index.html b/index.html
-index 8fd1ad7..177c062 100644
+index 8fd1ad7a..177c0621 100644
 --- a/index.html
 +++ b/index.html
 @@ -5,6 +5,7 @@
@@ -29,7 +29,7 @@ index 8fd1ad7..177c062 100644
    </head>
    <body>
 diff --git a/public/_headers b/public/_headers
-index c1d9597..632016e 100644
+index c1d95977..632016e0 100644
 --- a/public/_headers
 +++ b/public/_headers
 @@ -2,3 +2,9 @@
@@ -44,7 +44,7 @@ index c1d9597..632016e 100644
 +  Cache-Control: no-cache
 diff --git a/public/manifest.webmanifest b/public/manifest.webmanifest
 new file mode 100644
-index 0000000..8841287
+index 00000000..8841287f
 --- /dev/null
 +++ b/public/manifest.webmanifest
 @@ -0,0 +1,10 @@
@@ -60,7 +60,7 @@ index 0000000..8841287
 +}
 diff --git a/public/sw.js b/public/sw.js
 new file mode 100644
-index 0000000..8cd94bd
+index 00000000..8cd94bd7
 --- /dev/null
 +++ b/public/sw.js
 @@ -0,0 +1,56 @@
@@ -121,7 +121,7 @@ index 0000000..8cd94bd
 +  if (url) event.waitUntil(self.clients.openWindow(url));
 +});
 diff --git a/src/main.tsx b/src/main.tsx
-index db1268b..b8f1c7d 100644
+index db1268bf..b8f1c7d4 100644
 --- a/src/main.tsx
 +++ b/src/main.tsx
 @@ -2,6 +2,7 @@ import { render } from "preact";
@@ -142,7 +142,7 @@ index db1268b..b8f1c7d 100644
        source={source}
 diff --git a/src/pwa/README.md b/src/pwa/README.md
 new file mode 100644
-index 0000000..c483dba
+index 00000000..c483dba1
 --- /dev/null
 +++ b/src/pwa/README.md
 @@ -0,0 +1,9 @@
@@ -157,7 +157,7 @@ index 0000000..c483dba
 +push のペイロードは `{title, body, url, tag}` の JSON。通知を押すと `url` を新しいタブで開く。
 diff --git a/src/pwa/manifest.test.ts b/src/pwa/manifest.test.ts
 new file mode 100644
-index 0000000..f42e971
+index 00000000..f42e971b
 --- /dev/null
 +++ b/src/pwa/manifest.test.ts
 @@ -0,0 +1,10 @@
@@ -173,7 +173,7 @@ index 0000000..f42e971
 +});
 diff --git a/src/pwa/register.test.ts b/src/pwa/register.test.ts
 new file mode 100644
-index 0000000..153c59d
+index 00000000..153c59df
 --- /dev/null
 +++ b/src/pwa/register.test.ts
 @@ -0,0 +1,27 @@
@@ -206,7 +206,7 @@ index 0000000..153c59d
 +});
 diff --git a/src/pwa/register.ts b/src/pwa/register.ts
 new file mode 100644
-index 0000000..50f247a
+index 00000000..50f247a7
 --- /dev/null
 +++ b/src/pwa/register.ts
 @@ -0,0 +1,4 @@
@@ -216,7 +216,7 @@ index 0000000..50f247a
 +}
 diff --git a/src/pwa/sw.test.ts b/src/pwa/sw.test.ts
 new file mode 100644
-index 0000000..85b76be
+index 00000000..85b76bea
 --- /dev/null
 +++ b/src/pwa/sw.test.ts
 @@ -0,0 +1,152 @@
