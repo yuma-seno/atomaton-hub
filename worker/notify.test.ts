@@ -1,6 +1,7 @@
 // cron の後の通知。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、外部との通信（GitHub と Push の送信）だけを偽物にする。
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
+import worker from "./index";
 import { notifyAfterSync } from "./notify";
 import { sendWebPush } from "./webpush";
 
@@ -23,11 +24,17 @@ async function fakeGitHub(input: RequestInfo | URL, init?: RequestInit): Promise
   const { pathname } = new URL(new Request(input, init).url);
   if (/^\/app\/installations\/1\/access_tokens$/.test(pathname)) return Response.json({ token: "ghs_1" }, { status: 201 });
   const login = /^\/(?:repos\/o\/a|repositories\/10)\/collaborators\/([^/]+)\/permission$/.exec(pathname)?.[1];
+  if (pathname === "/app/installations") return Response.json([{ id: 1 }]);
+  if (pathname === "/installation/repositories") return Response.json({ repositories: [{ id: 10, full_name: "o/a" }] });
+  if (pathname === "/repositories/10/contents/data.json" && dashboard !== null) return new Response(dashboard);
   if (login === undefined) return new Response(null, { status: 404 });
   if (githubDown) return new Response(null, { status: 502 });
   const answer = lost.get(login);
   return answer === 404 ? new Response(null, { status: 404 }) : Response.json({ permission: answer ?? "read" });
 }
+
+/** 次の sync が取り込む data.json。 */
+let dashboard: string | null;
 
 let privateKey: string;
 let db: D1Database;
@@ -64,6 +71,7 @@ beforeEach(() => {
   send.mockResolvedValue({ status: 201 });
   lost = new Map();
   githubDown = false;
+  dashboard = null;
   vi.stubGlobal("fetch", fakeGitHub);
   env = {
     DB: db,
@@ -79,7 +87,7 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  await db.batch(["repos", "push_subscriptions", "follows", "notify_seen"].map((t) => db.prepare(`DELETE FROM ${t}`)));
+  await db.batch(["repos", "sync_state", "push_subscriptions", "follows", "notify_seen"].map((t) => db.prepare(`DELETE FROM ${t}`)));
 });
 
 // ---------------------------------------------------------------- 土台
@@ -106,9 +114,11 @@ const issueJson = ({ number, state = "open", author = "alice", lastHumanComment,
   ...(lastHumanComment ? { lastHumanComment } : {}),
 });
 
+const dataJson = (...issues: Issue[]) => JSON.stringify({ schemaVersion: 2, issues: issues.map(issueJson), unlinkedPrs: [] });
+
 /** 同期が o/a の data.json を置き換えた状態にする。 */
 async function synced(...issues: Issue[]) {
-  const data = JSON.stringify({ schemaVersion: 2, issues: issues.map(issueJson), unlinkedPrs: [] });
+  const data = dataJson(...issues);
   await db
     .prepare(
       "INSERT INTO repos (installation_id, repo_id, full_name, data, checked_at) VALUES (1, 10, 'o/a', ?1, 0) " +
@@ -176,6 +186,22 @@ describe("「手が必要」の通知", () => {
     await notifyAfterSync(env);
 
     expect(sent()).toEqual([["alice", "needs:o/a#2"]]);
+  });
+});
+
+describe("cron", () => {
+  it("その回の同期で取り込んだ「手が必要」を送る", async () => {
+    await subscribe("alice");
+    dashboard = dataJson({ number: 1, state: "needs" });
+    const handler: ExportedHandler<typeof env & { GITHUB_APP_SLUG: string; GITHUB_CLIENT_SECRET: string }> = worker;
+
+    await handler.scheduled!(
+      { scheduledTime: NOW, cron: "*/30 * * * *", noRetry: () => {} },
+      { ...env, GITHUB_APP_SLUG: "my-app", GITHUB_CLIENT_SECRET: "s3cret" },
+      { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext,
+    );
+
+    expect(sent()).toEqual([["alice", "needs:o/a#1"]]);
   });
 });
 

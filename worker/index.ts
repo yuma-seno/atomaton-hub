@@ -2,13 +2,14 @@
 // 静的アセットと SPA フォールバックは assets に任せる。
 //
 // 本文・トークン・code・secret はログにもエラー文にも出さない。
-// worker/ に console 呼び出しを足さないこと（テストが監視している）。
+// worker/ の console に出すのは通知の失敗件数だけ（notify.ts。テストが監視している）。
 
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
 import type { AppConfig } from "../src/model/types";
 import { authorize, type VisibleSnapshots } from "./access";
 import { GitHubError } from "./github";
+import { notifyAfterSync } from "./notify";
 import { PUSH_ROUTES } from "./push_api";
 import { sync, type SyncEnv } from "./sync";
 
@@ -193,5 +194,6 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     await sync(env);
+    await notifyAfterSync(env);
   },
 } satisfies ExportedHandler<Env>;
