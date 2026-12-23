@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T22:01:39.752Z",
-  "runNumber": "230",
+  "generatedAt": "2026-12-23T22:03:54.356Z",
+  "runNumber": "231",
   "truncated": [],
   "issues": [
     {
@@ -168,10 +168,9 @@
               "number": 111,
               "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/111",
-              "state": "running",
-              "subtreeState": "running",
+              "state": "done",
+              "subtreeState": "done",
               "labels": [
-                "atomaton/in-progress",
                 "atomaton/sub-issue",
                 "atomaton/launched"
               ],
@@ -187,7 +186,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-23T22:01:27Z",
+              "updatedAt": "2026-12-23T22:03:52Z",
               "prs": [
                 {
                   "number": 116,
@@ -361,10 +360,10 @@
             }
           ],
           "progress": {
-            "done": 3,
+            "done": 4,
             "total": 5
           },
-          "updatedAt": "2026-12-23T21:01:49Z",
+          "updatedAt": "2026-12-23T22:02:49Z",
           "prs": []
         },
         {
@@ -2225,6 +2224,28 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 122,
+      "title": "定義から無くなった draft と mark_ready_for_review の呼び出しを外す",
+      "url": "https://github.com/yuma-seno/atomaton-hub/pull/122",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "PENDING",
+      "labels": [],
+      "updatedAt": "2026-12-23T22:03:40Z",
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "issues": []
+    },
     {
       "number": 120,
       "title": "Take Atomaton v0.45.28 onto this tree",
