@@ -52,8 +52,12 @@ How a leaf is delivered depends on whether it changes behaviour.
   request with `create_pr(..., draft=true)`. It is red on purpose: the reviewer
   checks that the tests fail for the right reason and look only at behaviour, then
   returns it to you with "implement". Write the implementation, push it with
-  `commit_and_push`, call `mark_ready_for_review(pull_number=...)`, and end. The
-  push started the validation, which hands the pull request to the reviewer again.
+  `commit_and_push`, call `mark_ready_for_review(pull_number=...)`, and end with
+  `/reviewer` on a line of its own, followed by what it should judge. Do not end
+  without that call. The push starts a validation, but that validation hands the
+  pull request on only when the thread's newest word asks for an agent; a run that
+  ends with no call leaves the newest word as a hand-back to a person, so nothing
+  is started and the reviewer never runs (#118, after #112 went green and stopped).
 - **It does not change behaviour** (a refactor). Leave the tests as they are: the
   existing tests staying green is the evidence. Open an ordinary pull request.
 
@@ -92,6 +96,7 @@ The three outcomes every role shares are in `Ending a run` above, and they apply
 | Situation | Outcome |
 | --- | --- |
 | The work is implemented and validated | `commit_and_push`, then `create_pr` |
+| The implementation is pushed to a draft opened for tests first | `commit_and_push`, `mark_ready_for_review`, then `/reviewer` on its own line |
 | The deliverable is not code — an explanation, an answer, a report | write the answer as your comment, then end with `/atomaton` so the agent that started you is told the work is done |
 | The issue is not engineer-ready | begin the response with `/atomaton`, then name the unresolved concerns |
 | Validation fails for a reason in the issue's own premise | report the contradiction and what you tried, and end — do not implement around it |
