@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T18:52:11.184Z",
-  "runNumber": "198",
+  "generatedAt": "2026-12-23T18:52:58.321Z",
+  "runNumber": "197",
   "truncated": [],
   "issues": [
     {
@@ -75,18 +75,19 @@
                   "title": "PWA の殻を作る（manifest・service worker・通知クリックで新しいタブ）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/113",
                   "state": "OPEN",
-                  "turnState": "running",
+                  "turnState": "needs",
                   "draft": true,
                   "checks": "NONE",
                   "labels": [
-                    "atomaton/in-progress"
+                    "atomaton/waiting-for-person"
                   ],
-                  "updatedAt": "2026-12-23T18:52:01Z",
+                  "updatedAt": "2026-12-23T18:52:54Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
+                  "agent": "engineer",
                   "issues": [
                     107
                   ]
