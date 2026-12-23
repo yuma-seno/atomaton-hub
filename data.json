@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T13:30:03.238Z",
-  "runNumber": "157",
+  "generatedAt": "2026-12-23T13:30:53.164Z",
+  "runNumber": "159",
   "truncated": [],
   "issues": [
     {
@@ -151,11 +151,13 @@
                   "title": "fix: data.json を repo_id で読み、別リポジトリの内容が行に入らないようにする",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/101",
                   "state": "OPEN",
-                  "turnState": "open",
+                  "turnState": "running",
                   "draft": true,
                   "checks": "FAILURE",
-                  "labels": [],
-                  "updatedAt": "2026-12-23T13:29:29Z",
+                  "labels": [
+                    "atomaton/in-progress"
+                  ],
+                  "updatedAt": "2026-12-23T13:30:49Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
