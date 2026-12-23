@@ -13,9 +13,10 @@ export function fakePushBrowser(o: { permission?: NotificationPermission; subscr
   if (o.subscribed) current = subscription;
   const subscribe = vi.fn(async (_: PushSubscriptionOptionsInit) => (current = subscription));
   const requestPermission = vi.fn(async () => o.permission ?? "granted");
+  const registration = { pushManager: { subscribe, getSubscription: async () => current } };
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
-    value: { ready: Promise.resolve({ pushManager: { subscribe, getSubscription: async () => current } }) },
+    value: { ready: Promise.resolve(registration), getRegistration: async () => registration },
   });
   vi.stubGlobal("PushManager", class {});
   vi.stubGlobal("Notification", { requestPermission });

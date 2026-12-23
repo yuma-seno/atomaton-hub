@@ -6,6 +6,7 @@ import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
 import { NewIssueDialog } from "./NewIssueDialog";
 import { Bell, type NotifyPort, useUnread } from "./Notifications";
 import { useNotifySettings } from "./notifySettings";
+import { forgetPush } from "../notify/push";
 import { notifications } from "../notify/store";
 import type { NotifyEvent } from "../notify/store";
 import { Banners, HelpDialog, LoginPanel, NoRepos, Skeleton, StatusDialog } from "./Panels";
@@ -250,7 +251,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         onRefresh={() => source.refreshNow()}
         onStatus={() => setOverlay("status")}
         onHelp={() => setOverlay("help")}
-        onLogout={signedOut ? null : auth.logout}
+        onLogout={signedOut ? null : () => void forgetPush().catch(() => {}).finally(() => auth.logout())}
       />
       <Banners auth={authState} onLogin={auth.login} lastError={state.lastError} actionError={error} />
       {signedOut ? (

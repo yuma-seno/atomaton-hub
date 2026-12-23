@@ -4,8 +4,10 @@
 import { workerFetch } from "../auth";
 import { sendJson } from "./send";
 
+const supported = () => "serviceWorker" in navigator && "PushManager" in window;
+
 async function pushManager(): Promise<PushManager | null> {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+  if (!supported()) return null;
   return (await navigator.serviceWorker.ready).pushManager;
 }
 
@@ -51,4 +53,15 @@ export async function unsubscribePush(): Promise<boolean | null> {
     await subscription.unsubscribe();
   }
   return false;
+}
+
+/** ログアウト用。このブラウザに届かなくすることを最優先し、トークンを消す前に呼ぶ。 */
+export async function forgetPush(): Promise<void> {
+  if (!supported()) return;
+  // ready は登録に失敗していると解決しないので、ログアウトが止まる。
+  const subscription = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+  if (!subscription) return;
+  // unsubscribePush と逆の順。Worker が失敗や無応答でもブラウザ側は消える。残る行は次の送信が 404/410 になれば消える。
+  await subscription.unsubscribe();
+  await sendJson("DELETE", "/push/subscribe", { endpoint: subscription.endpoint });
 }

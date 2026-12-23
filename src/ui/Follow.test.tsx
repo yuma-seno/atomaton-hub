@@ -3,6 +3,7 @@
 import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { logout } from "../auth";
 import { ENDPOINT, fakePushBrowser, fakeWorker, removePushBrowser } from "../notify/fixtures/browser";
 import { App, type AuthPort } from "./App";
 import { demoSnapshots } from "./fixtures/demo";
@@ -140,6 +141,40 @@ describe("the notification switch in the menu", () => {
     if (supported) await until(() => expect(worker.sent.map((s) => s.path)).toContain("/api/config"));
     await settle();
     expect(toggle()).toBeNull();
+  });
+});
+
+describe("logging out", () => {
+  const logOut = async () => {
+    await act(() => void render(<App source={source} auth={{ ...auth, logout }} clock={() => NOW} loadUser={loadUser} />, host));
+    await click(host.querySelector('button[aria-label="Menu"]'));
+    await click([...host.querySelectorAll('[role="menuitem"]')].find((el) => el.textContent === "Log out")!);
+  };
+  const signedIn = () => localStorage.getItem("hub.auth.v1") !== null;
+
+  it.each([
+    ["removes it", {}],
+    ["cannot remove it", { "DELETE /api/push/subscribe": 500 }],
+    ["asks to sign in again", { "DELETE /api/push/subscribe": 401, "POST /api/refresh": 401 }],
+  ] as [string, Record<string, number>][])("drops this browser's push subscription when the Worker %s", async (_, status) => {
+    const browser = fakePushBrowser({ subscribed: true });
+    const worker = fakeWorker({ status });
+    await logOut();
+    await until(() => expect(signedIn()).toBe(false));
+    // fakeWorker はトークンの無い DELETE を 401 にするので、トークンを消す前に送れたことも分かる。
+    expect(worker.writes()[0]).toEqual({ method: "DELETE", path: "/api/push/subscribe", body: { endpoint: ENDPOINT } });
+    expect(browser.unsubscribe).toHaveBeenCalled();
+  });
+
+  it("does not wait for a service worker that was never registered", async () => {
+    fakeWorker();
+    vi.stubGlobal("PushManager", class {});
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: { ready: new Promise(() => {}), getRegistration: async () => undefined },
+    });
+    await logOut();
+    await until(() => expect(signedIn()).toBe(false));
   });
 });
 
