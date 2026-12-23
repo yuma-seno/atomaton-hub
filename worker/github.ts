@@ -4,7 +4,7 @@ const API = "https://api.github.com";
 const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
 
 export class GitHubError extends Error {
-  constructor(status: number) {
+  constructor(readonly status: number) {
     super(`HTTP ${status}`);
   }
 }
@@ -42,7 +42,8 @@ function rateLimit(res: Response): RateLimited | null {
 /** 1 回の実行で送れる要求数を数えながら GitHub を呼ぶ。 */
 export class Requests {
   used = 0;
-  constructor(private readonly max: number) {}
+  /** signal は、この中の全要求に共通の期限。 */
+  constructor(private readonly max: number, private readonly signal?: AbortSignal) {}
 
   has(count: number): boolean {
     return this.used + count <= this.max;
@@ -54,6 +55,7 @@ export class Requests {
     this.used++;
     const res = await fetch(url.startsWith("/") ? API + url : url, {
       ...init,
+      signal: this.signal,
       headers: {
         accept: "application/vnd.github+json",
         authorization: `Bearer ${token}`,
