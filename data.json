@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T19:25:05.783Z",
-  "runNumber": "208",
+  "generatedAt": "2026-12-23T19:27:28.997Z",
+  "runNumber": "207",
   "truncated": [],
   "issues": [
     {
@@ -124,13 +124,13 @@
                   "title": "feat: Web Push 送信モジュール（VAPID 署名・aes128gcm 暗号化）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/114",
                   "state": "OPEN",
-                  "turnState": "needs",
+                  "turnState": "running",
                   "draft": true,
                   "checks": "FAILURE",
                   "labels": [
-                    "atomaton/waiting-for-person"
+                    "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T19:21:35Z",
+                  "updatedAt": "2026-12-23T19:27:17Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -141,7 +141,6 @@
                       "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
                     }
                   ],
-                  "agent": "engineer",
                   "issues": [
                     109
                   ]
@@ -180,11 +179,11 @@
                   "state": "OPEN",
                   "turnState": "running",
                   "draft": false,
-                  "checks": "NONE",
+                  "checks": "SUCCESS",
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T19:24:42Z",
+                  "updatedAt": "2026-12-23T19:26:08Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -250,10 +249,9 @@
               "number": 108,
               "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/108",
-              "state": "running",
-              "subtreeState": "running",
+              "state": "done",
+              "subtreeState": "done",
               "labels": [
-                "atomaton/in-progress",
                 "atomaton/sub-issue",
                 "atomaton/launched"
               ],
@@ -269,7 +267,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-23T19:25:04Z",
+              "updatedAt": "2026-12-23T19:27:28Z",
               "prs": [
                 {
                   "number": 112,
@@ -300,10 +298,10 @@
             }
           ],
           "progress": {
-            "done": 0,
+            "done": 1,
             "total": 5
           },
-          "updatedAt": "2026-12-23T16:11:28Z",
+          "updatedAt": "2026-12-23T19:26:16Z",
           "prs": []
         },
         {
@@ -802,14 +800,35 @@
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-23T19:24:52Z",
-      "prs": []
+      "updatedAt": "2026-12-23T19:27:27Z",
+      "prs": [
+        {
+          "number": 119,
+          "title": "engineer: tests-first draft flow ends with /reviewer so the reviewer starts after a push (#118)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/119",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-23T19:27:00Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "issues": [
+            118
+          ]
+        }
+      ]
     },
     {
       "number": 117,
