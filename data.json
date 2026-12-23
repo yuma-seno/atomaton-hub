@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T09:23:06.843Z",
+  "generatedAt": "2026-12-23T09:25:00.915Z",
   "runNumber": "146",
   "truncated": [],
   "issues": [
@@ -76,19 +76,19 @@
                   "title": "Worker の Cron で data.json を D1 に同期する (#86)",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/91",
                   "state": "OPEN",
-                  "turnState": "running",
+                  "turnState": "needs",
                   "draft": false,
-                  "checks": "SUCCESS",
+                  "checks": "NONE",
                   "labels": [
-                    "atomaton/in-progress"
+                    "atomaton/waiting-for-person"
                   ],
-                  "updatedAt": "2026-12-23T09:23:04Z",
+                  "updatedAt": "2026-12-23T09:24:58Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
-                  "agent": "reviewer",
+                  "agent": "engineer",
                   "issues": [
                     86
                   ]
