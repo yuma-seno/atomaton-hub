@@ -1,1 +1,10 @@
-{}
+{
+  "name": "atomaton hub",
+  "short_name": "hub",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
