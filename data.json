@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:56:13.623Z",
-  "runNumber": "188",
+  "generatedAt": "2026-12-23T16:57:25.930Z",
+  "runNumber": "187",
   "truncated": [],
   "issues": [
     {
@@ -223,18 +223,19 @@
                   "title": "feat: Web Push 送信モジュール（VAPID 署名・aes128gcm 暗号化）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/114",
                   "state": "OPEN",
-                  "turnState": "running",
+                  "turnState": "needs",
                   "draft": true,
                   "checks": "FAILURE",
                   "labels": [
-                    "atomaton/in-progress"
+                    "atomaton/waiting-for-person"
                   ],
-                  "updatedAt": "2026-12-23T16:55:49Z",
+                  "updatedAt": "2026-12-23T16:57:22Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
+                  "agent": "reviewer",
                   "issues": [
                     109
                   ]
@@ -277,12 +278,13 @@
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T16:56:10Z",
+                  "updatedAt": "2026-12-23T16:57:09Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
+                  "agent": "reviewer",
                   "issues": [
                     110
                   ]
@@ -321,11 +323,11 @@
                   "state": "OPEN",
                   "turnState": "running",
                   "draft": true,
-                  "checks": "NONE",
+                  "checks": "FAILURE",
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T16:36:47Z",
+                  "updatedAt": "2026-12-23T16:56:31Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
