@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T18:26:55.593Z",
-  "runNumber": "193",
+  "generatedAt": "2026-12-23T18:28:32.094Z",
+  "runNumber": "194",
   "truncated": [],
   "issues": [
     {
@@ -24,7 +24,6 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "agent": "atomaton",
       "parent": null,
       "children": [
         {
@@ -131,7 +130,7 @@
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T18:26:15Z",
+                  "updatedAt": "2026-12-23T18:28:29Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -142,7 +141,6 @@
                       "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
                     }
                   ],
-                  "agent": "reviewer",
                   "issues": [
                     108
                   ]
@@ -308,8 +306,8 @@
           "number": 104,
           "title": "deploy.sh で D1 を作り（既存なら使い）、VAPID 鍵を Worker secret に置く",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/104",
-          "state": "running",
-          "subtreeState": "running",
+          "state": "done",
+          "subtreeState": "done",
           "labels": [
             "atomaton/in-progress",
             "atomaton/sub-issue",
@@ -327,7 +325,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-23T18:26:53Z",
+          "updatedAt": "2026-12-23T18:28:03Z",
           "prs": [
             {
               "number": 106,
@@ -752,10 +750,10 @@
         }
       ],
       "progress": {
-        "done": 3,
+        "done": 4,
         "total": 5
       },
-      "updatedAt": "2026-12-23T16:23:32Z",
+      "updatedAt": "2026-12-23T18:28:06Z",
       "prs": []
     },
     {
