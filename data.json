@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:18:05.977Z",
-  "runNumber": "181",
+  "generatedAt": "2026-12-23T16:18:42.851Z",
+  "runNumber": "182",
   "truncated": [],
   "issues": [
     {
@@ -76,6 +76,52 @@
           "parent": 80,
           "children": [
             {
+              "number": 111,
+              "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/111",
+              "state": "running",
+              "subtreeState": "running",
+              "labels": [
+                "atomaton/in-progress",
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "agent": "engineer",
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:18:40Z",
+              "prs": [
+                {
+                  "number": 116,
+                  "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/116",
+                  "state": "OPEN",
+                  "turnState": "open",
+                  "draft": true,
+                  "checks": "NONE",
+                  "labels": [],
+                  "updatedAt": "2026-12-23T16:18:02Z",
+                  "author": {
+                    "login": "github-actions",
+                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+                  },
+                  "commenters": [],
+                  "issues": [
+                    111
+                  ]
+                }
+              ]
+            },
+            {
               "number": 110,
               "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/110",
@@ -117,52 +163,6 @@
                   "commenters": [],
                   "issues": [
                     110
-                  ]
-                }
-              ]
-            },
-            {
-              "number": 111,
-              "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/111",
-              "state": "running",
-              "subtreeState": "running",
-              "labels": [
-                "atomaton/in-progress",
-                "atomaton/sub-issue",
-                "atomaton/launched"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "agent": "engineer",
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:17:47Z",
-              "prs": [
-                {
-                  "number": 116,
-                  "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
-                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/116",
-                  "state": "OPEN",
-                  "turnState": "open",
-                  "draft": true,
-                  "checks": "NONE",
-                  "labels": [],
-                  "updatedAt": "2026-12-23T16:18:02Z",
-                  "author": {
-                    "login": "github-actions",
-                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-                  },
-                  "commenters": [],
-                  "issues": [
-                    111
                   ]
                 }
               ]
