@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T21:12:18.766Z",
-  "runNumber": "226",
+  "generatedAt": "2026-12-23T21:14:04.699Z",
+  "runNumber": "225",
   "truncated": [],
   "issues": [
     {
@@ -121,19 +121,19 @@
                   "title": "PWA の殻を作る（manifest・service worker・通知クリックで新しいタブ）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/113",
                   "state": "OPEN",
-                  "turnState": "running",
+                  "turnState": "needs",
                   "draft": false,
-                  "checks": "SUCCESS",
+                  "checks": "PENDING",
                   "labels": [
-                    "atomaton/in-progress"
+                    "atomaton/waiting-for-person"
                   ],
-                  "updatedAt": "2026-12-23T21:11:50Z",
+                  "updatedAt": "2026-12-23T21:14:01Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
-                  "agent": "reviewer",
+                  "agent": "engineer",
                   "issues": [
                     107
                   ]
@@ -172,21 +172,16 @@
                   "state": "OPEN",
                   "turnState": "running",
                   "draft": true,
-                  "checks": "FAILURE",
+                  "checks": "PENDING",
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T21:12:15Z",
+                  "updatedAt": "2026-12-23T21:13:17Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
-                  "commenters": [
-                    {
-                      "login": "yuma-seno",
-                      "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-                    }
-                  ],
+                  "commenters": [],
                   "issues": [
                     111
                   ]
