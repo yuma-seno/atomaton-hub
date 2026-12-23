@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T14:53:22.974Z",
+  "generatedAt": "2026-12-23T14:55:46.943Z",
   "runNumber": "168",
   "truncated": [],
   "issues": [
@@ -72,17 +72,15 @@
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
-          "agent": "atomaton",
           "parent": 80,
           "children": [
             {
               "number": 88,
               "title": "FE: src/data/store.ts を Worker API 読みに切り替え、GitHub contents API 直読みを削除",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/88",
-              "state": "running",
-              "subtreeState": "running",
+              "state": "done",
+              "subtreeState": "done",
               "labels": [
-                "atomaton/in-progress",
                 "atomaton/sub-issue",
                 "atomaton/launched"
               ],
@@ -98,7 +96,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-23T14:53:21Z",
+              "updatedAt": "2026-12-23T14:55:44Z",
               "prs": [
                 {
                   "number": 102,
@@ -328,10 +326,10 @@
             }
           ],
           "progress": {
-            "done": 4,
+            "done": 5,
             "total": 5
           },
-          "updatedAt": "2026-12-23T14:38:56Z",
+          "updatedAt": "2026-12-23T14:54:53Z",
           "prs": []
         },
         {
