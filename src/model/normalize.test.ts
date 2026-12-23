@@ -1,135 +1,87 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import html from "./fixtures/index.html?raw";
 import json from "./fixtures/data.json?raw";
-import { parseDataJson, parseIndexHtml } from "./normalize";
+import { parseDataJson } from "./normalize";
 import type { Node, RepoSnapshot } from "./types";
 
 const ctx = { repo: "acme/widgets", fetchedAt: 123 };
 
-function snapshotOf(result: ReturnType<typeof parseIndexHtml>): RepoSnapshot {
+function snapshotOf(text: string): RepoSnapshot {
+  const result = parseDataJson(text, ctx);
   if (!result.ok) throw new Error(result.message);
   return result.snapshot;
 }
-const search = (nodes: Node[], kind: Node["kind"], n: number): Node | undefined => {
-  for (const node of nodes) {
-    if (node.kind === kind && node.number === n) return node;
-    const hit = search(node.children, kind, n);
-    if (hit) return hit;
-  }
-};
-const find = (nodes: Node[], kind: Node["kind"], n: number): Node => {
-  const hit = search(nodes, kind, n);
-  if (!hit) throw new Error(`${kind} #${n} not found`);
+/** 全ノードを (kind, number) で平らに並べる。 */
+const all = (nodes: Node[]): Node[] => nodes.flatMap((n) => [n, ...all(n.children)]);
+const find = (number: number): Node => {
+  const hit = all(snapshotOf(json).roots).find((n) => n.number === number);
+  if (!hit) throw new Error(`#${number} not found`);
   return hit;
 };
+const numbers = (nodes: Node[]) => nodes.map((n) => n.number).sort((a, b) => a - b);
 
-describe("parseIndexHtml", () => {
-  const snap = snapshotOf(parseIndexHtml(html, ctx));
-
-  it("takes repo and fetchedAt from the caller and marks the source", () => {
-    expect(snap).toMatchObject({ version: 1, repo: "acme/widgets", source: "index.html", fetchedAt: 123 });
-    expect(snap.roots.map((r) => r.number)).toEqual([1, 6, 7]);
+describe("parseDataJson (atomaton schemaVersion 2)", () => {
+  it("takes repo and fetchedAt from the caller, not from the document", () => {
+    const snap = snapshotOf(JSON.stringify({ ...JSON.parse(json), repo: "someone/else" }));
+    expect(snap).toMatchObject({ version: 1, repo: "acme/widgets", source: "data.json", fetchedAt: 123 });
   });
 
-  it("reads needs / running / open / done leaves", () => {
-    expect(find(snap.roots, "issue", 3)).toMatchObject({ state: "running", agent: "engineer", agentLive: true });
-    expect(find(snap.roots, "issue", 5).state).toBe("done");
-    expect(find(snap.roots, "issue", 2).state).toBe("needs");
-    expect(find(snap.roots, "issue", 4).state).toBe("open");
+  it("puts child issues and pull requests under their issue, and unlinked pull requests at the top", () => {
+    expect(numbers(snapshotOf(json).roots)).toEqual([1, 30]);
+    expect(numbers(find(1).children)).toEqual([2, 3]);
+    expect(numbers(find(2).children)).toEqual([20]);
+    expect(find(30)).toMatchObject({ kind: "pr", state: "done", children: [] });
   });
 
-  it("reads author, commenters, updatedAt and a non-live agent", () => {
-    expect(find(snap.roots, "issue", 2)).toMatchObject({
-      author: "alice", commenters: ["bob"], updatedAt: 1796979600000, agent: "architect", agentLive: false,
+  // 画面と件数は (repo, number) が一意であることを前提にしている。
+  it("shows a pull request linked to several issues once, under the first issue it names", () => {
+    expect(all(snapshotOf(json).roots).filter((n) => n.number === 20)).toHaveLength(1);
+    expect(numbers(find(2).children)).toContain(20);
+  });
+
+  it("takes an issue's own state, not the state of its subtree", () => {
+    expect(find(1).state).toBe("open");
+    expect(find(2).state).toBe("needs");
+  });
+
+  it("takes a pull request's turn state as its state", () => {
+    expect(find(20)).toMatchObject({ kind: "pr", state: "needs" });
+  });
+
+  it("reads the people, the agent and the time", () => {
+    expect(find(1)).toMatchObject({
+      kind: "issue", title: "Root epic", updatedAt: Date.parse("2026-12-10T09:00:00Z"),
+      author: "alice", agent: "atomaton", agentLive: false, commenters: ["bob"],
     });
+    expect(find(3)).toMatchObject({ author: null, agent: null, agentLive: true, commenters: [] });
   });
 
-  it("keeps the title as a plain string, unescaped", () => {
-    expect(find(snap.roots, "issue", 2).title).toBe('Child waiting <on> you & "co"');
-  });
-
-  it("reads PRs as children of their issue", () => {
-    const pr = find(snap.roots, "pr", 20);
-    expect(pr).toMatchObject({ kind: "pr", state: "needs", agent: "engineer", children: [] });
-    expect(find(snap.roots, "issue", 2).children).toEqual([pr]);
-    expect(find(snap.roots, "pr", 21).state).toBe("done");
-  });
-
-  it("nests child issues", () => {
-    expect(find(snap.roots, "issue", 4).children.map((c) => c.number)).toEqual([5]);
-    expect(snap.roots[0].children.map((c) => c.number)).toEqual([2, 3, 4]);
-  });
-
-  it("treats a parent that shares its child's aggregated state as having inherited it (open)", () => {
-    // #1's data-state is "needs" only because child #2 is needs
-    expect(snap.roots[0].state).toBe("open");
-  });
-
-  it("keeps a parent's aggregated state when no issue child has it", () => {
-    // #2 is needs because of itself; its only child is a PR, which the aggregation does not count
-    expect(find(snap.roots, "issue", 2).state).toBe("needs");
-  });
-
-  it("keeps done for a closed parent whose children are all done", () => {
-    expect(find(snap.roots, "issue", 7).state).toBe("done");
-  });
-
-  it("does not read any href", () => {
-    expect(JSON.stringify(snap)).not.toContain("github.com");
-  });
-
-  it("returns an empty snapshot for a repo with no issues", () => {
-    const empty = '<html><body><p class="lede">No issues yet.</p></body></html>';
-    expect(snapshotOf(parseIndexHtml(empty, ctx)).roots).toEqual([]);
-  });
-
-  it("rejects a page that is not an issue-tree dashboard", () => {
-    expect(parseIndexHtml("<html><body>404</body></html>", ctx)).toMatchObject({ ok: false, reason: "not-dashboard" });
-  });
-
-  it("rejects a tree whose row has an unknown state", () => {
-    const bad = html.replace('data-state="running"', 'data-state="bogus"').replace('data-num="1" data-state="needs"', 'data-num="1" data-state="bogus"');
-    expect(parseIndexHtml(bad, ctx)).toMatchObject({ ok: false, reason: "invalid-shape" });
-  });
-});
-
-describe("parseDataJson", () => {
-  it("accepts the v1 fixture and overrides repo / fetchedAt with the caller's", () => {
-    const r = parseDataJson(json, { repo: "other/repo", fetchedAt: 9 });
-    expect(r.ok && r.snapshot).toMatchObject({ version: 1, repo: "other/repo", source: "data.json", fetchedAt: 9 });
-    expect(r.ok && r.snapshot.roots[0].children[1]).toMatchObject({ number: 3, state: "running", agentLive: true });
-  });
-
-  it("reports invalid JSON", () => {
-    expect(parseDataJson("{", ctx)).toMatchObject({ ok: false, reason: "invalid-json" });
-  });
-
-  it("reports a missing version so the caller can fall back to index.html", () => {
-    const { version: _v, ...rest } = JSON.parse(json);
-    expect(parseDataJson(JSON.stringify(rest), ctx)).toMatchObject({ ok: false, reason: "no-version" });
-  });
-
-  it("reports an unreadable version distinctly from a bad shape", () => {
-    expect(parseDataJson(JSON.stringify({ ...JSON.parse(json), version: 2 }), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
-    expect(parseDataJson(JSON.stringify({ ...JSON.parse(json), version: "1" }), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
+  it("reads a repository with nothing in it", () => {
+    expect(snapshotOf(JSON.stringify({ schemaVersion: 2, issues: [], unlinkedPrs: [] })).roots).toEqual([]);
   });
 
   it.each([
-    ["non-object", "[]"],
-    ["bad repo", (d: any) => ({ ...d, repo: "nope" })],
-    ["roots not an array", (d: any) => ({ ...d, roots: {} })],
-    ["unknown state", (d: any) => { d.roots[0].state = "stale"; return d; }],
-    ["unknown kind", (d: any) => { d.roots[0].kind = "discussion"; return d; }],
-    ["non-integer number", (d: any) => { d.roots[0].number = 1.5; return d; }],
-    ["string updatedAt", (d: any) => { d.roots[0].updatedAt = "2026-12-01"; return d; }],
-    ["non-string commenter", (d: any) => { d.roots[0].commenters = [1]; return d; }],
-    ["missing agentLive", (d: any) => { delete d.roots[0].agentLive; return d; }],
-    ["bad nested child", (d: any) => { d.roots[0].children[0].title = 5; return d; }],
-  ])("rejects %s", (_name, mutate) => {
-    const text = typeof mutate === "string" ? mutate : JSON.stringify(mutate(JSON.parse(json)));
-    const r = parseDataJson(text, ctx);
-    expect(r.ok).toBe(false);
-    if (!r.ok && typeof mutate !== "string") expect(r.reason).toBe("invalid-shape");
+    ["no schemaVersion", { issues: [], unlinkedPrs: [] }],
+    ["the older schemaVersion 1", { schemaVersion: 1, issues: [], unlinkedPrs: [] }],
+    ["a newer schemaVersion", { schemaVersion: 3, issues: [], unlinkedPrs: [] }],
+  ])("rejects %s as unsupported", (_name, doc) => {
+    expect(parseDataJson(JSON.stringify(doc), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
+  });
+
+  it("rejects text that is not JSON", () => {
+    expect(parseDataJson("<html>", ctx)).toMatchObject({ ok: false, reason: "invalid-json" });
+  });
+
+  const broken: [string, (d: any) => void][] = [
+    ["issues that are not an array", (d) => (d.issues = {})],
+    ["a missing unlinkedPrs", (d) => delete d.unlinkedPrs],
+    ["a title that is not a string", (d) => (d.issues[0].children[0].title = 5)],
+    ["an unknown state", (d) => (d.issues[0].state = "paused")],
+    ["an unreadable time", (d) => (d.issues[0].updatedAt = "yesterday")],
+    ["a pull request without a number", (d) => delete d.unlinkedPrs[0].number],
+  ];
+  it.each(broken)("rejects %s", (_name, mutate) => {
+    const doc = JSON.parse(json);
+    mutate(doc);
+    expect(parseDataJson(JSON.stringify(doc), ctx)).toMatchObject({ ok: false, reason: "invalid-shape" });
   });
 });

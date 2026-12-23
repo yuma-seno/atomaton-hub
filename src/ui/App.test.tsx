@@ -13,8 +13,7 @@ let host: HTMLElement;
 
 function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnapshot | null }>, extra: Partial<StoreState> = {}): StoreSource {
   const state: StoreState = {
-    discovering: false,
-    rateLimitedUntil: null,
+    lastError: null,
     progress: { done: 0, total: 0 },
     refreshing: false,
     fromCache: false,
@@ -22,7 +21,7 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
     failed: [],
     changed: [],
     ...extra,
-    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, lastError: null, excluded: false, ...v }])),
+    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
   };
   return { subscribe: () => () => {}, getState: () => state, refreshNow: vi.fn() };
 }
@@ -516,10 +515,16 @@ describe("auth and empty states", () => {
     expect(rows().length).toBeGreaterThan(0);
   });
 
-  it("rate limit and zero repositories", async () => {
-    await mount(source({}, { rateLimitedUntil: NOW + 60_000 }));
-    expect(text(host.querySelector(".banner.warn"))).toContain("Rate-limited");
-    expect(text(host.querySelector("main"))).toContain("No repositories to show");
+  it("a failed list request shows its reason, and does not pretend there is nothing installed", async () => {
+    await mount(source({}, { lastError: "HTTP 502" }));
+    expect(text(host.querySelector(".banner.warn"))).toContain("HTTP 502");
+    expect(text(host.querySelector("main"))).not.toContain("Install the GitHub App");
+  });
+
+  it("a failed list request keeps the rows already on screen", async () => {
+    await mount(demo({ lastError: "HTTP 502" }));
+    expect(text(host.querySelector(".banner.warn"))).toContain("HTTP 502");
+    expect(rowKeys().length).toBeGreaterThan(0);
   });
 
   it("says so when the filters match nothing", async () => {
