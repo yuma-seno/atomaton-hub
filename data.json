@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:11:30.628Z",
-  "runNumber": "177",
+  "generatedAt": "2026-12-23T16:11:56.584Z",
+  "runNumber": "180",
   "truncated": [],
   "issues": [
     {
@@ -75,6 +75,31 @@
           "agent": "atomaton",
           "parent": 80,
           "children": [
+            {
+              "number": 109,
+              "title": "Web Push 送信モジュール（VAPID 署名・ペイロード暗号化）を作る",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/109",
+              "state": "running",
+              "subtreeState": "running",
+              "labels": [
+                "atomaton/in-progress",
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:11:54Z",
+              "prs": []
+            },
             {
               "number": 108,
               "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
@@ -171,30 +196,6 @@
                 "total": 0
               },
               "updatedAt": "2026-12-23T16:09:59Z",
-              "prs": []
-            },
-            {
-              "number": 109,
-              "title": "Web Push 送信モジュール（VAPID 署名・ペイロード暗号化）を作る",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/109",
-              "state": "open",
-              "subtreeState": "open",
-              "labels": [
-                "atomaton/sub-issue",
-                "atomaton/launched"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:09:47Z",
               "prs": []
             }
           ],
