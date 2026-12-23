@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T13:30:53.164Z",
-  "runNumber": "159",
+  "generatedAt": "2026-12-23T13:32:37.829Z",
+  "runNumber": "160",
   "truncated": [],
   "issues": [
     {
@@ -105,11 +105,13 @@
                   "title": "feat: FE が Worker の /api/snapshots から読む（#88）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/102",
                   "state": "OPEN",
-                  "turnState": "open",
+                  "turnState": "running",
                   "draft": true,
-                  "checks": "NONE",
-                  "labels": [],
-                  "updatedAt": "2026-12-23T13:29:31Z",
+                  "checks": "FAILURE",
+                  "labels": [
+                    "atomaton/in-progress"
+                  ],
+                  "updatedAt": "2026-12-23T13:32:35Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -157,12 +159,13 @@
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T13:30:49Z",
+                  "updatedAt": "2026-12-23T13:32:14Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
+                  "agent": "reviewer",
                   "issues": [
                     100
                   ]
