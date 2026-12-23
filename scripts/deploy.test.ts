@@ -12,17 +12,33 @@ const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const pkcs1 = privateKey.export({ type: "pkcs1", format: "pem" }) as string;
 const keyBody = pkcs1.split("\n")[1];
 
+// deploy.sh が書き換えるので、作業ディレクトリに置いた写しを使う。
+const wranglerConfig = readFileSync(resolve(__dirname, "../wrangler.jsonc"), "utf8");
+const dbId = "11111111-2222-4333-8444-555555555555";
+const otherDb = { uuid: "99999999-9999-4999-8999-999999999999", name: "atomaton-hub-staging" };
+const hubDb = { uuid: dbId, name: "atomaton-hub" };
+const vapid = { VAPID_PUBLIC_KEY: "vapid-publ1c", VAPID_PRIVATE_KEY: "vapid-pr1vate" };
+const required = { HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, ...vapid };
+
 let dir: string;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "deploy-"));
+  writeFileSync(join(dir, "wrangler.jsonc"), wranglerConfig);
+  setDatabases([otherDb, hubDb]);
   // 呼び出しを calls に記録し、`secret put <名前>` は標準入力を stdin-<名前> に残す。
+  // `d1 list` は d1.json を返す。`d1 create` は一覧に足し、wrangler と同じく ID を標準出力に出す。
   for (const name of ["npm", "npx"]) {
     writeFileSync(
       join(dir, name),
       `#!${bash}
 echo "${name} $*" >> "${dir}/calls"
 if [ "$2 $3" = "secret put" ]; then cat > "${dir}/stdin-$4"; fi
+if [ "$2 $3 $4" = "d1 list --json" ]; then cat "${dir}/d1.json"; fi
+if [ "$2 $3" = "d1 create" ]; then
+  echo '${JSON.stringify([hubDb])}' > "${dir}/d1.json"
+  echo '"database_id": "${dbId}"'
+fi
 `,
     );
     chmodSync(join(dir, name), 0o755);
@@ -30,8 +46,10 @@ if [ "$2 $3" = "secret put" ]; then cat > "${dir}/stdin-$4"; fi
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
+const setDatabases = (dbs: object[]) => writeFileSync(join(dir, "d1.json"), JSON.stringify(dbs));
 const deploy = (env: Record<string, string>) => {
   const r = spawnSync(bash, [script], {
+    cwd: dir,
     env: { PATH: `${dir}:${process.env.PATH}`, ...env },
     encoding: "utf8",
   });
@@ -50,18 +68,75 @@ describe("scripts/deploy.sh", () => {
     expect(calls()).toEqual([]);
   });
 
-  it("ビルド、マイグレーション、配置、秘密鍵の登録の順に実行する", () => {
-    expect(deploy({ HUB_GITHUB_APP_PRIVATE_KEY: pkcs1 }).status).toBe(0);
+  it.each([
+    ["VAPID_PUBLIC_KEY", undefined],
+    ["VAPID_PUBLIC_KEY", ""],
+    ["VAPID_PRIVATE_KEY", undefined],
+    ["VAPID_PRIVATE_KEY", ""],
+  ])("%s が欠けていれば（値: %s）、::error:: を出して何も実行しない", (name, value) => {
+    const env: Record<string, string> = { ...required };
+    if (value === undefined) delete env[name];
+    else env[name] = value;
+    const { status, output } = deploy(env);
+    expect(status).not.toBe(0);
+    expect(output).toMatch(new RegExp(`::error::.*${name}`));
+    expect(calls()).toEqual([]);
+  });
+
+  it("D1 の確認、ビルド、マイグレーション、配置、secret の登録の順に実行する", () => {
+    expect(deploy(required).status).toBe(0);
     expect(calls()).toEqual([
+      "npx wrangler d1 list --json",
       "npm run build",
       "npx wrangler d1 migrations apply DB --remote",
       "npx wrangler deploy",
       "npx wrangler secret put HUB_GITHUB_APP_PRIVATE_KEY",
+      "npx wrangler secret put VAPID_PUBLIC_KEY",
+      "npx wrangler secret put VAPID_PRIVATE_KEY",
     ]);
   });
 
+  const withDbId = wranglerConfig.replace(/("database_id": ")[^"]*/, `$1${dbId}`);
+
+  it("D1 があれば作らずに、その ID を wrangler.jsonc の database_id だけに書く", () => {
+    expect(deploy(required).status).toBe(0);
+    expect(calls().join("\n")).not.toContain("d1 create");
+    expect(read("wrangler.jsonc")).toBe(withDbId);
+  });
+
+  it("D1 が無ければ、ビルドより前に作り、その ID を書く", () => {
+    setDatabases([otherDb]);
+    expect(deploy(required).status).toBe(0);
+    const made = calls().indexOf("npx wrangler d1 create atomaton-hub");
+    expect(made).toBeGreaterThanOrEqual(0);
+    expect(made).toBeLessThan(calls().indexOf("npm run build"));
+    expect(read("wrangler.jsonc")).toBe(withDbId);
+  });
+
+  it("database_id が一致していれば、wrangler.jsonc を変えない", () => {
+    writeFileSync(join(dir, "wrangler.jsonc"), withDbId);
+    expect(deploy(required).status).toBe(0);
+    expect(read("wrangler.jsonc")).toBe(withDbId);
+  });
+
+  it("D1 の一覧が読めなければ、作成もビルドもせずに失敗する", () => {
+    writeFileSync(join(dir, "d1.json"), "Authentication error");
+    expect(deploy(required).status).not.toBe(0);
+    expect(calls()).toEqual(["npx wrangler d1 list --json"]);
+  });
+
+  it.each([
+    ["既存", [hubDb]],
+    ["新規作成", []],
+  ])("D1 の ID を出力に出さない（%s）", (_label, dbs) => {
+    setDatabases(dbs);
+    const { status, output } = deploy(required);
+    expect(status).toBe(0);
+    expect(output).not.toContain(dbId);
+  });
+
   it("PKCS#1 の鍵を、同じ鍵の PKCS#8 にして登録する", () => {
-    deploy({ HUB_GITHUB_APP_PRIVATE_KEY: pkcs1 });
+    deploy(required);
     const stored = read("stdin-HUB_GITHUB_APP_PRIVATE_KEY");
     // PEM の見出しをハイフン付きで書くと、gitleaks が秘密鍵と誤検知する。
     expect(stored.split("\n")[0]).toContain("BEGIN PRIVATE KEY");
@@ -69,15 +144,22 @@ describe("scripts/deploy.sh", () => {
   });
 
   it("Client secret があれば、それも Worker に登録する", () => {
-    deploy({ HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
+    deploy({ ...required, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
     expect(read("stdin-GITHUB_CLIENT_SECRET")).toBe("client-s3cret");
   });
 
+  it("VAPID の鍵を、標準入力で同じ名前の Worker secret に登録する", () => {
+    deploy(required);
+    expect(read("stdin-VAPID_PUBLIC_KEY")).toBe(vapid.VAPID_PUBLIC_KEY);
+    expect(read("stdin-VAPID_PRIVATE_KEY")).toBe(vapid.VAPID_PRIVATE_KEY);
+  });
+
   it("secret の値を出力や引数に出さない", () => {
-    const { output } = deploy({ HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
+    const { output } = deploy({ ...required, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
     const visible = output + read("calls");
     expect(visible).not.toContain("client-s3cret");
     expect(visible).not.toContain("PRIVATE KEY-----");
     expect(visible).not.toContain(keyBody);
+    for (const value of Object.values(vapid)) expect(visible).not.toContain(value);
   });
 });
