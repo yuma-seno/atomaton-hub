@@ -2,6 +2,7 @@ import type { ComponentChildren, Ref } from "preact";
 import { useState } from "preact/hooks";
 import { type Filter, isFilterActive, toggle } from "./filter";
 import { ago } from "./format";
+import type { PushSwitch } from "./notifySettings";
 import type { ThemeChoice, ViewChoice } from "./settings";
 import { STATE_WORD } from "./states";
 import type { StatusFilter } from "./tree";
@@ -18,6 +19,7 @@ export interface HeaderProps {
   failedCount: number;
   user: string | null;
   installUrl: string | null;
+  push: PushSwitch | null;
   /** 通知ベル（更新状態とテーマの間）。 */
   bell: ComponentChildren;
   theme: ThemeChoice;
@@ -70,6 +72,11 @@ export function Header(p: HeaderProps) {
             {p.user ? <span class="user">@{p.user}</span> : null}
             <button type="button" role="menuitem" onClick={item(p.onRefresh)}>Refresh now</button>
             <button type="button" role="menuitem" onClick={item(p.onStatus)}>Fetch status{p.failedCount ? ` (${p.failedCount} failed)` : ""}</button>
+            {p.push ? (
+              <button type="button" role="menuitemcheckbox" aria-checked={p.push.on} onClick={item(p.push.toggle)}>
+                Receive notifications: {p.push.on ? "On" : "Off"}
+              </button>
+            ) : null}
             <button type="button" role="menuitem" onClick={item(p.onHelp)}>Keyboard shortcuts</button>
             {p.installUrl ? (
               <a class="install-link" role="menuitem" href={p.installUrl} target="_blank" rel="noopener noreferrer">Add or change repositories</a>
