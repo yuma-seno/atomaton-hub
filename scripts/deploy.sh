@@ -47,7 +47,8 @@ if ! grep -qF "\"database_id\": \"$database_id\"" wrangler.jsonc; then
 fi
 
 npm run build
-npx wrangler d1 migrations apply DB --remote
+# 適用するマイグレーションがあると wrangler が ID を出すので伏せる。
+npx wrangler d1 migrations apply DB --remote 2>&1 | sed "s/$database_id/***/g"
 npx wrangler deploy
 
 # 値は標準入力で渡す。引数やログには出さない。

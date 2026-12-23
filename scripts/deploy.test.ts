@@ -28,6 +28,7 @@ beforeEach(() => {
   setDatabases([otherDb, hubDb]);
   // 呼び出しを calls に記録し、`secret put <名前>` は標準入力を stdin-<名前> に残す。
   // `d1 list` は d1.json を返す。`d1 create` は一覧に足し、wrangler と同じく ID を標準出力に出す。
+  // `d1 migrations apply` も ID を出す。fail-migrations があれば失敗する。
   for (const name of ["npm", "npx"]) {
     writeFileSync(
       join(dir, name),
@@ -38,6 +39,11 @@ if [ "$2 $3 $4" = "d1 list --json" ]; then cat "${dir}/d1.json"; fi
 if [ "$2 $3" = "d1 create" ]; then
   echo '${JSON.stringify([hubDb])}' > "${dir}/d1.json"
   echo '"database_id": "${dbId}"'
+fi
+if [ "$2 $3 $4" = "d1 migrations apply" ]; then
+  echo "Executing on remote database atomaton-hub (${dbId}):"
+  echo "database ${dbId}" >&2
+  [ ! -e "${dir}/fail-migrations" ] || exit 1
 fi
 `,
     );
@@ -123,6 +129,12 @@ describe("scripts/deploy.sh", () => {
     writeFileSync(join(dir, "d1.json"), "Authentication error");
     expect(deploy(required).status).not.toBe(0);
     expect(calls()).toEqual(["npx wrangler d1 list --json"]);
+  });
+
+  it("マイグレーションが失敗すれば、配置せずに失敗する", () => {
+    writeFileSync(join(dir, "fail-migrations"), "");
+    expect(deploy(required).status).not.toBe(0);
+    expect(calls()).not.toContain("npx wrangler deploy");
   });
 
   it.each([
