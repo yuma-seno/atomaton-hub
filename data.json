@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:13:50.673Z",
-  "runNumber": "179",
+  "generatedAt": "2026-12-23T16:14:00.255Z",
+  "runNumber": "181",
   "truncated": [],
   "issues": [
     {
@@ -75,6 +75,31 @@
           "agent": "atomaton",
           "parent": 80,
           "children": [
+            {
+              "number": 110,
+              "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/110",
+              "state": "running",
+              "subtreeState": "running",
+              "labels": [
+                "atomaton/in-progress",
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:13:58Z",
+              "prs": []
+            },
             {
               "number": 108,
               "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
@@ -169,30 +194,6 @@
                 "total": 0
               },
               "updatedAt": "2026-12-23T16:10:36Z",
-              "prs": []
-            },
-            {
-              "number": 110,
-              "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/110",
-              "state": "open",
-              "subtreeState": "open",
-              "labels": [
-                "atomaton/sub-issue",
-                "atomaton/launched"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:13:47Z",
               "prs": []
             },
             {
