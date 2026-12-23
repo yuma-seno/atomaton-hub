@@ -1,7 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T23:07:06.452Z",
+  "generatedAt": "2026-12-23T23:35:26.280Z",
+  "fullReadAt": "2026-12-23T23:07:06.452Z",
+  "runNumber": "235",
   "truncated": [],
   "issues": [
     {
@@ -151,13 +153,13 @@
                   "title": "PWA の殻を作る（manifest・service worker・通知クリックで新しいタブ）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/113",
                   "state": "OPEN",
-                  "turnState": "needs",
+                  "turnState": "running",
                   "draft": false,
                   "checks": "SUCCESS",
                   "labels": [
-                    "atomaton/waiting-for-person"
+                    "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T22:36:44Z",
+                  "updatedAt": "2026-12-23T23:35:24Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -2230,6 +2232,23 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 124,
+      "title": "Take Atomaton v0.45.30 onto this tree",
+      "url": "https://github.com/yuma-seno/atomaton-hub/pull/124",
+      "state": "MERGED",
+      "turnState": "done",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-23T23:17:22Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "issues": []
+    },
     {
       "number": 123,
       "title": "Take Atomaton v0.45.29 onto this tree",
