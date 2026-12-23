@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:09:05.217Z",
-  "runNumber": "176",
+  "generatedAt": "2026-12-23T16:10:38.883Z",
+  "runNumber": "178",
   "truncated": [],
   "issues": [
     {
@@ -57,6 +57,154 @@
       "parent": null,
       "children": [
         {
+          "number": 105,
+          "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "agent": "atomaton",
+          "parent": 80,
+          "children": [
+            {
+              "number": 107,
+              "title": "PWA の殻を作る（manifest・service worker・通知クリックで新しいタブ）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/107",
+              "state": "running",
+              "subtreeState": "running",
+              "labels": [
+                "atomaton/in-progress",
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:10:36Z",
+              "prs": []
+            },
+            {
+              "number": 111,
+              "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/111",
+              "state": "open",
+              "subtreeState": "open",
+              "labels": [
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:10:12Z",
+              "prs": []
+            },
+            {
+              "number": 110,
+              "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/110",
+              "state": "open",
+              "subtreeState": "open",
+              "labels": [
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:09:59Z",
+              "prs": []
+            },
+            {
+              "number": 109,
+              "title": "Web Push 送信モジュール（VAPID 署名・ペイロード暗号化）を作る",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/109",
+              "state": "open",
+              "subtreeState": "open",
+              "labels": [
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:09:47Z",
+              "prs": []
+            },
+            {
+              "number": 108,
+              "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/108",
+              "state": "open",
+              "subtreeState": "open",
+              "labels": [
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:09:36Z",
+              "prs": []
+            }
+          ],
+          "progress": {
+            "done": 0,
+            "total": 5
+          },
+          "updatedAt": "2026-12-23T16:10:38Z",
+          "prs": []
+        },
+        {
           "number": 104,
           "title": "deploy.sh で D1 を作り（既存なら使い）、VAPID 鍵を Worker secret に置く",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/104",
@@ -101,147 +249,6 @@
               ]
             }
           ]
-        },
-        {
-          "number": 105,
-          "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
-          "state": "running",
-          "subtreeState": "running",
-          "labels": [
-            "atomaton/in-progress",
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "parent": 80,
-          "children": [
-            {
-              "number": 111,
-              "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/111",
-              "state": "open",
-              "subtreeState": "open",
-              "labels": [
-                "atomaton/sub-issue"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:09:01Z",
-              "prs": []
-            },
-            {
-              "number": 110,
-              "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/110",
-              "state": "open",
-              "subtreeState": "open",
-              "labels": [
-                "atomaton/sub-issue"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:08:54Z",
-              "prs": []
-            },
-            {
-              "number": 109,
-              "title": "Web Push 送信モジュール（VAPID 署名・ペイロード暗号化）を作る",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/109",
-              "state": "open",
-              "subtreeState": "open",
-              "labels": [
-                "atomaton/sub-issue"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:08:48Z",
-              "prs": []
-            },
-            {
-              "number": 108,
-              "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/108",
-              "state": "open",
-              "subtreeState": "open",
-              "labels": [
-                "atomaton/sub-issue"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:08:42Z",
-              "prs": []
-            },
-            {
-              "number": 107,
-              "title": "PWA の殻を作る（manifest・service worker・通知クリックで新しいタブ）",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/107",
-              "state": "open",
-              "subtreeState": "open",
-              "labels": [
-                "atomaton/sub-issue"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:08:35Z",
-              "prs": []
-            }
-          ],
-          "progress": {
-            "done": 0,
-            "total": 5
-          },
-          "updatedAt": "2026-12-23T16:06:47Z",
-          "prs": []
         },
         {
           "number": 81,
