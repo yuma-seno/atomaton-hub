@@ -16,7 +16,7 @@
     {
       "binding": "DB",
       "database_name": "atomaton-hub",
-      // `npx wrangler d1 create atomaton-hub` が出す ID に置き換える。
+      // 仮の値のままでよい。配置のとき scripts/deploy.sh が実際の ID を書く。
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
