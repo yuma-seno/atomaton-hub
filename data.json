@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:02:29.719Z",
+  "generatedAt": "2026-12-23T16:04:43.954Z",
   "runNumber": "80",
   "truncated": [],
   "issues": [
@@ -56,6 +56,52 @@
       "agent": "atomaton",
       "parent": null,
       "children": [
+        {
+          "number": 105,
+          "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-23T16:03:42Z",
+          "prs": []
+        },
+        {
+          "number": 104,
+          "title": "deploy.sh で D1 を作り（既存なら使い）、VAPID 鍵を Worker secret に置く",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/104",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-23T16:03:34Z",
+          "prs": []
+        },
         {
           "number": 81,
           "title": "Worker 側で GitHub のデータを同期し D1 に保存する（FE は Worker API から読む）",
@@ -458,9 +504,9 @@
       ],
       "progress": {
         "done": 3,
-        "total": 3
+        "total": 5
       },
-      "updatedAt": "2026-12-23T16:02:28Z",
+      "updatedAt": "2026-12-23T16:04:42Z",
       "prs": []
     },
     {
