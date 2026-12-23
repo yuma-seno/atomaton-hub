@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T18:56:08.931Z",
+  "generatedAt": "2026-12-23T18:59:00.378Z",
   "runNumber": "199",
   "truncated": [],
   "issues": [
@@ -173,19 +173,19 @@
                   "title": "feat: Web Push 送信モジュール（VAPID 署名・aes128gcm 暗号化）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/114",
                   "state": "OPEN",
-                  "turnState": "running",
+                  "turnState": "needs",
                   "draft": true,
-                  "checks": "FAILURE",
+                  "checks": "NONE",
                   "labels": [
-                    "atomaton/in-progress"
+                    "atomaton/waiting-for-person"
                   ],
-                  "updatedAt": "2026-12-23T18:56:06Z",
+                  "updatedAt": "2026-12-23T18:58:57Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
-                  "agent": "reviewer",
+                  "agent": "engineer",
                   "issues": [
                     109
                   ]
