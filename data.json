@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T14:58:25.237Z",
-  "runNumber": "169",
+  "generatedAt": "2026-12-23T15:00:22.362Z",
+  "runNumber": "170",
   "truncated": [],
   "issues": [
     {
@@ -337,11 +337,13 @@
               "title": "Worker で GitHub のデータを同期し D1 に保存し、FE は Worker API から読む（#81）",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/103",
               "state": "OPEN",
-              "turnState": "open",
+              "turnState": "running",
               "draft": false,
-              "checks": "NONE",
-              "labels": [],
-              "updatedAt": "2026-12-23T14:57:28Z",
+              "checks": "SUCCESS",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-23T15:00:18Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
