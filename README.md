@@ -8,7 +8,8 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ�
 
 - `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
 - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
-- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` を扱う
+- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` と、30 分ごとの同期（Cron）を扱う
+- `migrations/` — D1 のテーブル定義
 - `public/` — 中身は `dist/` にそのままコピーされる。今は CSP を書いた `_headers` のみ
 - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
 - ルートの設定ファイル、`index.html`、`.github/**` はビルド・デプロイ・atomaton の仕組みが決まった場所から読むので動かさない
@@ -31,9 +32,22 @@ GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
 | `GITHUB_CLIENT_ID` | var | `wrangler.jsonc` の `vars` |
 | `GITHUB_APP_SLUG` | var | `wrangler.jsonc` の `vars` |
 | `GITHUB_CLIENT_SECRET` | secret | `npx wrangler secret put GITHUB_CLIENT_SECRET`（値をコードやファイルに置かない） |
+| `HUB_GITHUB_APP_PRIVATE_KEY` | secret | GitHub App の Private key（PKCS#8 の PEM）。未設定なら同期は何もしない |
 | `VITE_API_BASE` | ブラウザ側（ビルド時） | 既定 `/api` |
 
 ローカルで secret が要るときは `.dev.vars`（git 管理外）に書く。
+
+## 同期と保存する内容
+
+Worker の Cron が 30 分ごとに GitHub App として GitHub を読み、D1 に保存する。利用者のサインインは要らない。
+
+- 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json` の原文。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
+- あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。
+- 行のキーはアカウント（installation）ごとに分ける。
+- アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
+- `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
+- 無料プランの上限に合わせ、1 回に発見するのは 8 installation まで、取得するのは 20 リポジトリまで。超える分は次の回に回る。
+- リポジトリが 1,000 を超える installation は一覧を読み切れないため、新しいリポジトリは追加されず、削除も反映されない。
 
 ## ローカル開発
 
@@ -43,6 +57,7 @@ npm run dev      # Vite の開発サーバー
 npm test         # vitest
 npm run build    # 型チェック + dist/ を生成
 npx wrangler dev # ビルド後、Worker + assets をローカルで確認
+npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 にテーブルを作る
 ```
 
 ## デプロイ（CD）
