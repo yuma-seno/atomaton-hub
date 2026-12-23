@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T21:15:35.263Z",
-  "runNumber": "226",
+  "generatedAt": "2026-12-23T21:31:49.944Z",
+  "runNumber": "227",
   "truncated": [],
   "issues": [
     {
@@ -123,11 +123,11 @@
                   "state": "OPEN",
                   "turnState": "needs",
                   "draft": false,
-                  "checks": "PENDING",
+                  "checks": "SUCCESS",
                   "labels": [
                     "atomaton/waiting-for-person"
                   ],
-                  "updatedAt": "2026-12-23T21:14:01Z",
+                  "updatedAt": "2026-12-23T21:16:32Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -170,19 +170,23 @@
                   "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/116",
                   "state": "OPEN",
-                  "turnState": "needs",
+                  "turnState": "running",
                   "draft": true,
-                  "checks": "PENDING",
+                  "checks": "FAILURE",
                   "labels": [
-                    "atomaton/waiting-for-person"
+                    "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T21:15:31Z",
+                  "updatedAt": "2026-12-23T21:31:46Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
-                  "commenters": [],
-                  "agent": "engineer",
+                  "commenters": [
+                    {
+                      "login": "yuma-seno",
+                      "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+                    }
+                  ],
                   "issues": [
                     111
                   ]
