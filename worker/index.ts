@@ -2,23 +2,30 @@
 // 静的アセットと SPA フォールバックは assets に任せる。
 //
 // 本文・トークン・code・secret はログにもエラー文にも出さない。
-// このファイルに console 呼び出しを足さないこと（テストが監視している）。
+// worker/ に console 呼び出しを足さないこと（テストが監視している）。
 
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
 import type { AppConfig } from "../src/model/types";
+import { authorize, type VisibleSnapshots } from "./access";
+import { GitHubError } from "./github";
+import { sync, type SyncEnv } from "./sync";
 
-export interface Env {
-  GITHUB_CLIENT_ID: string;
+export interface Env extends SyncEnv {
   GITHUB_APP_SLUG: string;
   GITHUB_CLIENT_SECRET: string; // secret: wrangler secret put
 }
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
+/** body は JSON の文字列。 */
+function raw(body: string, status = 200): Response {
+  return new Response(body, {
     status,
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
+}
+
+function json(body: unknown, status = 200): Response {
+  return raw(JSON.stringify(body), status);
 }
 
 function fail(status: number, error: string): Response {
@@ -100,6 +107,21 @@ async function exchange(env: Env, params: Record<string, string>): Promise<Respo
   });
 }
 
+/** repo があれば本文、無ければ一覧。 */
+async function snapshots(request: Request, env: Env, repo: string | undefined): Promise<Response> {
+  const token = /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (token === undefined) return fail(401, "unauthorized");
+  let visible: VisibleSnapshots;
+  try {
+    visible = await authorize(env.DB, token);
+  } catch (e) {
+    return e instanceof GitHubError && e.status === 401 ? fail(401, "unauthorized") : fail(502, "upstream_error");
+  }
+  if (repo === undefined) return json({ snapshots: await visible.list() });
+  const data = await visible.data(repo);
+  return data === null ? fail(404, "not_found") : raw(data);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -107,7 +129,9 @@ export default {
     if (!pathname.startsWith("/api/")) return new Response("Not Found", { status: 404 });
 
     const isPost = pathname === "/api/token" || pathname === "/api/refresh";
-    if (pathname !== "/api/config" && !isPost) return fail(404, "not_found");
+    const repo = /^\/api\/snapshots\/([^/]+\/[^/]+)$/.exec(pathname)?.[1];
+    const isSnapshots = pathname === "/api/snapshots" || repo !== undefined;
+    if (pathname !== "/api/config" && !isPost && !isSnapshots) return fail(404, "not_found");
     const method = isPost ? "POST" : "GET";
     if (request.method !== method) {
       return new Response(JSON.stringify({ error: "method_not_allowed" }), {
@@ -124,6 +148,8 @@ export default {
       return json(config);
     }
 
+    if (isSnapshots) return snapshots(request, env, repo);
+
     const body = await readJson(request);
     if (body === null) return fail(400, "invalid_request");
     if (pathname === "/api/token") {
@@ -134,5 +160,9 @@ export default {
     const p = strings(body, ["refresh_token"]);
     if (p === null) return fail(400, "invalid_request");
     return exchange(env, { grant_type: "refresh_token", refresh_token: p.refresh_token });
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await sync(env);
   },
 } satisfies ExportedHandler<Env>;

@@ -21,7 +21,7 @@ export function NoRepos(props: { installUrl: string | null }) {
   return (
     <section class="panel">
       <h2>No repositories to show</h2>
-      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here.</p>
+      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here after the next sync, which can take 30 minutes.</p>
       {props.installUrl ? (
         <p>
           <a href={props.installUrl} target="_blank" rel="noopener noreferrer">Install the GitHub App or add repositories</a>
@@ -32,7 +32,7 @@ export function NoRepos(props: { installUrl: string | null }) {
 }
 
 /** メニューの「取得状況」。読めたリポ・失敗したリポ（前回のデータを表示中）を出す。 */
-export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; now: number; installUrl: string | null; onClose: () => void }) {
+export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; stale: string[]; now: number; installUrl: string | null; onClose: () => void }) {
   const sorted = [...props.entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return (
     <div class="dialog repo-list" role="dialog" aria-label="Fetch status">
@@ -40,17 +40,21 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
       <ul>
         {sorted.map(([repo, e]) => {
           const failed = props.failed.includes(repo);
+          const stale = props.stale.includes(repo);
+          const status = failed ? "failed" : stale ? "stale" : "ok";
           return (
-            <li key={repo} class={failed ? "failed" : "ok"} data-status={failed ? "failed" : "ok"}>
+            <li key={repo} class={status} data-status={status}>
               <b>{repo}</b>{" "}
               <span>
                 {failed
                   ? e.lastSuccessAt !== null
                     ? `Fetch failed (showing data from ${ago(props.now - e.lastSuccessAt)})`
                     : "Could not be read (fetch failed)"
-                  : e.snapshot
-                    ? "Read"
-                    : "Loading"}
+                  : stale
+                    ? `Not synced: last checked ${ago(props.now - e.checkedAt!)}`
+                    : e.snapshot
+                      ? "Read"
+                      : "Loading"}
               </span>
             </li>
           );
@@ -66,8 +70,8 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
   );
 }
 
-/** 認証切れとレート制限だけ。取得失敗はここに積まず、ヘッダーの ⚠ 1 つにまとめる。 */
-export function Banners(props: { auth: AuthState; onLogin: () => void; now: number; rateLimitedUntil: number | null }) {
+/** 認証切れと一覧の取得失敗。リポ 1 つの取得失敗はここに積まず、ヘッダーの ⚠ 1 つにまとめる。 */
+export function Banners(props: { auth: AuthState; onLogin: () => void; lastError: string | null }) {
   return (
     <div class="banners">
       {props.auth === "reauth-required" ? (
@@ -76,9 +80,9 @@ export function Banners(props: { auth: AuthState; onLogin: () => void; now: numb
           <button type="button" onClick={props.onLogin}>Sign in again</button>
         </div>
       ) : null}
-      {props.rateLimitedUntil !== null && props.rateLimitedUntil > props.now ? (
+      {props.lastError !== null ? (
         <div class="banner warn" role="status">
-          Rate-limited by the GitHub API. The next fetch is after {new Date(props.rateLimitedUntil).toLocaleTimeString()}.
+          Could not load the latest data ({props.lastError}). Retrying.
         </div>
       ) : null}
     </div>

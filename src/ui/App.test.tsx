@@ -13,8 +13,7 @@ let host: HTMLElement;
 
 function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnapshot | null }>, extra: Partial<StoreState> = {}): StoreSource {
   const state: StoreState = {
-    discovering: false,
-    rateLimitedUntil: null,
+    lastError: null,
     progress: { done: 0, total: 0 },
     refreshing: false,
     fromCache: false,
@@ -22,7 +21,7 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
     failed: [],
     changed: [],
     ...extra,
-    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, lastError: null, excluded: false, ...v }])),
+    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, checkedAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
   };
   return { subscribe: () => () => {}, getState: () => state, refreshNow: vi.fn() };
 }
@@ -458,6 +457,27 @@ describe("header and loading", () => {
     expect(upd()).toBe("Last updated 3m ago");
   });
 
+  it("names the repositories the sync has stopped checking, and only those", async () => {
+    const [a, b] = demoSnapshots(NOW);
+    await mount(source({ [a.repo]: { snapshot: a }, [b.repo]: { snapshot: b, checkedAt: NOW - 3 * 3_600_000 } }, { lastSyncAt: NOW - 3 * 3_600_000 }));
+    expect(upd()).toBe("Last updated 3h ago");
+    const warn = host.querySelector<HTMLElement>("header .stale")!;
+    expect(compact(warn)).toBe("⚠ 1 not synced");
+    expect(warn.getAttribute("aria-label")).toContain(b.repo);
+    expect(warn.getAttribute("aria-label")).not.toContain(a.repo);
+    await click(warn);
+    const li = (repo: string) => [...host.querySelectorAll(".repo-list li")].find((x) => text(x).includes(repo))!;
+    expect(text(li(b.repo))).toContain("Not synced: last checked 3h ago");
+    expect(li(b.repo).getAttribute("data-status")).toBe("stale");
+    expect(li(a.repo).getAttribute("data-status")).toBe("ok");
+  });
+
+  it("does not flag a repository the sync checked within the usual interval", async () => {
+    const [a] = demoSnapshots(NOW);
+    await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 60 * 60_000 } }));
+    expect(host.querySelector("header .stale")).toBeNull();
+  });
+
   it("shows progress while refreshing, and keeps the cached rows on screen", async () => {
     await mount(demo({ fromCache: true, refreshing: true, progress: { done: 3, total: 7 } }));
     expect(upd()).toBe("Updating 3/7");
@@ -516,10 +536,16 @@ describe("auth and empty states", () => {
     expect(rows().length).toBeGreaterThan(0);
   });
 
-  it("rate limit and zero repositories", async () => {
-    await mount(source({}, { rateLimitedUntil: NOW + 60_000 }));
-    expect(text(host.querySelector(".banner.warn"))).toContain("Rate-limited");
-    expect(text(host.querySelector("main"))).toContain("No repositories to show");
+  it("a failed list request shows its reason, and does not pretend there is nothing installed", async () => {
+    await mount(source({}, { lastError: "HTTP 502" }));
+    expect(text(host.querySelector(".banner.warn"))).toContain("HTTP 502");
+    expect(text(host.querySelector("main"))).not.toContain("Install the GitHub App");
+  });
+
+  it("a failed list request keeps the rows already on screen", async () => {
+    await mount(demo({ lastError: "HTTP 502" }));
+    expect(text(host.querySelector(".banner.warn"))).toContain("HTTP 502");
+    expect(rowKeys().length).toBeGreaterThan(0);
   });
 
   it("says so when the filters match nothing", async () => {

@@ -1,4 +1,4 @@
-// 公開 API は githubFetch・startLogin・completeLogin・logout・subscribeAuthState だけ。
+// 公開 API は githubFetch・workerFetch・startLogin・completeLogin・logout・subscribeAuthState だけ。
 // トークンを返す関数は作らない: 呼び出し側がログや画面に出す経路を型の上で断つため。
 // 更新トークンは 1 回限りなので、更新は必ず Web Lock の中で保存値を読み直してから行う。
 
@@ -185,13 +185,10 @@ async function currentTokens(): Promise<Tokens> {
   return t.expires_at - Date.now() <= REFRESH_MARGIN_MS ? refresh(null) : t;
 }
 
-// ---- GitHub API ----
+// ---- トークン付きの要求 ----
 
-export async function githubFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const url = new URL(path, GITHUB_API);
-  // トークンを api.github.com 以外へ送らない。
-  if (url.origin !== GITHUB_API) throw new Error("githubFetch only reaches api.github.com");
-
+// 401 は 1 回だけ更新して再送する。宛先の制限は呼ぶ側の 2 つの関数が持つ。
+async function authorized(url: URL | string, init: RequestInit): Promise<Response> {
   const send = (token: string) => {
     const headers = new Headers(init.headers);
     headers.set("Authorization", `Bearer ${token}`);
@@ -203,4 +200,18 @@ export async function githubFetch(path: string, init: RequestInit = {}): Promise
   if (res.status !== 401) return res;
   const renewed = await refresh(tokens.access_token);
   return send(renewed.access_token);
+}
+
+export async function githubFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const url = new URL(path, GITHUB_API);
+  // トークンを api.github.com 以外へ送らない。
+  if (url.origin !== GITHUB_API) throw new Error("githubFetch only reaches api.github.com");
+  return authorized(url, init);
+}
+
+/** Worker の API への要求。path は API の根からの "/..."。 */
+export async function workerFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  // "//host" や URL を通すと、API の根が空の設定でトークンが他のホストへ出る。
+  if (!/^\/(?![\/\\])/.test(path)) throw new Error("workerFetch only reaches the Worker API");
+  return authorized(apiBase() + path, init);
 }

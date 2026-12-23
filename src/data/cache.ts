@@ -4,7 +4,7 @@
 import type { RepoState } from "./store";
 
 const KEY = "hub.cache.v1";
-const VERSION = 1;
+const VERSION = 2;
 
 export interface Cache {
   login: string;
@@ -20,9 +20,10 @@ function asRepo(v: unknown): RepoState | null {
   if (snapshot !== null && !(isObject(snapshot) && Array.isArray(snapshot.roots))) return null;
   return {
     snapshot: snapshot as RepoState["snapshot"],
+    contentHash: typeof v.contentHash === "string" ? v.contentHash : null,
     lastSuccessAt: typeof v.lastSuccessAt === "number" ? v.lastSuccessAt : null,
+    checkedAt: typeof v.checkedAt === "number" ? v.checkedAt : null,
     lastError: typeof v.lastError === "string" ? v.lastError : null,
-    excluded: v.excluded === true,
   };
 }
 

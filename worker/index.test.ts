@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "./index";
 
 const env: Env = {
+  DB: {} as D1Database,
   GITHUB_CLIENT_ID: "cid",
   GITHUB_APP_SLUG: "my-app",
   GITHUB_CLIENT_SECRET: "s3cret-value",

@@ -12,6 +12,8 @@ export interface HeaderProps {
   refreshing: boolean;
   progress: { done: number; total: number };
   lastSyncAt: number | null;
+  /** 同期が止まっているリポ。 */
+  stale: string[];
   now: number;
   failedCount: number;
   user: string | null;
@@ -51,6 +53,11 @@ export function Header(p: HeaderProps) {
           `Last updated ${ago(p.now - p.lastSyncAt)}`
         )}
       </span>
+      {p.stale.length ? (
+        <button type="button" class="btn stale" onClick={p.onStatus} title={p.stale.join(", ")} aria-label={`Not synced: ${p.stale.join(", ")}`}>
+          ⚠ {p.stale.length} not synced
+        </button>
+      ) : null}
       {p.bell}
       <button type="button" class="btn" onClick={p.onTheme} title="Theme (t)" aria-label={`Theme: ${THEME_LABEL[p.theme]}`}>
         {THEME_LABEL[p.theme]}
