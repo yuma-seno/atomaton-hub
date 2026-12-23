@@ -3,6 +3,8 @@ import type { State } from "../model/types";
 import { type Filter, isFilterActive, matchesFilter } from "./filter";
 
 export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
+/** フォローの単位。根 Issue の "owner/repo#番号"（Worker の root_key と同じ形）。 */
+export const rootKey = (repo: string, n: { number: number }) => `${repo}#${n.number}`;
 export const repoKey = (repo: string) => `repo:${repo}`;
 
 /** 状態の絞り込み。all は絞らない。 */

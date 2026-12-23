@@ -1,5 +1,6 @@
 import { Fragment } from "preact";
 import type { RepoGroup } from "../model/derive";
+import type { Follows } from "./notifySettings";
 import { Details, RepoHead, Row } from "./Rows";
 import { countEntries, flattenEntries, groupRoots, repoKey, type TreeItem } from "./tree";
 
@@ -14,6 +15,7 @@ interface Shared {
   onActivate: (key: string) => void;
   onToggle: (key: string) => void;
   onTogglePrs: (key: string) => void;
+  follows: Follows | null;
 }
 
 /** 親 Issue とその配下で 1 枚。needs を含めば橙の枠、全部 done なら破線。 */
@@ -26,7 +28,7 @@ function Group(props: Shared & { items: TreeItem[]; level: number }) {
         const open = props.opened.has(it.key);
         return (
           <Fragment key={it.key}>
-            <Row item={it} level={it.depth - props.level} now={props.now} selected={props.selectedKey === it.key} open={open} changed={props.changed} onActivate={props.onActivate} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} />
+            <Row item={it} level={it.depth - props.level} now={props.now} selected={props.selectedKey === it.key} open={open} changed={props.changed} onActivate={props.onActivate} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} follows={props.follows} />
             {open ? <Details itemKey={it.key} entry={it.entry!} now={props.now} /> : null}
           </Fragment>
         );

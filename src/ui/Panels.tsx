@@ -71,7 +71,7 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
 }
 
 /** 認証切れと一覧の取得失敗。リポ 1 つの取得失敗はここに積まず、ヘッダーの ⚠ 1 つにまとめる。 */
-export function Banners(props: { auth: AuthState; onLogin: () => void; lastError: string | null }) {
+export function Banners(props: { auth: AuthState; onLogin: () => void; lastError: string | null; actionError: string | null }) {
   return (
     <div class="banners">
       {props.auth === "reauth-required" ? (
@@ -83,6 +83,11 @@ export function Banners(props: { auth: AuthState; onLogin: () => void; lastError
       {props.lastError !== null ? (
         <div class="banner warn" role="status">
           Could not load the latest data ({props.lastError}). Retrying.
+        </div>
+      ) : null}
+      {props.actionError !== null ? (
+        <div class="banner warn" role="alert">
+          Could not update notification settings ({props.actionError}).
         </div>
       ) : null}
     </div>
