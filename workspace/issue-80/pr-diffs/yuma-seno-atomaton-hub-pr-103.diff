@@ -368,7 +368,7 @@ index 02a32477..1cdd0159 100644
  公開 API は `src/data/store.ts`: `subscribeStore(listener)`、`getStoreState()`、`start()` / `stop()` / `refreshNow()`。
  `getStoreState()` は変更のたびに新しいオブジェクトを返す（同じ状態の間は同一参照）。
 diff --git a/src/data/cache.ts b/src/data/cache.ts
-index 89b4d2be..89e5bd39 100644
+index 89b4d2be..0dc9ea66 100644
 --- a/src/data/cache.ts
 +++ b/src/data/cache.ts
 @@ -4,7 +4,7 @@
@@ -380,19 +380,20 @@ index 89b4d2be..89e5bd39 100644
  
  export interface Cache {
    login: string;
-@@ -20,9 +20,9 @@ function asRepo(v: unknown): RepoState | null {
+@@ -20,9 +20,10 @@ function asRepo(v: unknown): RepoState | null {
    if (snapshot !== null && !(isObject(snapshot) && Array.isArray(snapshot.roots))) return null;
    return {
      snapshot: snapshot as RepoState["snapshot"],
 +    contentHash: typeof v.contentHash === "string" ? v.contentHash : null,
      lastSuccessAt: typeof v.lastSuccessAt === "number" ? v.lastSuccessAt : null,
++    checkedAt: typeof v.checkedAt === "number" ? v.checkedAt : null,
      lastError: typeof v.lastError === "string" ? v.lastError : null,
 -    excluded: v.excluded === true,
    };
  }
  
 diff --git a/src/data/store.test.ts b/src/data/store.test.ts
-index c180afb3..b8c6f8f2 100644
+index c180afb3..975c0c6b 100644
 --- a/src/data/store.test.ts
 +++ b/src/data/store.test.ts
 @@ -1,10 +1,13 @@
@@ -411,7 +412,7 @@ index c180afb3..b8c6f8f2 100644
    subscribeAuthState: (l: (s: string) => void) => {
      authListener = l;
      l("signed-in");
-@@ -12,409 +15,352 @@ vi.mock("../auth", () => ({
+@@ -12,409 +15,379 @@ vi.mock("../auth", () => ({
    },
  }));
  
@@ -424,15 +425,12 @@ index c180afb3..b8c6f8f2 100644
 -const start = () => store.start();
 -const stop = () => store.stop();
 -const subscribeStore = (l: () => void) => store.subscribeStore(l);
-+const state = () => store.getStoreState();
-+const repo = (name = "o/a") => state().repos[name];
- 
+-
 -const snap = (repo: string) => JSON.stringify({ version: 1, repo, source: "data.json", fetchedAt: 1, roots: [] });
 -const json = (body: unknown, headers: Record<string, string> = {}, status = 200) =>
 -  new Response(JSON.stringify(body), { status, headers });
 -const text = (body: string, status = 200, headers: Record<string, string> = {}) => new Response(body, { status, headers });
-+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
- 
+-
 -type Handler = (path: string, init?: RequestInit) => Response | Promise<Response>;
 -let routes: Record<string, Handler>;
 -function route() {
@@ -441,14 +439,23 @@ index c180afb3..b8c6f8f2 100644
 -    if (!key) return text("", 404);
 -    return routes[key](path, init);
 -  });
++const state = () => store.getStoreState();
++const repo = (name = "o/a") => state().repos[name];
++
++const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
++
 +/** Worker が D1 に持っているもの。テストはこれを書き換える。 */
 +interface Held {
 +  hash: string | null;
 +  body: string;
 +  error?: string | null;
-+}
++  checkedAt?: number;
+ }
+-const calls = (prefix: string) => fetchMock.mock.calls.filter((c) => (c[0] as string).startsWith(prefix));
 +let held: Record<string, Held>;
 +let login: string;
++/** Worker が GitHub を確認した時刻。ブラウザの現在時刻（1_000_000 から）とは別の値にする。 */
++const CHECKED_AT = 700_000;
 +/** 一覧・本文の応答を丸ごと差し替える（失敗の再現）。 */
 +let override: Record<string, () => Response | Promise<Response>>;
 +
@@ -458,14 +465,13 @@ index c180afb3..b8c6f8f2 100644
 +    return json({
 +      snapshots: Object.entries(held).map(([name, h]) => ({
 +        repo: name, content_hash: h.hash, changed_at: h.hash === null ? null : 500_000,
-+        checked_at: Date.now(), last_error: h.error ?? null,
++        checked_at: h.checkedAt ?? CHECKED_AT, last_error: h.error ?? null,
 +      })),
 +    });
 +  }
 +  const h = held[path.replace("/snapshots/", "")];
 +  return h && h.hash !== null ? new Response(h.body) : json({ error: "not_found" }, 404);
- }
--const calls = (prefix: string) => fetchMock.mock.calls.filter((c) => (c[0] as string).startsWith(prefix));
++}
 +
 +/** data.json。issue は [番号, 状態]。 */
 +const data = (...issues: [number, string][]) =>
@@ -565,7 +571,7 @@ index c180afb3..b8c6f8f2 100644
 +    expect(requests("/snapshots")).toBe(3);
 +    expect(requests("/snapshots/o/a")).toBe(1);
 +    expect(repo().snapshot).toBe(first);
-+    expect(repo().lastSuccessAt).toBe(1_120_000);
++    expect(repo().lastSuccessAt).toBe(CHECKED_AT);
    });
 -});
  
@@ -624,49 +630,48 @@ index c180afb3..b8c6f8f2 100644
 +});
  
 -  it("どちらも読めなければ取得失敗、どちらも 404 なら対象外", async () => {
-+describe("リポジトリごとの失敗", () => {
-+  it.each([404, 500])("本文が %i なら前回の内容を保って理由を出し、次の周期で取り直す", async (status) => {
-     oneRepo();
+-    oneRepo();
 -    routes["/repos/o/a/contents/data.json"] = () => text("garbage");
 -    routes["/repos/o/a/contents/index.html"] = () => text("<html></html>");
 -    start();
 -    await flush();
 -    expect(getStoreState().repos["o/a"].lastError).toBeTruthy();
 -    expect(getStoreState().repos["o/a"].excluded).toBe(false);
++describe("表示する時刻は Worker が GitHub を確認した時刻", () => {
++  it("全体の時刻は、最も古い checked_at。ブラウザが読んだ時刻ではない", async () => {
++    vi.setSystemTime(100_000_000);
++    held = {
++      "o/a": { hash: "a1", body: data(), checkedAt: 99_000_000 },
++      "o/b": { hash: "b1", body: data(), checkedAt: 2_000_000 },
++    };
 +    await started();
-+    held["o/a"] = { hash: "h2", body: data([1, "needs"]) };
-+    override["/snapshots/o/a"] = () => json({ error: "x" }, status);
 +    await nextPoll();
-+    expect(repo().lastError).toBe(`HTTP ${status}`);
-+    expect(repo().snapshot?.roots[0].state).toBe("open");
-+    expect(repo().lastSuccessAt).toBe(1_000_000);
-+    expect(state().failed).toEqual(["o/a"]);
-+    delete override["/snapshots/o/a"];
-+    await nextPoll();
-+    expect(repo().lastError).toBeNull();
-+    expect(repo().snapshot?.roots[0].state).toBe("needs");
-+    expect(state().failed).toEqual([]);
++    expect(state().lastSyncAt).toBe(2_000_000);
++    expect(repo("o/a").lastSuccessAt).toBe(99_000_000);
++    expect(repo("o/b").lastSuccessAt).toBe(2_000_000);
++    expect(repo("o/b").checkedAt).toBe(2_000_000);
    });
  
 -  it("両方 404 のリポは対象外として記録し、次の周期では取りに行かない", async () => {
--    oneRepo();
++  it("読み込み直した直後も、保存した checked_at を使う", async () => {
+     oneRepo();
 -    start();
 -    await flush();
 -    expect(getStoreState().repos["o/a"].excluded).toBe(true);
 -    const n = fetchMock.mock.calls.length;
 -    await vi.advanceTimersByTimeAsync(60_000);
 -    expect(fetchMock.mock.calls.length).toBe(n);
-+  it("Worker が同期できず本文が無いリポジトリは、本文を取らず理由を出す", async () => {
-+    held = { "o/a": { hash: null, body: "", error: "HTTP 500" } };
 +    await started();
-+    expect(bodies()).toBe(0);
-+    expect(repo().snapshot).toBeNull();
-+    expect(repo().lastError).toContain("HTTP 500");
-+    expect(state().failed).toEqual(["o/a"]);
++    await reload();
++    expect(state().lastSyncAt).toBe(CHECKED_AT);
++    expect(repo().checkedAt).toBe(CHECKED_AT);
    });
++});
  
 -  it("ETag を If-None-Match で送り、304 では前回の snapshot を保つ", async () => {
--    oneRepo();
++describe("リポジトリごとの失敗", () => {
++  it.each([404, 500])("本文が %i なら前回の内容を保って理由を出し、次の周期で取り直す", async (status) => {
+     oneRepo();
 -    let n = 0;
 -    routes["/repos/o/a/contents/data.json"] = (_p, init) => {
 -      n++;
@@ -682,6 +687,31 @@ index c180afb3..b8c6f8f2 100644
 -    const r = getStoreState().repos["o/a"];
 -    expect(r.snapshot).toBe(first);
 -    expect(r.lastSuccessAt).toBe(1_060_000);
++    await started();
++    held["o/a"] = { hash: "h2", body: data([1, "needs"]) };
++    override["/snapshots/o/a"] = () => json({ error: "x" }, status);
++    await nextPoll();
++    expect(repo().lastError).toBe(`HTTP ${status}`);
++    expect(repo().snapshot?.roots[0].state).toBe("open");
++    expect(repo().lastSuccessAt).toBe(CHECKED_AT);
++    expect(state().failed).toEqual(["o/a"]);
++    delete override["/snapshots/o/a"];
++    await nextPoll();
++    expect(repo().lastError).toBeNull();
++    expect(repo().snapshot?.roots[0].state).toBe("needs");
++    expect(state().failed).toEqual([]);
+   });
+ 
+-  it("失敗しても前回の snapshot を残す", async () => {
++  it("Worker が同期できず本文が無いリポジトリは、本文を取らず理由を出す", async () => {
++    held = { "o/a": { hash: null, body: "", error: "HTTP 500" } };
++    await started();
++    expect(bodies()).toBe(0);
++    expect(repo().snapshot).toBeNull();
++    expect(repo().lastError).toContain("HTTP 500");
++    expect(state().failed).toEqual(["o/a"]);
++  });
++
 +  it("Worker の同期が失敗していても、持っている内容は読み、理由を出す", async () => {
 +    held = { "o/a": { hash: "h1", body: data([1, "open"]), error: "data.json is too large for D1" } };
 +    await started();
@@ -691,9 +721,8 @@ index c180afb3..b8c6f8f2 100644
 +    await nextPoll();
 +    expect(repo().lastError).toContain("data.json is too large for D1");
 +    expect(requests("/snapshots/o/a")).toBe(1);
-   });
- 
--  it("失敗しても前回の snapshot を残す", async () => {
++  });
++
 +  it("読めない本文は理由を出し、変わるまで取り直さない", async () => {
 +    held = { "o/a": { hash: "h1", body: JSON.stringify({ schemaVersion: 1 }) } };
 +    await started();
@@ -959,8 +988,13 @@ index c180afb3..b8c6f8f2 100644
 -    expect(getStoreState().progress).toEqual({ done: 1, total: 2 });
 -    expect(getStoreState().refreshing).toBe(true);
 -    expect(getStoreState().repos).toBe(before);
--    release();
--    await flush();
++    await started();
++    expect(state().progress).toEqual({ done: 1, total: 2 });
++    expect(state().refreshing).toBe(true);
++    expect(state().repos).toBe(before);
++    expect(state().fromCache).toBe(true);
+     release();
+     await flush();
 -    expect(Object.keys(getStoreState().repos).sort()).toEqual(["o/a", "o/b"]);
 -    expect(getStoreState().refreshing).toBe(false);
 -    expect(getStoreState().fromCache).toBe(false);
@@ -981,13 +1015,8 @@ index c180afb3..b8c6f8f2 100644
 -    await flush();
 -    expect(getStoreState().repos["o/a"].snapshot).not.toBeNull();
 -    expect(getStoreState().fromCache).toBe(true);
-+    await started();
-+    expect(state().progress).toEqual({ done: 1, total: 2 });
-+    expect(state().refreshing).toBe(true);
-+    expect(state().repos).toBe(before);
-+    expect(state().fromCache).toBe(true);
-     release();
-     await flush();
+-    release();
+-    await flush();
 -    expect(getStoreState().fromCache).toBe(false);
 -    expect(getStoreState().repos["o/a"].lastSuccessAt).toBe(1_000_000);
 -    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).repos["o/a"].lastSuccessAt).toBe(1_000_000);
@@ -1068,7 +1097,7 @@ index c180afb3..b8c6f8f2 100644
    });
  });
 diff --git a/src/data/store.ts b/src/data/store.ts
-index 8c4b396f..47b31500 100644
+index 8c4b396f..653af6a5 100644
 --- a/src/data/store.ts
 +++ b/src/data/store.ts
 @@ -1,9 +1,9 @@
@@ -1085,13 +1114,16 @@ index 8c4b396f..47b31500 100644
  import type { RepoSnapshot } from "../model/types";
  import { notifications } from "../notify/store";
  import { clearCache, loadCache, saveCache } from "./cache";
-@@ -11,20 +11,19 @@ import { clearCache, loadCache, saveCache } from "./cache";
+@@ -11,24 +11,26 @@ import { clearCache, loadCache, saveCache } from "./cache";
  export interface RepoState {
    /** 失敗しても前回の値を残す。失敗を「空」として扱わないため。 */
    snapshot: RepoSnapshot | null;
 +  /** snapshot の元になった本文の content_hash。一覧の値がこれと同じなら本文は取らない。 */
 +  contentHash: string | null;
++  /** 内容が確かな時刻。同期が成功していれば checked_at、失敗中は最後に変わった時刻。 */
    lastSuccessAt: number | null;
++  /** Worker がこのリポの確認を最後に試みた時刻。同期が止まると進まない。 */
++  checkedAt: number | null;
    lastError: string | null;
 -  /** dashboard ブランチが無い（404）。次回の発見で再確認する。 */
 -  excluded: boolean;
@@ -1111,7 +1143,12 @@ index 8c4b396f..47b31500 100644
    refreshing: boolean;
    /** repos がまだ前回の保存値のとき true。1 周終わると false。 */
    fromCache: boolean;
-@@ -37,35 +36,31 @@ export interface StoreState {
+-  /** repos を最後に差し替えた（キャッシュ由来ならその保存時の）時刻。 */
++  /** repos のうち最も古い checkedAt。ブラウザが読んだ時刻ではない（同期の停滞が隠れるため）。 */
+   lastSyncAt: number | null;
+   /** repos のうち直近の取得に失敗したリポ（前回の内容は repos に残る）。 */
+   failed: string[];
+@@ -37,35 +39,32 @@ export interface StoreState {
  }
  
  export const POLL_INTERVAL_MS = 60_000;
@@ -1130,6 +1167,7 @@ index 8c4b396f..47b31500 100644
 +  repo: string;
 +  content_hash: string | null;
 +  changed_at: number | null;
++  checked_at: number;
 +  last_error: string | null;
  }
 -class NotFound extends Error {}
@@ -1157,7 +1195,7 @@ index 8c4b396f..47b31500 100644
      progress: { done: 0, total: 0 },
      refreshing: false,
      fromCache: false,
-@@ -79,15 +74,12 @@ let state: StoreState = cache
+@@ -79,15 +78,12 @@ let state: StoreState = cache
    ? { ...emptyState(), repos: cache.repos, fromCache: true, lastSyncAt: cache.syncedAt, failed: failedOf(cache.repos) }
    : emptyState();
  const listeners = new Set<() => void>();
@@ -1173,7 +1211,7 @@ index 8c4b396f..47b31500 100644
  
  export function getStoreState(): StoreState {
    return state;
-@@ -104,12 +96,7 @@ function setState(patch: Partial<StoreState>) {
+@@ -104,12 +100,7 @@ function setState(patch: Partial<StoreState>) {
  }
  
  function failedOf(repos: Record<string, RepoState>): string[] {
@@ -1187,7 +1225,7 @@ index 8c4b396f..47b31500 100644
  }
  
  /** 保存値も表示も捨てる。前のユーザーの内容を残さない。 */
-@@ -117,22 +104,20 @@ function reset() {
+@@ -117,222 +108,125 @@ function reset() {
    epoch++;
    owner = null;
    verified = false;
@@ -1205,17 +1243,23 @@ index 8c4b396f..47b31500 100644
 -  const repos = work;
 +function commit(repos: Record<string, RepoState>) {
    const snaps = (r: Record<string, RepoState>) => Object.fromEntries(Object.entries(r).map(([n, v]) => [n, v.snapshot]));
-   const now = Date.now();
+-  const now = Date.now();
++  const checked = Object.values(repos).flatMap((r) => r.checkedAt ?? []);
++  const lastSyncAt = checked.length ? Math.min(...checked) : null;
    const before = snaps(state.repos);
    const after = snaps(repos);
    setState({
      repos,
 +    lastError: null,
      fromCache: false,
-     lastSyncAt: now,
+-    lastSyncAt: now,
++    lastSyncAt,
      failed: failedOf(repos),
-@@ -142,197 +127,100 @@ function commit() {
-   if (owner !== null) saveCache({ login: owner, syncedAt: now, repos });
+     changed: changedNodeKeys(before, after),
+   });
+   notifications.ingest(before, after);
+-  if (owner !== null) saveCache({ login: owner, syncedAt: now, repos });
++  if (owner !== null) saveCache({ login: owner, syncedAt: lastSyncAt, repos });
  }
  
 -/** 今のトークンのユーザーを確かめる。保存値が別人のものなら捨てる。確かめられなければ false。 */
@@ -1356,7 +1400,8 @@ index 8c4b396f..47b31500 100644
 -    let r;
 +async function readRepo(item: Listed, prev: RepoState | undefined): Promise<RepoState> {
 +  const { repo, content_hash: hash, last_error } = item;
-+  const kept = prev ?? { snapshot: null, contentHash: null, lastSuccessAt: null, lastError: null };
++  // checked_at は Worker 側の事実なので、本文を読めなくても進める。
++  const kept = { ...(prev ?? { snapshot: null, contentHash: null, lastSuccessAt: null, lastError: null }), checkedAt: item.checked_at };
 +  let { snapshot, contentHash } = kept;
 +  if (hash !== null && hash !== contentHash) {
 +    const known = unreadable.get(repo);
@@ -1401,9 +1446,9 @@ index 8c4b396f..47b31500 100644
 -    return;
    }
 -  throw new Error(failure);
-+  // Worker の同期が失敗している間、内容が確かなのは最後に変わった時刻まで。
-+  const lastSuccessAt = last_error !== null ? item.changed_at : hash !== null ? Date.now() : kept.lastSuccessAt;
-+  return { snapshot, contentHash, lastSuccessAt, lastError: last_error };
++  // checked_at は失敗した確認でも進む。失敗中に内容が確かなのは最後に変わった時刻まで。
++  const lastSuccessAt = last_error !== null ? item.changed_at : item.checked_at;
++  return { snapshot, contentHash, lastSuccessAt, checkedAt: item.checked_at, lastError: last_error };
  }
  
 -/** 全部取り終えたら true。止められた（非表示・ログアウト・レート制限）なら false。 */
@@ -1472,7 +1517,7 @@ index 8c4b396f..47b31500 100644
    } finally {
      setState({ refreshing: false });
    }
-@@ -353,8 +241,7 @@ function schedule() {
+@@ -353,8 +247,7 @@ function schedule() {
    if (timer) clearTimeout(timer);
    timer = null;
    if (!active() || running) return;
@@ -1482,7 +1527,7 @@ index 8c4b396f..47b31500 100644
  }
  
  function onVisibility() {
-@@ -391,7 +278,7 @@ export function stop() {
+@@ -391,7 +284,7 @@ export function stop() {
    schedule();
  }
  
@@ -2299,7 +2344,7 @@ index 75647704..91a20a23 100644
    children: Node[]; // PR と子 Issue を kind で区別して 1 本にまとめる
  }
 diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
-index 617e4da5..7bafb5f9 100644
+index 617e4da5..68a7402f 100644
 --- a/src/ui/App.test.tsx
 +++ b/src/ui/App.test.tsx
 @@ -13,8 +13,7 @@ let host: HTMLElement;
@@ -2317,11 +2362,39 @@ index 617e4da5..7bafb5f9 100644
      changed: [],
      ...extra,
 -    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, lastError: null, excluded: false, ...v }])),
-+    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
++    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, checkedAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
    };
    return { subscribe: () => () => {}, getState: () => state, refreshNow: vi.fn() };
  }
-@@ -516,10 +515,16 @@ describe("auth and empty states", () => {
+@@ -458,6 +457,27 @@ describe("header and loading", () => {
+     expect(upd()).toBe("Last updated 3m ago");
+   });
+ 
++  it("names the repositories the sync has stopped checking, and only those", async () => {
++    const [a, b] = demoSnapshots(NOW);
++    await mount(source({ [a.repo]: { snapshot: a }, [b.repo]: { snapshot: b, checkedAt: NOW - 3 * 3_600_000 } }, { lastSyncAt: NOW - 3 * 3_600_000 }));
++    expect(upd()).toBe("Last updated 3h ago");
++    const warn = host.querySelector<HTMLElement>("header .stale")!;
++    expect(compact(warn)).toBe("⚠ 1 not synced");
++    expect(warn.getAttribute("aria-label")).toContain(b.repo);
++    expect(warn.getAttribute("aria-label")).not.toContain(a.repo);
++    await click(warn);
++    const li = (repo: string) => [...host.querySelectorAll(".repo-list li")].find((x) => text(x).includes(repo))!;
++    expect(text(li(b.repo))).toContain("Not synced: last checked 3h ago");
++    expect(li(b.repo).getAttribute("data-status")).toBe("stale");
++    expect(li(a.repo).getAttribute("data-status")).toBe("ok");
++  });
++
++  it("does not flag a repository the sync checked within the usual interval", async () => {
++    const [a] = demoSnapshots(NOW);
++    await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 60 * 60_000 } }));
++    expect(host.querySelector("header .stale")).toBeNull();
++  });
++
+   it("shows progress while refreshing, and keeps the cached rows on screen", async () => {
+     await mount(demo({ fromCache: true, refreshing: true, progress: { done: 3, total: 7 } }));
+     expect(upd()).toBe("Updating 3/7");
+@@ -516,10 +536,16 @@ describe("auth and empty states", () => {
      expect(rows().length).toBeGreaterThan(0);
    });
  
@@ -2343,10 +2416,20 @@ index 617e4da5..7bafb5f9 100644
  
    it("says so when the filters match nothing", async () => {
 diff --git a/src/ui/App.tsx b/src/ui/App.tsx
-index 8b2d2a26..74e8dcca 100644
+index 8b2d2a26..ead6c169 100644
 --- a/src/ui/App.tsx
 +++ b/src/ui/App.tsx
-@@ -82,7 +82,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -31,6 +31,9 @@ export interface AppProps {
+   notify?: NotifyPort;
+ }
+ 
++// Cron は 30 分ごとで 1 回 20 件まで。40 件までなら 60 分で一巡するので、それに 1 回分の遅れを足す。
++const STALE_AFTER_MS = 90 * 60_000;
++
+ const defaultOpen = (url: string) => void window.open(url, "_blank", "noopener,noreferrer");
+ 
+ function isTyping(t: EventTarget | null): boolean {
+@@ -82,9 +85,10 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
    }, []);
  
    const state = source.getState();
@@ -2354,8 +2437,11 @@ index 8b2d2a26..74e8dcca 100644
 +  const entries = Object.entries(state.repos);
    const snapshots = entries.flatMap(([, e]) => (e.snapshot ? [e.snapshot] : []));
    const changed = useMemo(() => new Set(state.changed), [state.changed]);
++  const stale = entries.flatMap(([r, e]) => (e.checkedAt !== null && now - e.checkedAt > STALE_AFTER_MS ? [r] : [])).sort();
    const failedAt = new Map(state.failed.map((r) => [r, state.repos[r]?.lastSuccessAt ?? null]));
-@@ -222,7 +222,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+ 
+   // 取得中は state が差し替わるまで同じ並びを保つ（#35）。並びは buildTrees が決める。
+@@ -222,7 +226,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
  
    const signedOut = authState === "signed-out";
    const repoNames = entries.map(([r]) => r).sort();
@@ -2364,7 +2450,15 @@ index 8b2d2a26..74e8dcca 100644
    const shared = { now, selectedKey: selected, changed, opened, failedAt, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
  
    return (
-@@ -244,14 +244,14 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -231,6 +235,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+         refreshing={state.refreshing}
+         progress={state.progress}
+         lastSyncAt={state.lastSyncAt}
++        stale={stale}
+         now={now}
+         failedCount={state.failed.length}
+         user={user}
+@@ -244,14 +249,14 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
          onHelp={() => setOverlay("help")}
          onLogout={signedOut ? null : auth.logout}
        />
@@ -2381,8 +2475,42 @@ index 8b2d2a26..74e8dcca 100644
              <NoRepos installUrl={installUrl} />
            ) : (
              <>
+@@ -280,7 +285,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+         />
+       ) : null}
+       {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
+-      {overlay === "status" ? <StatusDialog entries={entries} failed={state.failed} now={now} installUrl={installUrl} onClose={() => setOverlay(null)} /> : null}
++      {overlay === "status" ? <StatusDialog entries={entries} failed={state.failed} stale={stale} now={now} installUrl={installUrl} onClose={() => setOverlay(null)} /> : null}
+     </div>
+   );
+ }
+diff --git a/src/ui/Header.tsx b/src/ui/Header.tsx
+index 43bfba5e..a2b9fdb7 100644
+--- a/src/ui/Header.tsx
++++ b/src/ui/Header.tsx
+@@ -12,6 +12,8 @@ export interface HeaderProps {
+   refreshing: boolean;
+   progress: { done: number; total: number };
+   lastSyncAt: number | null;
++  /** 同期が止まっているリポ。 */
++  stale: string[];
+   now: number;
+   failedCount: number;
+   user: string | null;
+@@ -51,6 +53,11 @@ export function Header(p: HeaderProps) {
+           `Last updated ${ago(p.now - p.lastSyncAt)}`
+         )}
+       </span>
++      {p.stale.length ? (
++        <button type="button" class="btn stale" onClick={p.onStatus} title={p.stale.join(", ")} aria-label={`Not synced: ${p.stale.join(", ")}`}>
++          ⚠ {p.stale.length} not synced
++        </button>
++      ) : null}
+       {p.bell}
+       <button type="button" class="btn" onClick={p.onTheme} title="Theme (t)" aria-label={`Theme: ${THEME_LABEL[p.theme]}`}>
+         {THEME_LABEL[p.theme]}
 diff --git a/src/ui/Notifications.test.tsx b/src/ui/Notifications.test.tsx
-index 3174c8fc..8f5d51be 100644
+index 3174c8fc..d342cb71 100644
 --- a/src/ui/Notifications.test.tsx
 +++ b/src/ui/Notifications.test.tsx
 @@ -143,9 +143,9 @@ describe("panel", () => {
@@ -2393,12 +2521,12 @@ index 3174c8fc..8f5d51be 100644
 +    lastError: null, progress: { done: 0, total: 0 }, refreshing: false, fromCache: false,
      lastSyncAt: NOW - 42_000, failed: [], changed: [],
 -    repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 42_000, lastError: null, excluded: false }])),
-+    repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 42_000, contentHash: null, lastError: null }])),
++    repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 42_000, checkedAt: NOW - 42_000, contentHash: null, lastError: null }])),
    });
    const src: StoreSource = { subscribe: () => () => {}, getState: state, refreshNow: vi.fn() };
    const auth: AuthPort = { subscribe: (l) => (l("signed-in" as AuthState), () => {}), login: vi.fn(), logout: vi.fn() };
 diff --git a/src/ui/Panels.tsx b/src/ui/Panels.tsx
-index 4ab51957..f0b70f91 100644
+index 4ab51957..a67727f5 100644
 --- a/src/ui/Panels.tsx
 +++ b/src/ui/Panels.tsx
 @@ -21,7 +21,7 @@ export function NoRepos(props: { installUrl: string | null }) {
@@ -2410,7 +2538,42 @@ index 4ab51957..f0b70f91 100644
        {props.installUrl ? (
          <p>
            <a href={props.installUrl} target="_blank" rel="noopener noreferrer">Install the GitHub App or add repositories</a>
-@@ -66,8 +66,8 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
+@@ -32,7 +32,7 @@ export function NoRepos(props: { installUrl: string | null }) {
+ }
+ 
+ /** メニューの「取得状況」。読めたリポ・失敗したリポ（前回のデータを表示中）を出す。 */
+-export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; now: number; installUrl: string | null; onClose: () => void }) {
++export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; stale: string[]; now: number; installUrl: string | null; onClose: () => void }) {
+   const sorted = [...props.entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+   return (
+     <div class="dialog repo-list" role="dialog" aria-label="Fetch status">
+@@ -40,17 +40,21 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
+       <ul>
+         {sorted.map(([repo, e]) => {
+           const failed = props.failed.includes(repo);
++          const stale = props.stale.includes(repo);
++          const status = failed ? "failed" : stale ? "stale" : "ok";
+           return (
+-            <li key={repo} class={failed ? "failed" : "ok"} data-status={failed ? "failed" : "ok"}>
++            <li key={repo} class={status} data-status={status}>
+               <b>{repo}</b>{" "}
+               <span>
+                 {failed
+                   ? e.lastSuccessAt !== null
+                     ? `Fetch failed (showing data from ${ago(props.now - e.lastSuccessAt)})`
+                     : "Could not be read (fetch failed)"
+-                  : e.snapshot
+-                    ? "Read"
+-                    : "Loading"}
++                  : stale
++                    ? `Not synced: last checked ${ago(props.now - e.checkedAt!)}`
++                    : e.snapshot
++                      ? "Read"
++                      : "Loading"}
+               </span>
+             </li>
+           );
+@@ -66,8 +70,8 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
    );
  }
  
@@ -2421,7 +2584,7 @@ index 4ab51957..f0b70f91 100644
    return (
      <div class="banners">
        {props.auth === "reauth-required" ? (
-@@ -76,9 +76,9 @@ export function Banners(props: { auth: AuthState; onLogin: () => void; now: numb
+@@ -76,9 +80,9 @@ export function Banners(props: { auth: AuthState; onLogin: () => void; now: numb
            <button type="button" onClick={props.onLogin}>Sign in again</button>
          </div>
        ) : null}
@@ -2446,6 +2609,19 @@ index db090201..b662be74 100644
  - 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Updating n/m」を出し、無いときだけ骨組み（`Skeleton`）。
  - `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
  - `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ。
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 11d98dcb..8ab76171 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -168,7 +168,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+ .dialog .actions button { border: 1px solid var(--ln); border-radius: 6px; padding: 4px 10px; background: var(--sf); }
+ .repo-list ul { margin: 0; padding-left: 18px; max-height: 50vh; overflow: auto; }
+-.repo-list li.failed { color: var(--nd); }
++.repo-list li.failed, .repo-list li.stale, .top .stale { color: var(--nd); }
+ .repo-pick ul { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+ .repo-pick li button { width: 100%; text-align: left; border: 0; border-radius: 6px; background: none; padding: 7px 8px; overflow-wrap: anywhere; }
+ .repo-pick li button:hover { background: var(--bg2); }
 diff --git a/worker/access.ts b/worker/access.ts
 new file mode 100644
 index 00000000..79e7631e
