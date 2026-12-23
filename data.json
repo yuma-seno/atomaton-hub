@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T12:29:24.509Z",
-  "runNumber": "150",
+  "generatedAt": "2026-12-23T12:34:31.104Z",
+  "runNumber": "151",
   "truncated": [],
   "issues": [
     {
@@ -105,11 +105,13 @@
                   "title": "API: 利用者トークンで認可する /api/snapshots 一覧・本文（#87）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/99",
                   "state": "OPEN",
-                  "turnState": "open",
+                  "turnState": "running",
                   "draft": true,
-                  "checks": "NONE",
-                  "labels": [],
-                  "updatedAt": "2026-12-23T12:28:54Z",
+                  "checks": "FAILURE",
+                  "labels": [
+                    "atomaton/in-progress"
+                  ],
+                  "updatedAt": "2026-12-23T12:34:28Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
