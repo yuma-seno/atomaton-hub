@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:04:43.954Z",
-  "runNumber": "80",
+  "generatedAt": "2026-12-23T16:06:38.457Z",
+  "runNumber": "176",
   "truncated": [],
   "issues": [
     {
@@ -57,13 +57,39 @@
       "parent": null,
       "children": [
         {
+          "number": 104,
+          "title": "deploy.sh で D1 を作り（既存なら使い）、VAPID 鍵を Worker secret に置く",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/104",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-23T16:06:37Z",
+          "prs": []
+        },
+        {
           "number": 105,
           "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
           "state": "open",
           "subtreeState": "open",
           "labels": [
-            "atomaton/sub-issue"
+            "atomaton/sub-issue",
+            "atomaton/launched"
           ],
           "author": {
             "login": "github-actions",
@@ -76,30 +102,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-23T16:03:42Z",
-          "prs": []
-        },
-        {
-          "number": 104,
-          "title": "deploy.sh で D1 を作り（既存なら使い）、VAPID 鍵を Worker secret に置く",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/104",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "parent": 80,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-23T16:03:34Z",
+          "updatedAt": "2026-12-23T16:05:52Z",
           "prs": []
         },
         {
@@ -506,7 +509,7 @@
         "done": 3,
         "total": 5
       },
-      "updatedAt": "2026-12-23T16:04:42Z",
+      "updatedAt": "2026-12-23T16:05:55Z",
       "prs": []
     },
     {
