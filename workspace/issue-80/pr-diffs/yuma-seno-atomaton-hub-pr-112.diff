@@ -1,5 +1,5 @@
 diff --git a/worker/index.test.ts b/worker/index.test.ts
-index 5c7a102..afdfe2a 100644
+index 5c7a1024..afdfe2ac 100644
 --- a/worker/index.test.ts
 +++ b/worker/index.test.ts
 @@ -51,10 +51,11 @@ describe("/api/config", () => {
@@ -17,7 +17,7 @@ index 5c7a102..afdfe2a 100644
    it("rejects a foreign Origin with 403", async () => {
 diff --git a/worker/push_api.test.ts b/worker/push_api.test.ts
 new file mode 100644
-index 0000000..2333cb3
+index 00000000..2333cb34
 --- /dev/null
 +++ b/worker/push_api.test.ts
 @@ -0,0 +1,232 @@
