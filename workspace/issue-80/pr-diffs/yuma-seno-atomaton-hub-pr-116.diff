@@ -1,12 +1,53 @@
+diff --git a/README.md b/README.md
+index d4ea220..30d873e 100644
+--- a/README.md
++++ b/README.md
+@@ -8,7 +8,7 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ
+ 
+ - `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
+ - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
+-- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期（Cron）を扱う
++- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）を扱う
+ - `migrations/` — D1 のテーブル定義
+ - `public/` — 中身は `dist/` にそのままコピーされる。今は CSP を書いた `_headers` のみ
+ - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
+diff --git a/worker/index.ts b/worker/index.ts
+index fe00333..fb2414d 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -2,13 +2,14 @@
+ // 静的アセットと SPA フォールバックは assets に任せる。
+ //
+ // 本文・トークン・code・secret はログにもエラー文にも出さない。
+-// worker/ に console 呼び出しを足さないこと（テストが監視している）。
++// worker/ の console に出すのは通知の失敗件数だけ（notify.ts。テストが監視している）。
+ 
+ const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
+ 
+ import type { AppConfig } from "../src/model/types";
+ import { authorize, type VisibleSnapshots } from "./access";
+ import { GitHubError } from "./github";
++import { notifyAfterSync } from "./notify";
+ import { PUSH_ROUTES } from "./push_api";
+ import { sync, type SyncEnv } from "./sync";
+ 
+@@ -193,5 +194,6 @@ export default {
+ 
+   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+     await sync(env);
++    await notifyAfterSync(env);
+   },
+ } satisfies ExportedHandler<Env>;
 diff --git a/worker/notify.test.ts b/worker/notify.test.ts
 new file mode 100644
-index 0000000..9fe82ec
+index 0000000..108130a
 --- /dev/null
 +++ b/worker/notify.test.ts
-@@ -0,0 +1,357 @@
+@@ -0,0 +1,383 @@
 +// cron の後の通知。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、外部との通信（GitHub と Push の送信）だけを偽物にする。
 +import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 +import { getPlatformProxy } from "wrangler";
++import worker from "./index";
 +import { notifyAfterSync } from "./notify";
 +import { sendWebPush } from "./webpush";
 +
@@ -29,11 +70,17 @@ index 0000000..9fe82ec
 +  const { pathname } = new URL(new Request(input, init).url);
 +  if (/^\/app\/installations\/1\/access_tokens$/.test(pathname)) return Response.json({ token: "ghs_1" }, { status: 201 });
 +  const login = /^\/(?:repos\/o\/a|repositories\/10)\/collaborators\/([^/]+)\/permission$/.exec(pathname)?.[1];
++  if (pathname === "/app/installations") return Response.json([{ id: 1 }]);
++  if (pathname === "/installation/repositories") return Response.json({ repositories: [{ id: 10, full_name: "o/a" }] });
++  if (pathname === "/repositories/10/contents/data.json" && dashboard !== null) return new Response(dashboard);
 +  if (login === undefined) return new Response(null, { status: 404 });
 +  if (githubDown) return new Response(null, { status: 502 });
 +  const answer = lost.get(login);
 +  return answer === 404 ? new Response(null, { status: 404 }) : Response.json({ permission: answer ?? "read" });
 +}
++
++/** 次の sync が取り込む data.json。 */
++let dashboard: string | null;
 +
 +let privateKey: string;
 +let db: D1Database;
@@ -70,6 +117,7 @@ index 0000000..9fe82ec
 +  send.mockResolvedValue({ status: 201 });
 +  lost = new Map();
 +  githubDown = false;
++  dashboard = null;
 +  vi.stubGlobal("fetch", fakeGitHub);
 +  env = {
 +    DB: db,
@@ -85,7 +133,7 @@ index 0000000..9fe82ec
 +  vi.useRealTimers();
 +  vi.unstubAllGlobals();
 +  vi.restoreAllMocks();
-+  await db.batch(["repos", "push_subscriptions", "follows", "notify_seen"].map((t) => db.prepare(`DELETE FROM ${t}`)));
++  await db.batch(["repos", "sync_state", "push_subscriptions", "follows", "notify_seen"].map((t) => db.prepare(`DELETE FROM ${t}`)));
 +});
 +
 +// ---------------------------------------------------------------- 土台
@@ -112,9 +160,11 @@ index 0000000..9fe82ec
 +  ...(lastHumanComment ? { lastHumanComment } : {}),
 +});
 +
++const dataJson = (...issues: Issue[]) => JSON.stringify({ schemaVersion: 2, issues: issues.map(issueJson), unlinkedPrs: [] });
++
 +/** 同期が o/a の data.json を置き換えた状態にする。 */
 +async function synced(...issues: Issue[]) {
-+  const data = JSON.stringify({ schemaVersion: 2, issues: issues.map(issueJson), unlinkedPrs: [] });
++  const data = dataJson(...issues);
 +  await db
 +    .prepare(
 +      "INSERT INTO repos (installation_id, repo_id, full_name, data, checked_at) VALUES (1, 10, 'o/a', ?1, 0) " +
@@ -182,6 +232,22 @@ index 0000000..9fe82ec
 +    await notifyAfterSync(env);
 +
 +    expect(sent()).toEqual([["alice", "needs:o/a#2"]]);
++  });
++});
++
++describe("cron", () => {
++  it("その回の同期で取り込んだ「手が必要」を送る", async () => {
++    await subscribe("alice");
++    dashboard = dataJson({ number: 1, state: "needs" });
++    const handler: ExportedHandler<typeof env & { GITHUB_APP_SLUG: string; GITHUB_CLIENT_SECRET: string }> = worker;
++
++    await handler.scheduled!(
++      { scheduledTime: NOW, cron: "*/30 * * * *", noRetry: () => {} },
++      { ...env, GITHUB_APP_SLUG: "my-app", GITHUB_CLIENT_SECRET: "s3cret" },
++      { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext,
++    );
++
++    expect(sent()).toEqual([["alice", "needs:o/a#1"]]);
 +  });
 +});
 +
@@ -363,12 +429,254 @@ index 0000000..9fe82ec
 +});
 diff --git a/worker/notify.ts b/worker/notify.ts
 new file mode 100644
-index 0000000..20ce911
+index 0000000..c7bad43
 --- /dev/null
 +++ b/worker/notify.ts
-@@ -0,0 +1,5 @@
-+// cron の同期の後の通知。テストを先に固定する段階なので、まだ何もしない。
+@@ -0,0 +1,247 @@
++// cron の同期の後に、保存した data.json から通知することを見つけて Web Push する。
++import { nodeKey, nodeUrl } from "../src/model/derive";
++import { parseDataJson } from "../src/model/normalize";
++import type { Node } from "../src/model/types";
++import { appJwt, Requests } from "./github";
 +import type { SyncEnv } from "./sync";
-+import type { PushEnv } from "./webpush";
++import { sendWebPush, type PushEnv, type PushSubscriptionJSON } from "./webpush";
 +
-+export async function notifyAfterSync(_env: SyncEnv & Partial<PushEnv>): Promise<void> {}
++/** data.json の各 Issue の `{login, at}`。本体はまだ書かないので、決まった名前と形にここと readComments を合わせる。 */
++const HUMAN_COMMENT_FIELD = "lastHumanComment";
++// 無料プランの外部への要求 50 は sync と Push の送信も使う。超える分の確認は次の回に回す。
++const MAX_PERMISSION_REQUESTS = 20;
++
++interface Comment {
++  login: string;
++  at: string;
++}
++
++interface Repo {
++  installation_id: number;
++  repo_id: number;
++  full_name: string;
++  data: string;
++}
++
++interface Issue {
++  key: string;
++  rootKey: string;
++  repo: Repo;
++  node: Node;
++  comment: Comment | undefined;
++}
++
++interface Seen {
++  issue_key: string;
++  needs_you: number;
++  last_human_comment_at: string | null;
++}
++
++type Payload = Parameters<typeof sendWebPush>[1];
++
++interface Notice {
++  login: string;
++  payload: Payload;
++}
++
++/** parseDataJson は知らない項目を落とすので、生の JSON から読む。形は parseDataJson が確かめた後に呼ぶ。 */
++function readComments(data: string): Map<number, Comment> {
++  const comments = new Map<number, Comment>();
++  const visit = (issues: Record<string, unknown>[]) => {
++    for (const issue of issues) {
++      const { login, at } = (issue[HUMAN_COMMENT_FIELD] ?? {}) as Partial<Record<keyof Comment, unknown>>;
++      // login が無いと自分のコメントか分からないので、無いものとして扱う。
++      if (typeof login === "string" && typeof at === "string" && Number.isFinite(Date.parse(at))) {
++        comments.set(issue.number as number, { login, at });
++      }
++      visit(issue.children as Record<string, unknown>[]);
++    }
++  };
++  visit((JSON.parse(data) as { issues: Record<string, unknown>[] }).issues);
++  return comments;
++}
++
++function readIssues(repos: Repo[]): Issue[] {
++  const issues = new Map<string, Issue>();
++  for (const repo of repos) {
++    const parsed = parseDataJson(repo.data, { repo: repo.full_name, fetchedAt: 0 });
++    if (!parsed.ok) continue;
++    const comments = readComments(repo.data);
++    const visit = (node: Node, rootKey: string) => {
++      if (node.kind !== "issue") return;
++      const key = nodeKey(repo.full_name, node);
++      issues.set(key, { key, rootKey, repo, node, comment: comments.get(node.number) });
++      for (const child of node.children) visit(child, rootKey);
++    };
++    for (const root of parsed.snapshot.roots) visit(root, nodeKey(repo.full_name, root));
++  }
++  return [...issues.values()];
++}
++
++/**
++ * 購読もフォローも、権限を失った後に行が残る。題名は private リポジトリの内容なので、送る前に確かめる。
++ * null は確かめられなかったことを表す。
++ */
++class Access {
++  private readonly requests = new Requests(MAX_PERMISSION_REQUESTS);
++  private readonly tokens = new Map<number, Promise<string>>();
++  private readonly answers = new Map<string, Promise<boolean | null>>();
++  private jwt?: Promise<string>;
++  failures = 0;
++
++  constructor(private readonly clientId: string, private readonly privateKey: string) {}
++
++  canSee(repo: Repo, login: string): Promise<boolean | null> {
++    const key = `${repo.installation_id}/${repo.repo_id}/${login}`;
++    let answer = this.answers.get(key);
++    if (answer === undefined) {
++      answer = this.ask(repo, login).catch(() => {
++        this.failures++;
++        return null;
++      });
++      this.answers.set(key, answer);
++    }
++    return answer;
++  }
++
++  private async ask(repo: Repo, login: string): Promise<boolean> {
++    // full_name は次の発見まで古いままで、同じ名前の別リポジトリを指しうるので ID で引く。
++    const res = await this.requests.send(
++      `/repositories/${repo.repo_id}/collaborators/${encodeURIComponent(login)}/permission`,
++      await this.token(repo.installation_id),
++    );
++    if (res.status === 404) return false;
++    const { permission } = (await res.json()) as { permission?: string };
++    return permission !== undefined && permission !== "none";
++  }
++
++  private token(installationId: number): Promise<string> {
++    let token = this.tokens.get(installationId);
++    if (token === undefined) {
++      token = this.issueToken(installationId);
++      this.tokens.set(installationId, token);
++    }
++    return token;
++  }
++
++  private async issueToken(installationId: number): Promise<string> {
++    this.jwt ??= appJwt(this.clientId, this.privateKey, Date.now());
++    const res = await this.requests.send(`/app/installations/${installationId}/access_tokens`, await this.jwt, {
++      method: "POST",
++      body: JSON.stringify({ permissions: { metadata: "read" } }),
++    });
++    if (!res.ok) throw new Error("no installation token");
++    return ((await res.json()) as { token: string }).token;
++  }
++}
++
++async function deliver(db: D1Database, env: PushEnv, sends: [PushSubscriptionJSON, Payload][]): Promise<void> {
++  const gone: string[] = [];
++  let failed = 0;
++  for (const [subscription, payload] of sends) {
++    try {
++      const { status } = await sendWebPush(subscription, payload, env);
++      if (status === 404 || status === 410) gone.push(subscription.endpoint);
++      else if (status >= 300) failed++;
++    } catch {
++      failed++; // 例外の文面には endpoint が入りうるので出さない。
++    }
++  }
++  if (gone.length > 0) {
++    await db
++      .prepare("DELETE FROM push_subscriptions WHERE endpoint IN (SELECT value FROM json_each(?))")
++      .bind(JSON.stringify(gone))
++      .run();
++  }
++  if (failed > 0) console.log(`push failed: ${failed}`);
++}
++
++export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<void> {
++  const { DB: db, HUB_GITHUB_APP_PRIVATE_KEY: appKey, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
++  // 送れないうちに「通知した」と記録しない。
++  if (!appKey || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return;
++
++  // D1 の問い合わせは 1 回の実行で 50 までで、sync がほとんど使う。件数によらない数でまとめて読み書きする。
++  const all = async <T>(sql: string) => (await db.prepare(sql).all<T>()).results;
++  const repos = await all<Repo>(
++    "SELECT installation_id, repo_id, full_name, data FROM repos WHERE excluded = 0 AND data IS NOT NULL",
++  );
++  const seen = new Map((await all<Seen>("SELECT * FROM notify_seen")).map((s) => [s.issue_key, s]));
++  const follows = await all<{ login: string; root_key: string }>("SELECT login, root_key FROM follows");
++  const rows = await all<{ login: string; endpoint: string; p256dh: string; auth: string }>(
++    "SELECT login, endpoint, p256dh, auth FROM push_subscriptions",
++  );
++
++  const subscriptions = new Map<string, PushSubscriptionJSON[]>();
++  for (const { login, endpoint, p256dh, auth } of rows) {
++    subscriptions.set(login, [...(subscriptions.get(login) ?? []), { endpoint, keys: { p256dh, auth } }]);
++  }
++  const followers = new Map<string, string[]>();
++  for (const { login, root_key } of follows) followers.set(root_key, [...(followers.get(root_key) ?? []), login]);
++
++  const access = new Access(env.GITHUB_CLIENT_ID, appKey);
++  const now = new Date().toISOString();
++  const changed: Seen[] = [];
++  const notices: Notice[] = [];
++
++  for (const { key, rootKey, repo, node, comment } of readIssues(repos)) {
++    const before = seen.get(key);
++    const needs = node.state === "needs";
++    const following = followers.get(rootKey);
++    let commentedAt = before?.last_human_comment_at ?? null;
++    const wanted: Notice[] = [];
++    const payload = (kind: "needs" | "comment", title: string, body: string): Payload => ({
++      title: `${title}: ${node.title}`,
++      body,
++      url: nodeUrl(repo.full_name, node),
++      tag: `${kind}:${key}`,
++    });
++
++    if (needs && !before?.needs_you && node.author !== null) {
++      wanted.push({ login: node.author, payload: payload("needs", "手が必要", key) });
++    }
++    if (following) {
++      // 初めて見る Issue は今を基準にするだけで、過去のコメントは通知しない。
++      if (commentedAt === null) commentedAt = now;
++      else if (comment && Date.parse(comment.at) > Date.parse(commentedAt)) {
++        commentedAt = comment.at;
++        for (const login of following) {
++          if (login !== comment.login) {
++            wanted.push({ login, payload: payload("comment", "コメント", `${key} — ${comment.login}`) });
++          }
++        }
++      }
++    }
++
++    // 1 人でも権限を確かめられなければ、この Issue は記録も送信もせず、次の回にやり直す。
++    const answers = await Promise.all(
++      wanted.map((n) => (subscriptions.has(n.login) ? access.canSee(repo, n.login) : false)),
++    );
++    if (answers.includes(null)) continue;
++    notices.push(...wanted.filter((_, i) => answers[i]));
++
++    const next: Seen = { issue_key: key, needs_you: needs ? 1 : 0, last_human_comment_at: commentedAt };
++    // 行が無いのは「needs でなく、基準も無い」と同じなので、その行は作らない。
++    if (next.needs_you !== (before?.needs_you ?? 0) || next.last_human_comment_at !== (before?.last_human_comment_at ?? null)) {
++      changed.push(next);
++    }
++  }
++
++  // 送る前に記録する。記録に失敗したときに、同じ通知を毎回送らないように。
++  if (changed.length > 0) {
++    await db
++      .prepare(
++        "INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) " +
++          "SELECT value ->> 'issue_key', value ->> 'needs_you', value ->> 'last_human_comment_at' FROM json_each(?) WHERE true " +
++          "ON CONFLICT (issue_key) DO UPDATE SET needs_you = excluded.needs_you, last_human_comment_at = excluded.last_human_comment_at",
++      )
++      .bind(JSON.stringify(changed))
++      .run();
++  }
++  if (access.failures > 0) console.log(`permission check failed: ${access.failures}`);
++  await deliver(
++    db,
++    { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT },
++    notices.flatMap((n) => (subscriptions.get(n.login) ?? []).map((s): [PushSubscriptionJSON, Payload] => [s, n.payload])),
++  );
++}
