@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T21:11:53.364Z",
-  "runNumber": "225",
+  "generatedAt": "2026-12-23T21:12:18.766Z",
+  "runNumber": "226",
   "truncated": [],
   "issues": [
     {
@@ -170,13 +170,13 @@
                   "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/116",
                   "state": "OPEN",
-                  "turnState": "needs",
+                  "turnState": "running",
                   "draft": true,
                   "checks": "FAILURE",
                   "labels": [
-                    "atomaton/waiting-for-person"
+                    "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T21:10:47Z",
+                  "updatedAt": "2026-12-23T21:12:15Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -187,7 +187,6 @@
                       "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
                     }
                   ],
-                  "agent": "engineer",
                   "issues": [
                     111
                   ]
