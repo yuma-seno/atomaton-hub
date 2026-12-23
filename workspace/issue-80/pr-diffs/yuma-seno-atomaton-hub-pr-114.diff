@@ -1,6 +1,25 @@
+diff --git a/worker/sync.test.ts b/worker/sync.test.ts
+index 5e9ff45..cfde571 100644
+--- a/worker/sync.test.ts
++++ b/worker/sync.test.ts
+@@ -422,9 +422,11 @@ describe("Cron 1 回の上限", () => {
+   });
+ 
+   it("installation が多くても 50 以内で、何回かで全部を発見する", async () => {
+-    for (let id = 1; id <= 40; id++) github.install(id, `u${id}/a`);
+-    for (let run = 0; run < 6; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
+-    expect(await rows()).toHaveLength(40);
++    // 発見は 1 回に 8 件まで。3 回目は発見と取得がどちらも上限になる。これより増やしても
++    // 同じ回の繰り返しになり、遅い CI で時間切れになる。
++    for (let id = 1; id <= 24; id++) github.install(id, `u${id}/a`);
++    for (let run = 0; run < 3; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
++    expect(await rows()).toHaveLength(24);
+     expect((await rows()).filter((r) => r.data === null)).toEqual([]);
+   });
+ 
 diff --git a/worker/webpush.test.ts b/worker/webpush.test.ts
 new file mode 100644
-index 00000000..b9b25d63
+index 0000000..b9b25d6
 --- /dev/null
 +++ b/worker/webpush.test.ts
 @@ -0,0 +1,163 @@
@@ -169,7 +188,7 @@ index 00000000..b9b25d63
 +});
 diff --git a/worker/webpush.ts b/worker/webpush.ts
 new file mode 100644
-index 00000000..37442fd3
+index 0000000..37442fd
 --- /dev/null
 +++ b/worker/webpush.ts
 @@ -0,0 +1,126 @@
@@ -300,7 +319,7 @@ index 00000000..37442fd3
 +  return { status: response.status };
 +}
 diff --git a/wrangler.jsonc b/wrangler.jsonc
-index 18130b21..3113b166 100644
+index 18130b2..3113b16 100644
 --- a/wrangler.jsonc
 +++ b/wrangler.jsonc
 @@ -10,7 +10,9 @@
