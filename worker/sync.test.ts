@@ -422,9 +422,11 @@ describe("Cron 1 回の上限", () => {
   });
 
   it("installation が多くても 50 以内で、何回かで全部を発見する", async () => {
-    for (let id = 1; id <= 40; id++) github.install(id, `u${id}/a`);
-    for (let run = 0; run < 6; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
-    expect(await rows()).toHaveLength(40);
+    // 発見は 1 回に 8 件まで。3 回目は発見と取得がどちらも上限になる。これより増やしても
+    // 同じ回の繰り返しになり、遅い CI で時間切れになる。
+    for (let id = 1; id <= 24; id++) github.install(id, `u${id}/a`);
+    for (let run = 0; run < 3; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
+    expect(await rows()).toHaveLength(24);
     expect((await rows()).filter((r) => r.data === null)).toEqual([]);
   });
 
