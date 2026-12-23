@@ -167,3 +167,30 @@ index 00000000..b9b25d63
 +    expect(await decrypt(body, example)).toBe("When I grow up, I want to be a watermelon");
 +  });
 +});
+diff --git a/worker/webpush.ts b/worker/webpush.ts
+new file mode 100644
+index 00000000..d6e6533e
+--- /dev/null
++++ b/worker/webpush.ts
+@@ -0,0 +1,21 @@
++// Web Push の送信。いまは型だけのスタブで、何も送らない。
++
++export interface PushSubscriptionJSON {
++  endpoint: string;
++  keys: { p256dh: string; auth: string };
++}
++
++export interface PushEnv {
++  VAPID_PUBLIC_KEY: string;
++  VAPID_PRIVATE_KEY: string;
++  VAPID_SUBJECT: string;
++}
++
++export async function sendWebPush(
++  _sub: PushSubscriptionJSON,
++  _payload: { title: string; body: string; url: string; tag: string },
++  _env: PushEnv,
++  _fetchImpl: typeof fetch = fetch,
++): Promise<{ status: number }> {
++  return { status: 0 };
++}
