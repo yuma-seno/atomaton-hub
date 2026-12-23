@@ -27,6 +27,7 @@ export function useNotifySettings(signedIn: boolean, user: string | null) {
     action.catch(fail);
   };
 
+  useEffect(() => setError(null), [signedIn]);
   useEffect(() => {
     setKeys(null);
     if (signedIn && user) loadFollows().then(setKeys, fail);
@@ -71,5 +72,6 @@ export function useNotifySettings(signedIn: boolean, user: string | null) {
         }),
       ),
   };
-  return { follows, push: pushSwitch, error };
+  // App は認証状態が届くまでログイン中とみなすので、トークンの無い読み込みが一度走って失敗する。その失敗は出さない。
+  return { follows, push: pushSwitch, error: signedIn ? error : null };
 }

@@ -142,3 +142,22 @@ describe("the notification switch in the menu", () => {
     expect(toggle()).toBeNull();
   });
 });
+
+describe("the error banner for notification settings", () => {
+  const banners = () => host.querySelector(".banners")!.textContent;
+
+  it.each(["signed-out", "reauth-required"] as const)("stays quiet while %s", async (authState) => {
+    fakePushBrowser();
+    const away: AuthPort = { ...auth, subscribe: (l) => (l(authState), () => {}) };
+    await act(() => void render(<App source={source} auth={away} clock={() => NOW} loadUser={loadUser} />, host));
+    await settle();
+    expect(banners()).not.toContain("notification settings");
+  });
+
+  it("reports a failed load while signed in", async () => {
+    fakePushBrowser();
+    fakeWorker({ status: { "GET /api/config": 500 } });
+    await mount();
+    await until(() => expect(banners()).toContain("500"));
+  });
+});
