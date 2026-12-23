@@ -27,9 +27,12 @@ interface Held {
   hash: string | null;
   body: string;
   error?: string | null;
+  checkedAt?: number;
 }
 let held: Record<string, Held>;
 let login: string;
+/** Worker が GitHub を確認した時刻。ブラウザの現在時刻（1_000_000 から）とは別の値にする。 */
+const CHECKED_AT = 700_000;
 /** 一覧・本文の応答を丸ごと差し替える（失敗の再現）。 */
 let override: Record<string, () => Response | Promise<Response>>;
 
@@ -39,7 +42,7 @@ function serve(path: string): Response | Promise<Response> {
     return json({
       snapshots: Object.entries(held).map(([name, h]) => ({
         repo: name, content_hash: h.hash, changed_at: h.hash === null ? null : 500_000,
-        checked_at: Date.now(), last_error: h.error ?? null,
+        checked_at: h.checkedAt ?? CHECKED_AT, last_error: h.error ?? null,
       })),
     });
   }
@@ -113,7 +116,7 @@ describe("Worker API から読む", () => {
     expect(requests("/snapshots")).toBe(3);
     expect(requests("/snapshots/o/a")).toBe(1);
     expect(repo().snapshot).toBe(first);
-    expect(repo().lastSuccessAt).toBe(1_120_000);
+    expect(repo().lastSuccessAt).toBe(CHECKED_AT);
   });
 
   it("content_hash が変わったリポジトリだけ本文を取る", async () => {
@@ -144,6 +147,30 @@ describe("Worker API から読む", () => {
   });
 });
 
+describe("表示する時刻は Worker が GitHub を確認した時刻", () => {
+  it("全体の時刻は、最も古い checked_at。ブラウザが読んだ時刻ではない", async () => {
+    vi.setSystemTime(100_000_000);
+    held = {
+      "o/a": { hash: "a1", body: data(), checkedAt: 99_000_000 },
+      "o/b": { hash: "b1", body: data(), checkedAt: 2_000_000 },
+    };
+    await started();
+    await nextPoll();
+    expect(state().lastSyncAt).toBe(2_000_000);
+    expect(repo("o/a").lastSuccessAt).toBe(99_000_000);
+    expect(repo("o/b").lastSuccessAt).toBe(2_000_000);
+    expect(repo("o/b").checkedAt).toBe(2_000_000);
+  });
+
+  it("読み込み直した直後も、保存した checked_at を使う", async () => {
+    oneRepo();
+    await started();
+    await reload();
+    expect(state().lastSyncAt).toBe(CHECKED_AT);
+    expect(repo().checkedAt).toBe(CHECKED_AT);
+  });
+});
+
 describe("リポジトリごとの失敗", () => {
   it.each([404, 500])("本文が %i なら前回の内容を保って理由を出し、次の周期で取り直す", async (status) => {
     oneRepo();
@@ -153,7 +180,7 @@ describe("リポジトリごとの失敗", () => {
     await nextPoll();
     expect(repo().lastError).toBe(`HTTP ${status}`);
     expect(repo().snapshot?.roots[0].state).toBe("open");
-    expect(repo().lastSuccessAt).toBe(1_000_000);
+    expect(repo().lastSuccessAt).toBe(CHECKED_AT);
     expect(state().failed).toEqual(["o/a"]);
     delete override["/snapshots/o/a"];
     await nextPoll();

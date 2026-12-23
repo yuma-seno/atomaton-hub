@@ -13,7 +13,10 @@ export interface RepoState {
   snapshot: RepoSnapshot | null;
   /** snapshot の元になった本文の content_hash。一覧の値がこれと同じなら本文は取らない。 */
   contentHash: string | null;
+  /** 内容が確かな時刻。同期が成功していれば checked_at、失敗中は最後に変わった時刻。 */
   lastSuccessAt: number | null;
+  /** Worker がこのリポの確認を最後に試みた時刻。同期が止まると進まない。 */
+  checkedAt: number | null;
   lastError: string | null;
 }
 
@@ -27,7 +30,7 @@ export interface StoreState {
   refreshing: boolean;
   /** repos がまだ前回の保存値のとき true。1 周終わると false。 */
   fromCache: boolean;
-  /** repos を最後に差し替えた（キャッシュ由来ならその保存時の）時刻。 */
+  /** repos のうち最も古い checkedAt。ブラウザが読んだ時刻ではない（同期の停滞が隠れるため）。 */
   lastSyncAt: number | null;
   /** repos のうち直近の取得に失敗したリポ（前回の内容は repos に残る）。 */
   failed: string[];
@@ -43,6 +46,7 @@ interface Listed {
   repo: string;
   content_hash: string | null;
   changed_at: number | null;
+  checked_at: number;
   last_error: string | null;
 }
 
@@ -112,19 +116,20 @@ function reset() {
 /** 取得 1 周の結果を表示用へ 1 回だけ入れる。 */
 function commit(repos: Record<string, RepoState>) {
   const snaps = (r: Record<string, RepoState>) => Object.fromEntries(Object.entries(r).map(([n, v]) => [n, v.snapshot]));
-  const now = Date.now();
+  const checked = Object.values(repos).flatMap((r) => r.checkedAt ?? []);
+  const lastSyncAt = checked.length ? Math.min(...checked) : null;
   const before = snaps(state.repos);
   const after = snaps(repos);
   setState({
     repos,
     lastError: null,
     fromCache: false,
-    lastSyncAt: now,
+    lastSyncAt,
     failed: failedOf(repos),
     changed: changedNodeKeys(before, after),
   });
   notifications.ingest(before, after);
-  if (owner !== null) saveCache({ login: owner, syncedAt: now, repos });
+  if (owner !== null) saveCache({ login: owner, syncedAt: lastSyncAt, repos });
 }
 
 /** 一覧まで読めなかった周。内容は残し、どのリポも古いかもしれないことを示す。 */
@@ -167,7 +172,8 @@ async function readList(): Promise<Listed[]> {
 
 async function readRepo(item: Listed, prev: RepoState | undefined): Promise<RepoState> {
   const { repo, content_hash: hash, last_error } = item;
-  const kept = prev ?? { snapshot: null, contentHash: null, lastSuccessAt: null, lastError: null };
+  // checked_at は Worker 側の事実なので、本文を読めなくても進める。
+  const kept = { ...(prev ?? { snapshot: null, contentHash: null, lastSuccessAt: null, lastError: null }), checkedAt: item.checked_at };
   let { snapshot, contentHash } = kept;
   if (hash !== null && hash !== contentHash) {
     const known = unreadable.get(repo);
@@ -187,9 +193,9 @@ async function readRepo(item: Listed, prev: RepoState | undefined): Promise<Repo
       return { ...kept, lastError: reasonOf(e) };
     }
   }
-  // Worker の同期が失敗している間、内容が確かなのは最後に変わった時刻まで。
-  const lastSuccessAt = last_error !== null ? item.changed_at : hash !== null ? Date.now() : kept.lastSuccessAt;
-  return { snapshot, contentHash, lastSuccessAt, lastError: last_error };
+  // checked_at は失敗した確認でも進む。失敗中に内容が確かなのは最後に変わった時刻まで。
+  const lastSuccessAt = last_error !== null ? item.changed_at : item.checked_at;
+  return { snapshot, contentHash, lastSuccessAt, checkedAt: item.checked_at, lastError: last_error };
 }
 
 /** 一覧の全リポを読む。途中で止められた（非表示・ログアウト）なら null。 */

@@ -31,6 +31,9 @@ export interface AppProps {
   notify?: NotifyPort;
 }
 
+// Cron は 30 分ごとで 1 回 20 件まで。40 件までなら 60 分で一巡するので、それに 1 回分の遅れを足す。
+const STALE_AFTER_MS = 90 * 60_000;
+
 const defaultOpen = (url: string) => void window.open(url, "_blank", "noopener,noreferrer");
 
 function isTyping(t: EventTarget | null): boolean {
@@ -85,6 +88,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const entries = Object.entries(state.repos);
   const snapshots = entries.flatMap(([, e]) => (e.snapshot ? [e.snapshot] : []));
   const changed = useMemo(() => new Set(state.changed), [state.changed]);
+  const stale = entries.flatMap(([r, e]) => (e.checkedAt !== null && now - e.checkedAt > STALE_AFTER_MS ? [r] : [])).sort();
   const failedAt = new Map(state.failed.map((r) => [r, state.repos[r]?.lastSuccessAt ?? null]));
 
   // 取得中は state が差し替わるまで同じ並びを保つ（#35）。並びは buildTrees が決める。
@@ -231,6 +235,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         refreshing={state.refreshing}
         progress={state.progress}
         lastSyncAt={state.lastSyncAt}
+        stale={stale}
         now={now}
         failedCount={state.failed.length}
         user={user}
@@ -280,7 +285,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         />
       ) : null}
       {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
-      {overlay === "status" ? <StatusDialog entries={entries} failed={state.failed} now={now} installUrl={installUrl} onClose={() => setOverlay(null)} /> : null}
+      {overlay === "status" ? <StatusDialog entries={entries} failed={state.failed} stale={stale} now={now} installUrl={installUrl} onClose={() => setOverlay(null)} /> : null}
     </div>
   );
 }

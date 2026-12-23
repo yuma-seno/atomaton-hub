@@ -21,7 +21,7 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
     failed: [],
     changed: [],
     ...extra,
-    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
+    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, checkedAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
   };
   return { subscribe: () => () => {}, getState: () => state, refreshNow: vi.fn() };
 }
@@ -455,6 +455,27 @@ describe("header and loading", () => {
   it("shows when the data was last updated", async () => {
     await mount(demo({ lastSyncAt: NOW - 3 * 60_000 }));
     expect(upd()).toBe("Last updated 3m ago");
+  });
+
+  it("names the repositories the sync has stopped checking, and only those", async () => {
+    const [a, b] = demoSnapshots(NOW);
+    await mount(source({ [a.repo]: { snapshot: a }, [b.repo]: { snapshot: b, checkedAt: NOW - 3 * 3_600_000 } }, { lastSyncAt: NOW - 3 * 3_600_000 }));
+    expect(upd()).toBe("Last updated 3h ago");
+    const warn = host.querySelector<HTMLElement>("header .stale")!;
+    expect(compact(warn)).toBe("⚠ 1 not synced");
+    expect(warn.getAttribute("aria-label")).toContain(b.repo);
+    expect(warn.getAttribute("aria-label")).not.toContain(a.repo);
+    await click(warn);
+    const li = (repo: string) => [...host.querySelectorAll(".repo-list li")].find((x) => text(x).includes(repo))!;
+    expect(text(li(b.repo))).toContain("Not synced: last checked 3h ago");
+    expect(li(b.repo).getAttribute("data-status")).toBe("stale");
+    expect(li(a.repo).getAttribute("data-status")).toBe("ok");
+  });
+
+  it("does not flag a repository the sync checked within the usual interval", async () => {
+    const [a] = demoSnapshots(NOW);
+    await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 60 * 60_000 } }));
+    expect(host.querySelector("header .stale")).toBeNull();
   });
 
   it("shows progress while refreshing, and keeps the cached rows on screen", async () => {

@@ -32,7 +32,7 @@ export function NoRepos(props: { installUrl: string | null }) {
 }
 
 /** メニューの「取得状況」。読めたリポ・失敗したリポ（前回のデータを表示中）を出す。 */
-export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; now: number; installUrl: string | null; onClose: () => void }) {
+export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; stale: string[]; now: number; installUrl: string | null; onClose: () => void }) {
   const sorted = [...props.entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return (
     <div class="dialog repo-list" role="dialog" aria-label="Fetch status">
@@ -40,17 +40,21 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
       <ul>
         {sorted.map(([repo, e]) => {
           const failed = props.failed.includes(repo);
+          const stale = props.stale.includes(repo);
+          const status = failed ? "failed" : stale ? "stale" : "ok";
           return (
-            <li key={repo} class={failed ? "failed" : "ok"} data-status={failed ? "failed" : "ok"}>
+            <li key={repo} class={status} data-status={status}>
               <b>{repo}</b>{" "}
               <span>
                 {failed
                   ? e.lastSuccessAt !== null
                     ? `Fetch failed (showing data from ${ago(props.now - e.lastSuccessAt)})`
                     : "Could not be read (fetch failed)"
-                  : e.snapshot
-                    ? "Read"
-                    : "Loading"}
+                  : stale
+                    ? `Not synced: last checked ${ago(props.now - e.checkedAt!)}`
+                    : e.snapshot
+                      ? "Read"
+                      : "Loading"}
               </span>
             </li>
           );

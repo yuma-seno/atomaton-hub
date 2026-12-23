@@ -22,6 +22,7 @@ function asRepo(v: unknown): RepoState | null {
     snapshot: snapshot as RepoState["snapshot"],
     contentHash: typeof v.contentHash === "string" ? v.contentHash : null,
     lastSuccessAt: typeof v.lastSuccessAt === "number" ? v.lastSuccessAt : null,
+    checkedAt: typeof v.checkedAt === "number" ? v.checkedAt : null,
     lastError: typeof v.lastError === "string" ? v.lastError : null,
   };
 }
