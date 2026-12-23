@@ -1,6 +1,20 @@
+diff --git a/public/manifest.webmanifest b/public/manifest.webmanifest
+new file mode 100644
+index 00000000..0967ef42
+--- /dev/null
++++ b/public/manifest.webmanifest
+@@ -0,0 +1 @@
++{}
+diff --git a/public/sw.js b/public/sw.js
+new file mode 100644
+index 00000000..f6324100
+--- /dev/null
++++ b/public/sw.js
+@@ -0,0 +1 @@
++for (const type of ["install", "fetch", "push", "notificationclick"]) self.addEventListener(type, () => {});
 diff --git a/src/pwa/manifest.test.ts b/src/pwa/manifest.test.ts
 new file mode 100644
-index 0000000..843679d
+index 00000000..f42e971b
 --- /dev/null
 +++ b/src/pwa/manifest.test.ts
 @@ -0,0 +1,10 @@
@@ -11,15 +25,15 @@ index 0000000..843679d
 +  it("describes an installable standalone app", () => {
 +    const manifest = JSON.parse(source);
 +    expect(manifest).toMatchObject({ name: "atomaton hub", start_url: "/", display: "standalone" });
-+    expect(manifest.icons.map((i: { src: string }) => i.src)).toEqual(["/apple-touch-icon.png", "/favicon.svg"]);
++    expect(manifest.icons?.map((i: { src: string }) => i.src).sort()).toEqual(["/apple-touch-icon.png", "/favicon.svg"]);
 +  });
 +});
 diff --git a/src/pwa/register.test.ts b/src/pwa/register.test.ts
 new file mode 100644
-index 0000000..41ea3b3
+index 00000000..153c59df
 --- /dev/null
 +++ b/src/pwa/register.test.ts
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +import { afterEach, describe, expect, it, vi } from "vitest";
 +import { registerServiceWorker } from "./register";
 +
@@ -39,16 +53,24 @@ index 0000000..41ea3b3
 +  });
 +
 +  it("swallows a rejected registration", async () => {
-+    const register = vi.fn(() => Promise.reject(new Error("blocked")));
++    // vi.fn は返した Promise に自分で処理を付けるので、素の関数にしないと unhandled にならない。
++    const register = () => Promise.reject(new Error("blocked"));
 +    vi.stubGlobal("navigator", { serviceWorker: { register } });
 +    registerServiceWorker();
 +    // 握りつぶしていなければ、vitest が unhandled rejection として失敗させる。
 +    await new Promise((resolve) => setTimeout(resolve));
 +  });
 +});
+diff --git a/src/pwa/register.ts b/src/pwa/register.ts
+new file mode 100644
+index 00000000..bc552e14
+--- /dev/null
++++ b/src/pwa/register.ts
+@@ -0,0 +1 @@
++export function registerServiceWorker(): void {}
 diff --git a/src/pwa/sw.test.ts b/src/pwa/sw.test.ts
 new file mode 100644
-index 0000000..960d60d
+index 00000000..85b76bea
 --- /dev/null
 +++ b/src/pwa/sw.test.ts
 @@ -0,0 +1,152 @@
@@ -102,7 +124,7 @@ index 0000000..960d60d
 +  it("precaches only / and /index.html", async () => {
 +    const worker = startWorker();
 +    await worker.dispatch("install");
-+    expect([...worker.stored.keys()]).toEqual([`${ORIGIN}/`, `${ORIGIN}/index.html`]);
++    expect([...worker.stored.keys()].sort()).toEqual([`${ORIGIN}/`, `${ORIGIN}/index.html`]);
 +  });
 +
 +  it("leaves /api, other origins and non-GET requests to the browser", async () => {
@@ -118,7 +140,7 @@ index 0000000..960d60d
 +    const worker = startWorker();
 +    await worker.dispatch("install");
 +    worker.network.mockResolvedValueOnce(page("new shell"));
-+    expect(await (await worker.get("/", "navigate"))!.text()).toBe("new shell");
++    expect(await (await worker.get("/", "navigate"))?.text()).toBe("new shell");
 +  });
 +
 +  it("shows the shell for any page while offline, without keeping the page's query", async () => {
@@ -127,7 +149,7 @@ index 0000000..960d60d
 +    worker.network.mockResolvedValueOnce(page("latest shell"));
 +    await worker.get("/auth/callback?code=secret", "navigate");
 +    worker.offline();
-+    expect(await (await worker.get("/somewhere", "navigate"))!.text()).toBe("latest shell");
++    expect(await (await worker.get("/somewhere", "navigate"))?.text()).toBe("latest shell");
 +    expect([...worker.stored.keys()].join()).not.toContain("secret");
 +  });
 +
@@ -137,7 +159,7 @@ index 0000000..960d60d
 +    worker.network.mockResolvedValueOnce(page("<svg/>", "image/svg+xml"));
 +    await worker.get("/favicon.svg", "navigate");
 +    worker.offline();
-+    expect(await (await worker.get("/", "navigate"))!.text()).toContain("network");
++    expect(await (await worker.get("/", "navigate"))?.text()).toBe(`network ${ORIGIN}/`);
 +  });
 +
 +  it("serves a script loaded earlier while offline, so the shell can render", async () => {
@@ -145,7 +167,7 @@ index 0000000..960d60d
 +    worker.network.mockResolvedValueOnce(page("app code", "text/javascript"));
 +    await worker.get("/assets/index.js");
 +    worker.offline();
-+    expect(await (await worker.get("/assets/index.js"))!.text()).toBe("app code");
++    expect(await (await worker.get("/assets/index.js"))?.text()).toBe("app code");
 +  });
 +
 +  it("fails a file it never saw instead of answering with the shell", async () => {
