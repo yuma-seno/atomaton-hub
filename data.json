@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:15:21.328Z",
-  "runNumber": "182",
+  "generatedAt": "2026-12-23T16:15:45.981Z",
+  "runNumber": "180",
   "truncated": [],
   "issues": [
     {
@@ -76,6 +76,52 @@
           "parent": 80,
           "children": [
             {
+              "number": 109,
+              "title": "Web Push 送信モジュール（VAPID 署名・ペイロード暗号化）を作る",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/109",
+              "state": "running",
+              "subtreeState": "running",
+              "labels": [
+                "atomaton/in-progress",
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "agent": "engineer",
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T16:15:43Z",
+              "prs": [
+                {
+                  "number": 114,
+                  "title": "feat: Web Push 送信モジュール（VAPID 署名・aes128gcm 暗号化）",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/114",
+                  "state": "OPEN",
+                  "turnState": "open",
+                  "draft": true,
+                  "checks": "NONE",
+                  "labels": [],
+                  "updatedAt": "2026-12-23T16:15:06Z",
+                  "author": {
+                    "login": "github-actions",
+                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+                  },
+                  "commenters": [],
+                  "issues": [
+                    109
+                  ]
+                }
+              ]
+            },
+            {
               "number": 111,
               "title": "cron で「手が必要」の遷移と人間コメントを検出し、push する（Worker）",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/111",
@@ -99,52 +145,6 @@
               },
               "updatedAt": "2026-12-23T16:15:19Z",
               "prs": []
-            },
-            {
-              "number": 109,
-              "title": "Web Push 送信モジュール（VAPID 署名・ペイロード暗号化）を作る",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/109",
-              "state": "running",
-              "subtreeState": "running",
-              "labels": [
-                "atomaton/in-progress",
-                "atomaton/sub-issue",
-                "atomaton/launched"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "agent": "engineer",
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:15:09Z",
-              "prs": [
-                {
-                  "number": 114,
-                  "title": "feat: Web Push 送信モジュール（VAPID 署名・aes128gcm 暗号化）",
-                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/114",
-                  "state": "OPEN",
-                  "turnState": "open",
-                  "draft": true,
-                  "checks": "NONE",
-                  "labels": [],
-                  "updatedAt": "2026-12-23T16:15:06Z",
-                  "author": {
-                    "login": "github-actions",
-                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-                  },
-                  "commenters": [],
-                  "issues": [
-                    109
-                  ]
-                }
-              ]
             },
             {
               "number": 107,
