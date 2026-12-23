@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T21:00:47.558Z",
+  "generatedAt": "2026-12-23T21:02:47.936Z",
   "runNumber": "223",
   "truncated": [],
   "issues": [
@@ -193,10 +193,9 @@
               "number": 109,
               "title": "Web Push 送信モジュール（VAPID 署名・ペイロード暗号化）を作る",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/109",
-              "state": "running",
-              "subtreeState": "running",
+              "state": "done",
+              "subtreeState": "done",
               "labels": [
-                "atomaton/in-progress",
                 "atomaton/sub-issue",
                 "atomaton/launched"
               ],
@@ -212,7 +211,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-23T21:00:46Z",
+              "updatedAt": "2026-12-23T21:02:45Z",
               "prs": [
                 {
                   "number": 114,
@@ -335,10 +334,10 @@
             }
           ],
           "progress": {
-            "done": 2,
+            "done": 3,
             "total": 5
           },
-          "updatedAt": "2026-12-23T20:38:56Z",
+          "updatedAt": "2026-12-23T21:01:49Z",
           "prs": []
         },
         {
