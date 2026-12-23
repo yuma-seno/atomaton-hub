@@ -12,6 +12,10 @@ const NOW = 1_800_000_000_000;
 const ROOT = "acme/widgets#1";
 let host: HTMLElement;
 
+// demo に無い「alice が作った根の PR」を足す。
+const snapshots = demoSnapshots(NOW).map((s) =>
+  s.repo === "acme/widgets" ? { ...s, roots: [...s.roots, { ...s.roots[0], kind: "pr" as const, number: 90, state: "open" as const, author: "alice", children: [] }] } : s,
+);
 const state: StoreState = {
   lastError: null,
   progress: { done: 0, total: 0 },
@@ -20,7 +24,7 @@ const state: StoreState = {
   lastSyncAt: NOW,
   failed: [],
   changed: [],
-  repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW, checkedAt: NOW, contentHash: null, lastError: null }])),
+  repos: Object.fromEntries(snapshots.map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW, checkedAt: NOW, contentHash: null, lastError: null }])),
 };
 const source: StoreSource = { subscribe: () => () => {}, getState: () => state, refreshNow: () => {} };
 const auth: AuthPort = { subscribe: (l) => (l("signed-in"), () => {}), login: vi.fn(), logout: vi.fn() };
@@ -36,6 +40,11 @@ const until = (check: () => void) =>
     await act(async () => {});
     check();
   });
+/** 保留中の非同期処理を流し切り、画面に反映する。「出ていない」を確かめる前に使う。 */
+const settle = async () => {
+  await act(() => new Promise<void>((done) => setTimeout(done, 0)));
+  await act(async () => {});
+};
 const click = (el: Element | null) => act(() => void (el as HTMLElement).click());
 const followButton = (key: string) => host.querySelector<HTMLElement>(`.row[data-key="${key}"] .follow`);
 const rootRow = "acme/widgets#issue1";
@@ -61,6 +70,9 @@ describe("following a tree", () => {
     expect(host.querySelector('.row[data-key="acme/widgets#issue40"]')).not.toBeNull();
     expect(followButton("acme/widgets#issue40")).toBeNull();
     expect(followButton("acme/widgets#issue2")).toBeNull();
+    // 根でも PR には出さない。
+    expect(host.querySelector('.row[data-key="acme/widgets#pr90"]')).not.toBeNull();
+    expect(followButton("acme/widgets#pr90")).toBeNull();
   });
 
   it("follows and unfollows with the root key, without opening the row", async () => {
@@ -120,10 +132,13 @@ describe("the notification switch in the menu", () => {
     ["the Worker has no VAPID key", true, null],
   ])("is not offered when %s", async (_, supported, vapidPublicKey) => {
     if (supported) fakePushBrowser();
-    fakeWorker({ vapidPublicKey });
+    const worker = fakeWorker({ vapidPublicKey });
     await mount();
     await until(() => expect(followButton(rootRow)).not.toBeNull());
     await openMenu();
+    // 鍵の有無は /api/config を読むまで分からない。
+    if (supported) await until(() => expect(worker.sent.map((s) => s.path)).toContain("/api/config"));
+    await settle();
     expect(toggle()).toBeNull();
   });
 });

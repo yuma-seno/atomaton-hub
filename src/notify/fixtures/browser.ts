@@ -33,6 +33,9 @@ export interface Sent {
   body: unknown;
 }
 
+// Worker がトークンを求めるパス。/api/config は無くても読める。
+const NEEDS_TOKEN = ["/api/push/subscribe", "/api/follows"];
+
 /** ログイン済みにして fetch を差し替える。`status` に "METHOD /api/path" を入れるとその応答を失敗にする。 */
 export function fakeWorker(o: { follows?: string[]; vapidPublicKey?: string | null; status?: Record<string, number> } = {}) {
   localStorage.setItem(
@@ -44,6 +47,7 @@ export function fakeWorker(o: { follows?: string[]; vapidPublicKey?: string | nu
     const method = init.method ?? "GET";
     const path = String(input);
     sent.push({ method, path, body: typeof init.body === "string" ? JSON.parse(init.body) : undefined });
+    if (NEEDS_TOKEN.includes(path) && new Headers(init.headers).get("authorization") !== "Bearer ghu_test") return new Response("{}", { status: 401 });
     const status = o.status?.[`${method} ${path}`];
     if (status) return new Response("{}", { status });
     if (path === "/api/config") return Response.json({ clientId: "cid", appSlug: "app", vapidPublicKey: o.vapidPublicKey === undefined ? VAPID_KEY : o.vapidPublicKey });
