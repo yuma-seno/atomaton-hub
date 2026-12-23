@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T19:49:54.433Z",
-  "runNumber": "214",
+  "generatedAt": "2026-12-23T19:50:55.430Z",
+  "runNumber": "215",
   "truncated": [],
   "issues": [
     {
@@ -92,53 +92,6 @@
           "agent": "atomaton",
           "parent": 80,
           "children": [
-            {
-              "number": 110,
-              "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/110",
-              "state": "needs",
-              "subtreeState": "needs",
-              "labels": [
-                "atomaton/sub-issue",
-                "atomaton/launched",
-                "atomaton/waiting-for-person"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "agent": "engineer",
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T19:48:47Z",
-              "prs": [
-                {
-                  "number": 115,
-                  "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
-                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/115",
-                  "state": "MERGED",
-                  "turnState": "done",
-                  "draft": false,
-                  "checks": "SUCCESS",
-                  "labels": [],
-                  "updatedAt": "2026-12-23T19:49:48Z",
-                  "author": {
-                    "login": "github-actions",
-                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-                  },
-                  "commenters": [],
-                  "agent": "reviewer",
-                  "issues": [
-                    110
-                  ]
-                }
-              ]
-            },
             {
               "number": 107,
               "title": "PWA の殻を作る（manifest・service worker・通知クリックで新しいタブ）",
@@ -282,6 +235,53 @@
                   "agent": "engineer",
                   "issues": [
                     111
+                  ]
+                }
+              ]
+            },
+            {
+              "number": 110,
+              "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/110",
+              "state": "running",
+              "subtreeState": "running",
+              "labels": [
+                "atomaton/in-progress",
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "agent": "engineer",
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T19:50:54Z",
+              "prs": [
+                {
+                  "number": 115,
+                  "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/115",
+                  "state": "MERGED",
+                  "turnState": "done",
+                  "draft": false,
+                  "checks": "SUCCESS",
+                  "labels": [],
+                  "updatedAt": "2026-12-23T19:49:48Z",
+                  "author": {
+                    "login": "github-actions",
+                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+                  },
+                  "commenters": [],
+                  "agent": "reviewer",
+                  "issues": [
+                    110
                   ]
                 }
               ]
