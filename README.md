@@ -6,11 +6,11 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ�
 
 ## 構成
 
-- `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
+- `src/<module>/` — モジュールの境界（auth / data / model / pwa / ui）。各フォルダに README がある
 - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
 - `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）を扱う
 - `migrations/` — D1 のテーブル定義
-- `public/` — 中身は `dist/` にそのままコピーされる。今は CSP を書いた `_headers` のみ
+- `public/` — 中身は `dist/` にそのままコピーされる。CSP とキャッシュ指定の `_headers`、PWA の `manifest.webmanifest` と `sw.js`
 - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
 - ルートの設定ファイル、`index.html`、`.github/**` はビルド・デプロイ・atomaton の仕組みが決まった場所から読むので動かさない
 
