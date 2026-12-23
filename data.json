@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T22:29:05.016Z",
-  "runNumber": "233",
+  "generatedAt": "2026-12-23T22:30:33.064Z",
+  "runNumber": "234",
   "truncated": [],
   "issues": [
     {
@@ -56,19 +56,24 @@
           "number": 119,
           "title": "engineer: tests-first draft flow ends with /reviewer so the reviewer starts after a push (#118)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/119",
-          "state": "OPEN",
-          "turnState": "needs",
+          "state": "CLOSED",
+          "turnState": "done",
           "draft": false,
-          "checks": "SUCCESS",
+          "checks": "PENDING",
           "labels": [
             "atomaton/waiting-for-person"
           ],
-          "updatedAt": "2026-12-23T19:49:14Z",
+          "updatedAt": "2026-12-23T22:29:37Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
-          "commenters": [],
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
           "agent": "reviewer",
           "issues": [
             118
@@ -151,7 +156,7 @@
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T22:28:35Z",
+                  "updatedAt": "2026-12-23T22:30:21Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
