@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T14:56:08.761Z",
+  "generatedAt": "2026-12-23T14:58:25.237Z",
   "runNumber": "169",
   "truncated": [],
   "issues": [
@@ -72,6 +72,7 @@
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
+          "agent": "atomaton",
           "parent": 80,
           "children": [
             {
@@ -329,8 +330,28 @@
             "done": 5,
             "total": 5
           },
-          "updatedAt": "2026-12-23T14:56:07Z",
-          "prs": []
+          "updatedAt": "2026-12-23T14:58:22Z",
+          "prs": [
+            {
+              "number": 103,
+              "title": "Worker で GitHub のデータを同期し D1 に保存し、FE は Worker API から読む（#81）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/103",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "NONE",
+              "labels": [],
+              "updatedAt": "2026-12-23T14:57:28Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "issues": [
+                81
+              ]
+            }
+          ]
         },
         {
           "number": 82,
