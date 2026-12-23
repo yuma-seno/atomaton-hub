@@ -217,20 +217,32 @@ describe("認可できない要求には、保存した内容を読まずにエ�
     await rejected(502, "upstream_error");
   });
 
-  it("GitHub が応答しなければ、期限で打ち切って 502", async () => {
-    const deadline = new AbortController();
-    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+  it("GitHub が応答しなければ、30 秒以内に打ち切って 502", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(NOW);
+    // AbortSignal.timeout は偽の時計に乗らないので、乗る同じ振る舞いに差し替える。
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const deadline = new AbortController();
+      setTimeout(() => deadline.abort(new DOMException("timed out", "TimeoutError")), ms);
+      return deadline.signal;
+    });
+    let asked = () => {};
+    const hanging = new Promise<void>((resolve) => (asked = resolve));
     vi.stubGlobal(
       "fetch",
       (_input: RequestInfo | URL, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () => reject(new DOMException("timed out", "TimeoutError")));
-          queueMicrotask(() => deadline.abort());
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+          asked();
         }),
     );
-    const res = await get("/api/snapshots");
+
+    const pending = get("/api/snapshots");
+    await hanging;
+    await vi.advanceTimersByTimeAsync(30_000);
+    const res = await pending;
+
     expect([res.status, await res.json()]).toEqual([502, { error: "upstream_error" }]);
-    expect(timeout.mock.calls[0][0]).toBeLessThanOrEqual(30_000);
     expect(readSnapshots()).toBe(false);
   });
 

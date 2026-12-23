@@ -8,7 +8,7 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ�
 
 - `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
 - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
-- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` と、30 分ごとの同期（Cron）を扱う
+- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期（Cron）を扱う
 - `migrations/` — D1 のテーブル定義
 - `public/` — 中身は `dist/` にそのままコピーされる。今は CSP を書いた `_headers` のみ
 - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
@@ -42,12 +42,21 @@ GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
 Worker の Cron が 30 分ごとに GitHub App として GitHub を読み、D1 に保存する。利用者のサインインは要らない。
 
 - 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json` の原文。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
-- あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。
+- あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。閲覧の認可結果として、利用者トークンの SHA-256 と見えるリポジトリの ID を 10 分間の期限付きで保存する（期限切れの行は、次に誰かの認可を確認したときに削除する）。
 - 行のキーはアカウント（installation）ごとに分ける。
 - アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
 - `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
 - 無料プランの上限に合わせ、1 回に発見するのは 8 installation まで、取得するのは 20 リポジトリまで。超える分は次の回に回る。
 - リポジトリが 1,000 を超える installation は一覧を読み切れないため、新しいリポジトリは追加されず、削除も反映されない。
+
+## 保存した内容の閲覧
+
+`Authorization: Bearer <利用者トークン>` が必要。返すのは、そのトークンで GitHub の `/user/installations` 配下に見えるリポジトリだけ。
+
+- `GET /api/snapshots` — `{ "snapshots": [{ repo, content_hash, changed_at, checked_at, last_error }] }`。時刻は epoch ミリ秒
+- `GET /api/snapshots/{owner}/{repo}` — 保存した `data.json` の原文。権限が無い場合も存在しない場合も同じ 404
+
+確認結果は 10 分使い回すので、権限を外してもその間は読める。GitHub がトークンを拒めば 401、ほかの理由で確認できなければ 502。1 回の確認で GitHub に送る要求は 45 件までで、超える利用者は 502 になる。
 
 ## ローカル開発
 
