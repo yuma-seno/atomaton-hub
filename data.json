@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T23:43:28.940Z",
+  "generatedAt": "2026-12-23T23:49:29.163Z",
   "fullReadAt": "2026-12-23T23:07:06.452Z",
+  "runNumber": "238",
   "truncated": [],
   "issues": [
     {
@@ -375,11 +376,13 @@
               "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/125",
               "state": "OPEN",
-              "turnState": "open",
+              "turnState": "running",
               "draft": false,
-              "checks": "NONE",
-              "labels": [],
-              "updatedAt": "2026-12-23T23:42:18Z",
+              "checks": "SUCCESS",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-23T23:49:26Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -850,9 +853,7 @@
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/92",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -869,7 +870,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-23T23:41:35Z",
+      "updatedAt": "2026-12-23T23:43:32Z",
       "prs": []
     },
     {
