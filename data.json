@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:18:42.851Z",
-  "runNumber": "182",
+  "generatedAt": "2026-12-23T16:21:32.270Z",
+  "runNumber": "183",
   "truncated": [],
   "issues": [
     {
@@ -343,11 +343,13 @@
               "title": "feat: deploy.sh で D1 を用意し、VAPID 鍵を Worker secret に置く",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/106",
               "state": "OPEN",
-              "turnState": "open",
+              "turnState": "running",
               "draft": true,
               "checks": "FAILURE",
-              "labels": [],
-              "updatedAt": "2026-12-23T16:17:42Z",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-23T16:21:29Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -763,7 +765,7 @@
         "done": 3,
         "total": 5
       },
-      "updatedAt": "2026-12-23T16:05:55Z",
+      "updatedAt": "2026-12-23T16:19:50Z",
       "prs": []
     },
     {
