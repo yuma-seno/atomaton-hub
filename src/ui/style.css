@@ -117,6 +117,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
 .ag { text-align: right; color: var(--tx2); font-size: 12.5px; width: 32px; }
 .row.needs .ag { color: var(--nd); font-weight: 600; }
 .row .ag.old, .act .old { color: var(--old); font-weight: 600; }
+.follow { font-size: 12px; padding: 0 8px; border: 1px solid var(--ln); border-radius: 6px; background: var(--sf); white-space: nowrap; }
 .changed { color: var(--ac); font-size: 10px; flex: none; }
 .prt { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--pr); background: var(--prbg); border-radius: 5px; padding: 1px 6px 1px 4px; }
 .prt svg { width: 12px; height: 12px; }
