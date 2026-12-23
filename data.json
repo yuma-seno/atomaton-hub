@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T13:27:57.030Z",
-  "runNumber": "158",
+  "generatedAt": "2026-12-23T13:30:03.238Z",
+  "runNumber": "157",
   "truncated": [],
   "issues": [
     {
@@ -76,6 +76,52 @@
           "parent": 80,
           "children": [
             {
+              "number": 88,
+              "title": "FE: src/data/store.ts を Worker API 読みに切り替え、GitHub contents API 直読みを削除",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/88",
+              "state": "running",
+              "subtreeState": "running",
+              "labels": [
+                "atomaton/in-progress",
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "agent": "engineer",
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T13:30:01Z",
+              "prs": [
+                {
+                  "number": 102,
+                  "title": "feat: FE が Worker の /api/snapshots から読む（#88）",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/102",
+                  "state": "OPEN",
+                  "turnState": "open",
+                  "draft": true,
+                  "checks": "NONE",
+                  "labels": [],
+                  "updatedAt": "2026-12-23T13:29:31Z",
+                  "author": {
+                    "login": "github-actions",
+                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+                  },
+                  "commenters": [],
+                  "issues": [
+                    88
+                  ]
+                }
+              ]
+            },
+            {
               "number": 100,
               "title": "修正: 同期の取得を repo_id で行い、改名・同名作り直しで別リポジトリの data.json が入らないようにする",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/100",
@@ -107,9 +153,9 @@
                   "state": "OPEN",
                   "turnState": "open",
                   "draft": true,
-                  "checks": "NONE",
+                  "checks": "FAILURE",
                   "labels": [],
-                  "updatedAt": "2026-12-23T13:27:23Z",
+                  "updatedAt": "2026-12-23T13:29:29Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -120,31 +166,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "number": 88,
-              "title": "FE: src/data/store.ts を Worker API 読みに切り替え、GitHub contents API 直読みを削除",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/88",
-              "state": "running",
-              "subtreeState": "running",
-              "labels": [
-                "atomaton/in-progress",
-                "atomaton/sub-issue",
-                "atomaton/launched"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 81,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T13:24:39Z",
-              "prs": []
             },
             {
               "number": 87,
