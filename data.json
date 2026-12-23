@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T12:26:04.256Z",
+  "generatedAt": "2026-12-23T12:29:24.509Z",
   "runNumber": "150",
   "truncated": [],
   "issues": [
@@ -91,14 +91,35 @@
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
+              "agent": "engineer",
               "parent": 81,
               "children": [],
               "progress": {
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-23T12:26:02Z",
-              "prs": []
+              "updatedAt": "2026-12-23T12:29:22Z",
+              "prs": [
+                {
+                  "number": 99,
+                  "title": "API: 利用者トークンで認可する /api/snapshots 一覧・本文（#87）",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/99",
+                  "state": "OPEN",
+                  "turnState": "open",
+                  "draft": true,
+                  "checks": "NONE",
+                  "labels": [],
+                  "updatedAt": "2026-12-23T12:28:54Z",
+                  "author": {
+                    "login": "github-actions",
+                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+                  },
+                  "commenters": [],
+                  "issues": [
+                    87
+                  ]
+                }
+              ]
             },
             {
               "number": 88,
