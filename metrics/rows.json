@@ -1125,6 +1125,31 @@
       ]
     },
     {
+      "path": "sessions/issue-110/reviewer.json",
+      "agent": "reviewer",
+      "messages": 7,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": true,
+      "tools": {},
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-23T16:56:53Z",
+          "ended": "2026-12-23T16:56:54Z",
+          "seconds": 1,
+          "ended_because": "failed",
+          "messages": 7,
+          "compactions": 0,
+          "iterations": 1,
+          "server_calls": {},
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-111/engineer.json",
       "agent": "engineer",
       "messages": 60,
