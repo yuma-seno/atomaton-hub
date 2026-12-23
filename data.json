@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T19:22:40.070Z",
-  "runNumber": "206",
+  "generatedAt": "2026-12-23T19:24:36.040Z",
+  "runNumber": "205",
   "truncated": [],
   "issues": [
     {
@@ -45,6 +45,58 @@
           "agent": "atomaton",
           "parent": 80,
           "children": [
+            {
+              "number": 108,
+              "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/108",
+              "state": "needs",
+              "subtreeState": "needs",
+              "labels": [
+                "atomaton/sub-issue",
+                "atomaton/launched",
+                "atomaton/waiting-for-person"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "agent": "engineer",
+              "parent": 105,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T19:23:31Z",
+              "prs": [
+                {
+                  "number": 112,
+                  "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/112",
+                  "state": "MERGED",
+                  "turnState": "done",
+                  "draft": false,
+                  "checks": "SUCCESS",
+                  "labels": [],
+                  "updatedAt": "2026-12-23T19:24:30Z",
+                  "author": {
+                    "login": "github-actions",
+                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+                  },
+                  "commenters": [
+                    {
+                      "login": "yuma-seno",
+                      "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+                    }
+                  ],
+                  "agent": "reviewer",
+                  "issues": [
+                    108
+                  ]
+                }
+              ]
+            },
             {
               "number": 107,
               "title": "PWA の殻を作る（manifest・service worker・通知クリックで新しいタブ）",
@@ -90,60 +142,6 @@
                   "agent": "engineer",
                   "issues": [
                     107
-                  ]
-                }
-              ]
-            },
-            {
-              "number": 108,
-              "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/108",
-              "state": "needs",
-              "subtreeState": "needs",
-              "labels": [
-                "atomaton/sub-issue",
-                "atomaton/launched",
-                "atomaton/waiting-for-person"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "agent": "engineer",
-              "parent": 105,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T16:37:59Z",
-              "prs": [
-                {
-                  "number": 112,
-                  "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
-                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/112",
-                  "state": "OPEN",
-                  "turnState": "running",
-                  "draft": false,
-                  "checks": "SUCCESS",
-                  "labels": [
-                    "atomaton/in-progress"
-                  ],
-                  "updatedAt": "2026-12-23T19:21:04Z",
-                  "author": {
-                    "login": "github-actions",
-                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-                  },
-                  "commenters": [
-                    {
-                      "login": "yuma-seno",
-                      "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-                    }
-                  ],
-                  "agent": "engineer",
-                  "issues": [
-                    108
                   ]
                 }
               ]
@@ -238,13 +236,13 @@
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T19:22:37Z",
+                  "updatedAt": "2026-12-23T19:24:13Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
-                  "agent": "engineer",
+                  "agent": "reviewer",
                   "issues": [
                     110
                   ]
@@ -788,6 +786,27 @@
         "total": 0
       },
       "updatedAt": "2026-12-22T17:06:02Z",
+      "prs": []
+    },
+    {
+      "number": 118,
+      "title": "engineer が push してドラフトを解除した後、検証が緑でも reviewer が起動しない（#112）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/118",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-23T19:23:11Z",
       "prs": []
     },
     {
