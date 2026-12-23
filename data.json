@@ -1,10 +1,34 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T21:39:07.969Z",
-  "runNumber": "228",
+  "generatedAt": "2026-12-23T21:40:59.384Z",
+  "runNumber": "229",
   "truncated": [],
   "issues": [
+    {
+      "number": 121,
+      "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-23T21:40:57Z",
+      "prs": []
+    },
     {
       "number": 118,
       "title": "engineer が push してドラフトを解除した後、検証が緑でも reviewer が起動しない（#112）",
@@ -171,12 +195,12 @@
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/116",
                   "state": "OPEN",
                   "turnState": "needs",
-                  "draft": true,
-                  "checks": "PENDING",
+                  "draft": false,
+                  "checks": "SUCCESS",
                   "labels": [
                     "atomaton/waiting-for-person"
                   ],
-                  "updatedAt": "2026-12-23T21:39:04Z",
+                  "updatedAt": "2026-12-23T21:40:06Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -820,29 +844,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-22T17:06:02Z",
-      "prs": []
-    },
-    {
-      "number": 121,
-      "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-23T21:38:58Z",
       "prs": []
     },
     {
