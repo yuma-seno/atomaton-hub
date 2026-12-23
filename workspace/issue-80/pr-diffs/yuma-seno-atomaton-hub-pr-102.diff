@@ -1,0 +1,1305 @@
+diff --git a/src/auth/auth.test.ts b/src/auth/auth.test.ts
+index b59dd127..8148596a 100644
+--- a/src/auth/auth.test.ts
++++ b/src/auth/auth.test.ts
+@@ -223,10 +223,32 @@ describe("githubFetch と更新", () => {
+   });
+ });
+ 
++describe("workerFetch", () => {
++  it("利用者トークンを付けて同じオリジンの /api に送る。他のホストには送らない", async () => {
++    local.setItem(KEY, JSON.stringify({ ...tokens(1), access_token: "good-1" }));
++    stubApi((t) => t === "good-1");
++    const auth = await load();
++    expect((await auth.workerFetch("/snapshots")).status).toBe(200);
++    expect(apiCalls).toEqual([{ url: "/api/snapshots", auth: "Bearer good-1" }]);
++    await expect(auth.workerFetch("//evil.test/x")).rejects.toThrow();
++    await expect(auth.workerFetch("https://evil.test/x")).rejects.toThrow();
++    expect(apiCalls).toHaveLength(1);
++  });
++
++  it("401 を受けたら 1 回だけ更新して再送する", async () => {
++    local.setItem(KEY, JSON.stringify(tokens(1)));
++    stubApi((t) => t === "at-2");
++    const auth = await load();
++    expect((await auth.workerFetch("/snapshots")).status).toBe(200);
++    expect(refreshCalls()).toHaveLength(1);
++    expect(apiCalls.map((c) => c.auth)).toEqual(["Bearer at-1", "Bearer at-2"]);
++  });
++});
++
+ describe("トークンの秘匿", () => {
+   it("公開 export は githubFetch・ログイン/ログアウト・状態の購読だけ", async () => {
+     const auth = await load();
+-    expect(Object.keys(auth).sort()).toEqual(["completeLogin", "githubFetch", "logout", "startLogin", "subscribeAuthState"]);
++    expect(Object.keys(auth).sort()).toEqual(["completeLogin", "githubFetch", "logout", "startLogin", "subscribeAuthState", "workerFetch"]);
+   });
+ 
+   it("ログイン・更新・失敗を通しても console にトークンが出ない", async () => {
+diff --git a/src/data/store.test.ts b/src/data/store.test.ts
+index c180afb3..b8c6f8f2 100644
+--- a/src/data/store.test.ts
++++ b/src/data/store.test.ts
+@@ -1,10 +1,13 @@
+ // @vitest-environment jsdom
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ 
+-const fetchMock = vi.fn();
++// 外との通信だけを差し替える。githubFetch は利用者の確認（/user）にだけ使ってよい。
++const githubMock = vi.fn();
++const workerMock = vi.fn();
+ let authListener: ((s: string) => void) | null = null;
+ vi.mock("../auth", () => ({
+-  githubFetch: (path: string, init?: RequestInit) => fetchMock(path, init),
++  githubFetch: (path: string) => githubMock(path),
++  workerFetch: (path: string) => workerMock(path),
+   subscribeAuthState: (l: (s: string) => void) => {
+     authListener = l;
+     l("signed-in");
+@@ -12,409 +15,352 @@ vi.mock("../auth", () => ({
+   },
+ }));
+ 
+-import INDEX from "../model/fixtures/index.html?raw";
+-// モジュール状態（ETag・発見時刻）をテストごとに作り直す。
++// モジュール状態をテストごとに作り直す。
+ let store: typeof import("./store");
+-const getStoreState = () => store.getStoreState();
+-const refreshNow = () => store.refreshNow();
+-const start = () => store.start();
+-const stop = () => store.stop();
+-const subscribeStore = (l: () => void) => store.subscribeStore(l);
++const state = () => store.getStoreState();
++const repo = (name = "o/a") => state().repos[name];
+ 
+-const snap = (repo: string) => JSON.stringify({ version: 1, repo, source: "data.json", fetchedAt: 1, roots: [] });
+-const json = (body: unknown, headers: Record<string, string> = {}, status = 200) =>
+-  new Response(JSON.stringify(body), { status, headers });
+-const text = (body: string, status = 200, headers: Record<string, string> = {}) => new Response(body, { status, headers });
++const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+ 
+-type Handler = (path: string, init?: RequestInit) => Response | Promise<Response>;
+-let routes: Record<string, Handler>;
+-function route() {
+-  fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+-    const key = path in routes ? path : Object.keys(routes).find((k) => k !== "/user" && path.startsWith(k));
+-    if (!key) return text("", 404);
+-    return routes[key](path, init);
+-  });
++/** Worker が D1 に持っているもの。テストはこれを書き換える。 */
++interface Held {
++  hash: string | null;
++  body: string;
++  error?: string | null;
++}
++let held: Record<string, Held>;
++let login: string;
++/** 一覧・本文の応答を丸ごと差し替える（失敗の再現）。 */
++let override: Record<string, () => Response | Promise<Response>>;
++
++function serve(path: string): Response | Promise<Response> {
++  if (override[path]) return override[path]();
++  if (path === "/snapshots") {
++    return json({
++      snapshots: Object.entries(held).map(([name, h]) => ({
++        repo: name, content_hash: h.hash, changed_at: h.hash === null ? null : 500_000,
++        checked_at: Date.now(), last_error: h.error ?? null,
++      })),
++    });
++  }
++  const h = held[path.replace("/snapshots/", "")];
++  return h && h.hash !== null ? new Response(h.body) : json({ error: "not_found" }, 404);
+ }
+-const calls = (prefix: string) => fetchMock.mock.calls.filter((c) => (c[0] as string).startsWith(prefix));
++
++/** data.json。issue は [番号, 状態]。 */
++const data = (...issues: [number, string][]) =>
++  JSON.stringify({
++    schemaVersion: 2,
++    issues: issues.map(([number, s]) => ({
++      number, state: s, title: `issue ${number}`, labels: [], commenters: [],
++      updatedAt: "2026-12-01T00:00:00Z", children: [], prs: [],
++    })),
++    unlinkedPrs: [],
++  });
++const oneRepo = (name = "o/a") => (held = { [name]: { hash: "h1", body: data([1, "open"]) } });
++
++const requests = (path: string) => workerMock.mock.calls.filter((c) => c[0] === path).length;
++const bodies = () => workerMock.mock.calls.filter((c) => c[0] !== "/snapshots").length;
+ const flush = () => vi.advanceTimersByTimeAsync(0);
++const nextPoll = () => vi.advanceTimersByTimeAsync(60_000);
+ const setHidden = (h: boolean) => {
+   Object.defineProperty(document, "visibilityState", { value: h ? "hidden" : "visible", configurable: true });
+   document.dispatchEvent(new Event("visibilitychange"));
+ };
+-
+-function oneRepo(name = "o/a") {
+-  routes["/user/installations?"] = () => json({ installations: [{ id: 1 }] });
+-  routes["/user/installations/1/repositories"] = () => json({ repositories: [{ full_name: name }] });
++async function reload() {
++  store?.stop();
++  vi.resetModules();
++  store = await import("./store");
++}
++async function started() {
++  store.start();
++  await flush();
+ }
+ 
+ beforeEach(async () => {
+   localStorage.clear(); // モジュール読み込み時にキャッシュを読むので、読み込みより先に消す。
+-  vi.resetModules();
+-  store = await import("./store");
+   vi.useFakeTimers();
+   vi.setSystemTime(1_000_000);
+-  fetchMock.mockReset();
+-  routes = { "/user": () => json({ login: "me" }) };
+-  route();
++  held = {};
++  override = {};
++  login = "me";
++  githubMock.mockReset().mockImplementation(async () => json({ login }));
++  workerMock.mockReset().mockImplementation(async (path: string) => serve(path));
+   setHidden(false);
++  await reload();
+ });
+ afterEach(() => {
+-  stop();
++  store.stop();
+   vi.useRealTimers();
+ });
+ 
+-describe("発見", () => {
+-  it("installations とリポジトリをページ送りで集める", async () => {
+-    routes["/user/installations?"] = (p) =>
+-      p.includes("page=2") ? json({ installations: [{ id: 2 }] }) : json({ installations: [{ id: 1 }] }, { link: '</user/installations?per_page=100&page=2>; rel="next"' });
+-    routes["/user/installations/1/repositories"] = (p) =>
+-      p.includes("page=2") ? json({ repositories: [{ full_name: "o/b" }] }) : json({ repositories: [{ full_name: "o/a" }] }, { link: '</user/installations/1/repositories?page=2>; rel="next"' });
+-    routes["/user/installations/2/repositories"] = () => json({ repositories: [{ full_name: "o/c" }] });
+-    start();
+-    await flush();
+-    expect(Object.keys(getStoreState().repos).sort()).toEqual(["o/a", "o/b", "o/c"]);
+-    expect(getStoreState().discovering).toBe(false);
++describe("Worker API から読む", () => {
++  it("一覧と本文を Worker から読み、GitHub には利用者の確認しか送らない", async () => {
++    held = { "o/a": { hash: "a1", body: data([1, "open"]) }, "o/b": { hash: "b1", body: data([2, "needs"]) } };
++    await started();
++    await nextPoll();
++    expect(Object.keys(state().repos).sort()).toEqual(["o/a", "o/b"]);
++    expect(repo("o/b").snapshot).toMatchObject({ repo: "o/b", roots: [{ number: 2, state: "needs" }] });
++    expect(githubMock.mock.calls.map((c) => c[0])).toEqual(["/user"]);
+   });
+ 
+-  it("30 分ごとに発見し直し、消えたリポを外す", async () => {
+-    oneRepo("o/a");
+-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+-    start();
+-    await flush();
+-    oneRepo("o/z");
+-    await vi.advanceTimersByTimeAsync(29 * 60_000);
+-    expect(calls("/user/installations?")).toHaveLength(1);
+-    await vi.advanceTimersByTimeAsync(2 * 60_000);
+-    expect(calls("/user/installations?")).toHaveLength(2);
+-    expect(Object.keys(getStoreState().repos)).toEqual(["o/z"]);
++  it("content_hash が同じなら本文を取り直さない", async () => {
++    oneRepo();
++    await started();
++    const first = repo().snapshot;
++    await nextPoll();
++    await nextPoll();
++    expect(requests("/snapshots")).toBe(3);
++    expect(requests("/snapshots/o/a")).toBe(1);
++    expect(repo().snapshot).toBe(first);
++    expect(repo().lastSuccessAt).toBe(1_120_000);
+   });
+-});
+ 
+-describe("取得", () => {
+-  it("data.json を raw・no-store で読み、snapshot にする", async () => {
+-    oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+-    start();
+-    await flush();
+-    const [path, init] = calls("/repos/o/a/contents/data.json")[0];
+-    expect(path).toContain("ref=atomaton-dashboard");
+-    expect((init as RequestInit).cache).toBe("no-store");
+-    expect(new Headers((init as RequestInit).headers).get("accept")).toBe("application/vnd.github.raw+json");
+-    const r = getStoreState().repos["o/a"];
+-    expect(r.snapshot?.repo).toBe("o/a");
+-    expect(r.lastSuccessAt).toBe(1_000_000);
+-    expect(calls("/repos/o/a/contents/index.html")).toHaveLength(0);
++  it("content_hash が変わったリポジトリだけ本文を取る", async () => {
++    held = { "o/a": { hash: "a1", body: data([1, "open"]) }, "o/b": { hash: "b1", body: data([2, "open"]) } };
++    await started();
++    held["o/b"] = { hash: "b2", body: data([2, "needs"]) };
++    await nextPoll();
++    expect(requests("/snapshots/o/a")).toBe(1);
++    expect(requests("/snapshots/o/b")).toBe(2);
++    expect(repo("o/b").snapshot?.roots[0].state).toBe("needs");
+   });
+ 
+-  it("data.json が 404 なら index.html を読む", async () => {
++  it("保存した内容の content_hash が同じなら、読み込み直しても本文を取らない", async () => {
+     oneRepo();
+-    routes["/repos/o/a/contents/index.html"] = () => text(INDEX);
+-    start();
+-    await flush();
+-    expect(getStoreState().repos["o/a"].snapshot?.source).toBe("index.html");
++    await started();
++    await reload();
++    await started();
++    expect(requests("/snapshots/o/a")).toBe(1);
++    expect(repo().snapshot?.roots).toHaveLength(1);
+   });
+ 
+-  it("data.json の version が不明なら index.html にフォールバックする", async () => {
+-    oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text(JSON.stringify({ roots: [] }));
+-    routes["/repos/o/a/contents/index.html"] = () => text(INDEX);
+-    start();
+-    await flush();
+-    expect(getStoreState().repos["o/a"].snapshot?.source).toBe("index.html");
++  it("一覧から消えたリポジトリは表示からも消す", async () => {
++    held = { "o/a": { hash: "a1", body: data() }, "o/b": { hash: "b1", body: data() } };
++    await started();
++    delete held["o/b"];
++    await nextPoll();
++    expect(Object.keys(state().repos)).toEqual(["o/a"]);
+   });
++});
+ 
+-  it("どちらも読めなければ取得失敗、どちらも 404 なら対象外", async () => {
++describe("リポジトリごとの失敗", () => {
++  it.each([404, 500])("本文が %i なら前回の内容を保って理由を出し、次の周期で取り直す", async (status) => {
+     oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text("garbage");
+-    routes["/repos/o/a/contents/index.html"] = () => text("<html></html>");
+-    start();
+-    await flush();
+-    expect(getStoreState().repos["o/a"].lastError).toBeTruthy();
+-    expect(getStoreState().repos["o/a"].excluded).toBe(false);
++    await started();
++    held["o/a"] = { hash: "h2", body: data([1, "needs"]) };
++    override["/snapshots/o/a"] = () => json({ error: "x" }, status);
++    await nextPoll();
++    expect(repo().lastError).toBe(`HTTP ${status}`);
++    expect(repo().snapshot?.roots[0].state).toBe("open");
++    expect(repo().lastSuccessAt).toBe(1_000_000);
++    expect(state().failed).toEqual(["o/a"]);
++    delete override["/snapshots/o/a"];
++    await nextPoll();
++    expect(repo().lastError).toBeNull();
++    expect(repo().snapshot?.roots[0].state).toBe("needs");
++    expect(state().failed).toEqual([]);
+   });
+ 
+-  it("両方 404 のリポは対象外として記録し、次の周期では取りに行かない", async () => {
+-    oneRepo();
+-    start();
+-    await flush();
+-    expect(getStoreState().repos["o/a"].excluded).toBe(true);
+-    const n = fetchMock.mock.calls.length;
+-    await vi.advanceTimersByTimeAsync(60_000);
+-    expect(fetchMock.mock.calls.length).toBe(n);
++  it("Worker が同期できず本文が無いリポジトリは、本文を取らず理由を出す", async () => {
++    held = { "o/a": { hash: null, body: "", error: "HTTP 500" } };
++    await started();
++    expect(bodies()).toBe(0);
++    expect(repo().snapshot).toBeNull();
++    expect(repo().lastError).toContain("HTTP 500");
++    expect(state().failed).toEqual(["o/a"]);
+   });
+ 
+-  it("ETag を If-None-Match で送り、304 では前回の snapshot を保つ", async () => {
+-    oneRepo();
+-    let n = 0;
+-    routes["/repos/o/a/contents/data.json"] = (_p, init) => {
+-      n++;
+-      if (n === 1) return text(snap("o/a"), 200, { etag: '"v1"' });
+-      expect(new Headers(init?.headers).get("if-none-match")).toBe('"v1"');
+-      return new Response(null, { status: 304 });
+-    };
+-    start();
+-    await flush();
+-    const first = getStoreState().repos["o/a"].snapshot;
+-    await vi.advanceTimersByTimeAsync(60_000);
+-    expect(n).toBe(2);
+-    const r = getStoreState().repos["o/a"];
+-    expect(r.snapshot).toBe(first);
+-    expect(r.lastSuccessAt).toBe(1_060_000);
++  it("Worker の同期が失敗していても、持っている内容は読み、理由を出す", async () => {
++    held = { "o/a": { hash: "h1", body: data([1, "open"]), error: "data.json is too large for D1" } };
++    await started();
++    expect(repo().snapshot?.roots).toHaveLength(1);
++    expect(repo().lastError).toContain("data.json is too large for D1");
++    expect(repo().lastSuccessAt).toBe(500_000); // 内容が確かなのは最後に変わった時刻まで。
++    await nextPoll();
++    expect(repo().lastError).toContain("data.json is too large for D1");
++    expect(requests("/snapshots/o/a")).toBe(1);
+   });
+ 
+-  it("失敗しても前回の snapshot を残す", async () => {
++  it("読めない本文は理由を出し、変わるまで取り直さない", async () => {
++    held = { "o/a": { hash: "h1", body: JSON.stringify({ schemaVersion: 1 }) } };
++    await started();
++    await nextPoll();
++    expect(repo().snapshot).toBeNull();
++    expect(repo().lastError).toBe("data.json: unsupported-version");
++    expect(requests("/snapshots/o/a")).toBe(1);
++    held["o/a"] = { hash: "h2", body: data([1, "open"]) };
++    await nextPoll();
++    expect(repo().lastError).toBeNull();
++    expect(repo().snapshot?.roots).toHaveLength(1);
++  });
++});
++
++describe("一覧の失敗", () => {
++  it.each([
++    ["404", () => json({ error: "not_found" }, 404), "HTTP 404"],
++    ["502", () => json({ error: "upstream_error" }, 502), "HTTP 502"],
++    ["通信の失敗", () => Promise.reject(new TypeError("Failed to fetch")), "Failed to fetch"],
++    ["形の違う応答", () => json({}), "invalid response"],
++  ])("%s なら前回の内容を保って理由を出し、直れば消える", async (_name, respond, reason) => {
+     oneRepo();
+-    let fail = false;
+-    routes["/repos/o/a/contents/data.json"] = () => (fail ? text("", 500) : text(snap("o/a")));
+-    start();
+-    await flush();
+-    fail = true;
+-    await vi.advanceTimersByTimeAsync(60_000);
+-    const r = getStoreState().repos["o/a"];
+-    expect(r.snapshot).not.toBeNull();
+-    expect(r.lastError).toBe("HTTP 500");
+-    expect(r.lastSuccessAt).toBe(1_000_000);
++    await started();
++    override["/snapshots"] = respond;
++    await nextPoll();
++    expect(state().lastError).toContain(reason);
++    expect(repo().lastError).toContain(reason);
++    expect(repo().snapshot?.roots).toHaveLength(1);
++    expect(state().failed).toEqual(["o/a"]);
++    expect(state().refreshing).toBe(false);
++    delete override["/snapshots"];
++    await nextPoll();
++    expect(state().lastError).toBeNull();
++    expect(repo().lastError).toBeNull();
++    expect(state().failed).toEqual([]);
++  });
++
++  it("初回から失敗しても理由が出る", async () => {
++    override["/snapshots"] = () => json({}, 502);
++    await started();
++    expect(state().lastError).toContain("HTTP 502");
++    expect(state().repos).toEqual({});
++  });
++
++  it("利用者を確かめられなければ理由を出し、何も読まない", async () => {
++    githubMock.mockImplementation(async () => json({}, 403));
++    await started();
++    expect(state().lastError).toContain("HTTP 403");
++    expect(workerMock).not.toHaveBeenCalled();
+   });
+ });
+ 
+ describe("周期", () => {
+-  it("60 秒間隔で取得する", async () => {
++  it("60 秒間隔で一覧を読む", async () => {
+     oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+-    start();
+-    await flush();
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
++    await started();
+     await vi.advanceTimersByTimeAsync(59_000);
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
++    expect(requests("/snapshots")).toBe(1);
+     await vi.advanceTimersByTimeAsync(1_000);
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
++    expect(requests("/snapshots")).toBe(2);
+   });
+ 
+-  it("同時 4 本まで", async () => {
+-    routes["/user/installations?"] = () => json({ installations: [{ id: 1 }] });
+-    routes["/user/installations/1/repositories"] = () =>
+-      json({ repositories: Array.from({ length: 10 }, (_, i) => ({ full_name: `o/r${i}` })) });
++  it("本文の取得は同時 4 本まで", async () => {
++    held = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`o/r${i}`, { hash: "h", body: data() }]));
+     let inFlight = 0;
+     let max = 0;
+-    routes["/repos/"] = async (p) => {
+-      inFlight++;
+-      max = Math.max(max, inFlight);
++    workerMock.mockImplementation(async (path: string) => {
++      if (path === "/snapshots") return serve(path);
++      max = Math.max(max, ++inFlight);
+       await new Promise((r) => setTimeout(r, 100));
+       inFlight--;
+-      return text(snap(p.split("/").slice(2, 4).join("/")));
+-    };
+-    start();
++      return serve(path);
++    });
++    store.start();
+     await vi.advanceTimersByTimeAsync(1_000);
+     expect(max).toBe(4);
+-    expect(calls("/repos/")).toHaveLength(10);
++    expect(bodies()).toBe(10);
+   });
+ 
+-  it("hidden の間は止まり、visible に戻ると即時に取得する", async () => {
++  it("hidden の間は止まり、visible に戻ると即時に読む", async () => {
+     oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+-    start();
+-    await flush();
++    await started();
+     setHidden(true);
+     await vi.advanceTimersByTimeAsync(5 * 60_000);
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
++    expect(requests("/snapshots")).toBe(1);
+     setHidden(false);
+     await flush();
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
++    expect(requests("/snapshots")).toBe(2);
+   });
+ 
+   it("reauth-required で止まり、signed-in に戻ると再開する", async () => {
+     oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+-    start();
+-    await flush();
++    await started();
+     authListener!("reauth-required");
+     await vi.advanceTimersByTimeAsync(5 * 60_000);
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
++    expect(requests("/snapshots")).toBe(1);
+     authListener!("signed-in");
+     await flush();
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
+-  });
+-});
+-
+-describe("レート制限", () => {
+-  it("retry-after まで待つ", async () => {
+-    oneRepo();
+-    let limited = true;
+-    routes["/repos/o/a/contents/data.json"] = () =>
+-      limited ? text("", 429, { "retry-after": "300" }) : text(snap("o/a"));
+-    start();
+-    await flush();
+-    expect(getStoreState().rateLimitedUntil).toBe(1_300_000);
+-    // 1 周が終わっていないので表示用はまだ空。
+-    expect(getStoreState().repos).toEqual({});
+-    limited = false;
+-    await vi.advanceTimersByTimeAsync(299_000);
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(1);
+-    await vi.advanceTimersByTimeAsync(1_000);
+-    expect(calls("/repos/o/a/contents/data.json")).toHaveLength(2);
+-    expect(getStoreState().rateLimitedUntil).toBeNull();
+-    expect(getStoreState().repos["o/a"].snapshot).not.toBeNull();
+-  });
+-
+-  it("403 は x-ratelimit-reset（epoch 秒）まで待つ", async () => {
+-    oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text("", 403, { "x-ratelimit-reset": "1200" });
+-    start();
+-    await flush();
+-    expect(getStoreState().rateLimitedUntil).toBe(1_200_000);
+-  });
+-
+-  it("待機中は refreshNow も取得しない", async () => {
+-    oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text("", 429, { "retry-after": "300" });
+-    start();
+-    await flush();
+-    const n = fetchMock.mock.calls.length;
+-    await refreshNow();
+-    expect(fetchMock.mock.calls.length).toBe(n);
+-  });
+-});
+-
+-describe("購読", () => {
+-  it("状態が変わると listener が呼ばれる", async () => {
+-    oneRepo();
+-    routes["/repos/o/a/contents/data.json"] = () => text(snap("o/a"));
+-    const l = vi.fn();
+-    const off = subscribeStore(l);
+-    start();
+-    await flush();
+-    expect(l).toHaveBeenCalled();
+-    off();
++    expect(requests("/snapshots")).toBe(2);
+   });
+ });
+ 
+-describe("キャッシュと表示用の状態", () => {
+-  const cached = { version: 1, login: "me", syncedAt: 500, repos: { "o/a": { snapshot: JSON.parse(snap("o/a")), lastSuccessAt: 400, lastError: null, excluded: false } } };
+-  const reload = async () => {
+-    vi.resetModules();
+-    store = await import("./store");
++describe("表示の差し替えとキャッシュ", () => {
++  const cached = {
++    version: 2,
++    login: "me",
++    syncedAt: 900_000,
++    repos: {
++      "o/a": {
++        snapshot: { version: 1, repo: "o/a", source: "data.json", fetchedAt: 900_000, roots: [] },
++        contentHash: "h0", lastSuccessAt: 900_000, lastError: null,
++      },
++    },
+   };
+-
+-  it("キャッシュがあれば最初の状態に前回の repos が入る", async () => {
+-    localStorage.setItem("hub.cache.v1", JSON.stringify(cached));
++  const withCache = async (value: unknown = cached) => {
++    localStorage.setItem("hub.cache.v1", JSON.stringify(value));
+     await reload();
+-    const s = getStoreState();
+-    expect(Object.keys(s.repos)).toEqual(["o/a"]);
+-    expect(s.fromCache).toBe(true);
+-    expect(s.lastSyncAt).toBe(500);
+-    expect(fetchMock).not.toHaveBeenCalled();
+-  });
++  };
++  const saved = () => JSON.parse(localStorage.getItem("hub.cache.v1")!);
+ 
+   it("壊れた JSON・版違いは無視して空から始める", async () => {
+-    for (const raw of ["{oops", JSON.stringify({ ...cached, version: 2 }), JSON.stringify({ ...cached, repos: 1 })]) {
++    for (const raw of ["{oops", JSON.stringify({ ...cached, version: 1 }), JSON.stringify({ ...cached, repos: 1 })]) {
+       localStorage.setItem("hub.cache.v1", raw);
+       await reload();
+-      expect(getStoreState().repos).toEqual({});
+-      expect(getStoreState().fromCache).toBe(false);
++      expect(state().repos).toEqual({});
++      expect(state().fromCache).toBe(false);
+     }
+   });
+ 
+-  it("途中のリポの到着では repos は変わらず、1 周が終わると 1 回だけ変わる", async () => {
+-    routes["/user/installations?"] = () => json({ installations: [{ id: 1 }] });
+-    routes["/user/installations/1/repositories"] = () => json({ repositories: [{ full_name: "o/a" }, { full_name: "o/b" }] });
++  it("repos は本文が揃った時に 1 回だけ差し替わり、それまではキャッシュが見える", async () => {
++    await withCache();
++    held = { "o/a": { hash: "h1", body: data([1, "open"]) }, "o/b": { hash: "h1", body: data() } };
+     let release!: () => void;
+     const gate = new Promise<void>((r) => (release = r));
+-    routes["/repos/o/a/"] = () => text(snap("o/a"));
+-    routes["/repos/o/b/"] = async () => {
+-      await gate;
+-      return text(snap("o/b"));
+-    };
+-    const before = getStoreState().repos;
++    override["/snapshots/o/b"] = async () => (await gate, new Response(data()));
++    const before = state().repos;
+     const seen: unknown[] = [before];
+-    subscribeStore(() => {
+-      const r = getStoreState().repos;
+-      if (seen.at(-1) !== r) seen.push(r);
++    store.subscribeStore(() => {
++      if (seen.at(-1) !== state().repos) seen.push(state().repos);
+     });
+-    start();
+-    await flush();
+-    expect(getStoreState().progress).toEqual({ done: 1, total: 2 });
+-    expect(getStoreState().refreshing).toBe(true);
+-    expect(getStoreState().repos).toBe(before);
+-    release();
+-    await flush();
+-    expect(Object.keys(getStoreState().repos).sort()).toEqual(["o/a", "o/b"]);
+-    expect(getStoreState().refreshing).toBe(false);
+-    expect(getStoreState().fromCache).toBe(false);
+-    expect(seen).toHaveLength(2); // 初期値と、1 周完了時の差し替え
+-  });
+-
+-  it("周の差し替え前に空にしない（キャッシュは取得中も見え続ける）", async () => {
+-    localStorage.setItem("hub.cache.v1", JSON.stringify(cached));
+-    await reload();
+-    oneRepo();
+-    let release!: () => void;
+-    const gate = new Promise<void>((r) => (release = r));
+-    routes["/repos/o/a/contents/data.json"] = async () => {
+-      await gate;
+-      return text(snap("o/a"));
+-    };
+-    start();
+-    await flush();
+-    expect(getStoreState().repos["o/a"].snapshot).not.toBeNull();
+-    expect(getStoreState().fromCache).toBe(true);
++    await started();
++    expect(state().progress).toEqual({ done: 1, total: 2 });
++    expect(state().refreshing).toBe(true);
++    expect(state().repos).toBe(before);
++    expect(state().fromCache).toBe(true);
+     release();
+     await flush();
+-    expect(getStoreState().fromCache).toBe(false);
+-    expect(getStoreState().repos["o/a"].lastSuccessAt).toBe(1_000_000);
+-    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).repos["o/a"].lastSuccessAt).toBe(1_000_000);
++    expect(Object.keys(state().repos).sort()).toEqual(["o/a", "o/b"]);
++    expect(state().refreshing).toBe(false);
++    expect(state().fromCache).toBe(false);
++    expect(seen).toHaveLength(2);
++    expect(saved().repos["o/a"].contentHash).toBe("h1");
+   });
+ 
+   it("ユーザーが変わっていたら前ユーザーのキャッシュを消し、表示に入れない", async () => {
+-    localStorage.setItem("hub.cache.v1", JSON.stringify({ ...cached, login: "someone-else" }));
+-    await reload();
++    await withCache({ ...cached, login: "someone-else" });
+     oneRepo("o/b");
+-    routes["/repos/o/b/contents/data.json"] = () => text(snap("o/b"));
+-    start();
+-    await flush();
+-    expect(Object.keys(getStoreState().repos)).toEqual(["o/b"]);
+-    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).login).toBe("me");
++    await started();
++    expect(Object.keys(state().repos)).toEqual(["o/b"]);
++    expect(saved().login).toBe("me");
+   });
+ 
+-  it("ログアウトでキャッシュと表示を消す", async () => {
+-    localStorage.setItem("hub.cache.v1", JSON.stringify(cached));
+-    await reload();
+-    start();
+-    await flush();
++  it("ログアウトでキャッシュと表示を消し、次のログインでは本文を取り直す", async () => {
++    oneRepo();
++    await started();
+     authListener!("signed-out");
+     expect(localStorage.getItem("hub.cache.v1")).toBeNull();
+-    expect(getStoreState().repos).toEqual({});
+-  });
+-
+-  it("失敗したリポは前回の内容を保ち、失敗一覧に出る", async () => {
+-    oneRepo();
+-    let fail = false;
+-    routes["/repos/o/a/contents/data.json"] = () => (fail ? text("", 500) : text(snap("o/a")));
+-    start();
++    expect(state().repos).toEqual({});
++    authListener!("signed-in");
+     await flush();
+-    expect(getStoreState().failed).toEqual([]);
+-    fail = true;
+-    await vi.advanceTimersByTimeAsync(60_000);
+-    expect(getStoreState().failed).toEqual(["o/a"]);
+-    expect(getStoreState().repos["o/a"].snapshot).not.toBeNull();
++    expect(requests("/snapshots/o/a")).toBe(2);
+   });
+ 
+   it("差し替えで新規・状態が変わったノードを changed に出す", async () => {
+     oneRepo();
+-    const withNodes = (state: string, extra: boolean) =>
+-      JSON.stringify({
+-        version: 1, repo: "o/a", source: "data.json", fetchedAt: 1,
+-        roots: [
+-          { kind: "issue", number: 1, title: "t", state, updatedAt: 1, author: null, agent: null, agentLive: false, commenters: [], children: [] },
+-          ...(extra ? [{ kind: "issue", number: 2, title: "u", state: "open", updatedAt: 1, author: null, agent: null, agentLive: false, commenters: [], children: [] }] : []),
+-        ],
+-      });
+-    let body = withNodes("open", false);
+-    routes["/repos/o/a/contents/data.json"] = () => text(body);
+-    start();
+-    await flush();
+-    expect(getStoreState().changed).toEqual([]);
+-    body = withNodes("needs", true);
+-    await vi.advanceTimersByTimeAsync(60_000);
+-    expect(getStoreState().changed).toEqual(["o/a#1", "o/a#2"]);
++    await started();
++    expect(state().changed).toEqual([]);
++    held["o/a"] = { hash: "h2", body: data([1, "needs"], [2, "open"]) };
++    await nextPoll();
++    expect(state().changed).toEqual(["o/a#1", "o/a#2"]);
+   });
+ });
+diff --git a/src/model/fixtures/data.json b/src/model/fixtures/data.json
+index 4d419b53..04730442 100644
+--- a/src/model/fixtures/data.json
++++ b/src/model/fixtures/data.json
+@@ -1,28 +1,55 @@
+ {
+-  "version": 1,
++  "schemaVersion": 2,
+   "repo": "acme/widgets",
+-  "source": "data.json",
+-  "fetchedAt": 1797336000000,
+-  "roots": [
++  "generatedAt": "2026-12-15T12:00:00.000Z",
++  "runNumber": "42",
++  "truncated": [],
++  "issues": [
+     {
+-      "kind": "issue", "number": 1, "title": "Root epic", "state": "open", "updatedAt": 1796896800000,
+-      "author": "alice", "agent": "atomaton", "agentLive": false, "commenters": ["bob"],
++      "number": 1, "title": "Root epic", "url": "https://github.com/acme/widgets/issues/1",
++      "state": "open", "subtreeState": "needs", "labels": [],
++      "author": { "login": "alice", "avatarUrl": "https://avatars.githubusercontent.com/u/1" },
++      "commenters": [{ "login": "bob" }],
++      "agent": "atomaton", "parent": null, "progress": { "done": 0, "total": 2 },
++      "updatedAt": "2026-12-10T09:00:00Z",
++      "prs": [
++        {
++          "number": 20, "title": "Fix for 2", "url": "https://github.com/acme/widgets/pull/20",
++          "state": "OPEN", "turnState": "needs", "draft": false, "checks": "SUCCESS",
++          "labels": ["atomaton/waiting-for-person"], "updatedAt": "2026-12-11T08:00:00Z",
++          "author": { "login": "alice" }, "commenters": [], "agent": "engineer", "issues": [2, 1]
++        }
++      ],
+       "children": [
+         {
+-          "kind": "issue", "number": 2, "title": "Child waiting", "state": "needs", "updatedAt": 1796979600000,
+-          "author": "alice", "agent": "architect", "agentLive": false, "commenters": ["bob"],
+-          "children": [
++          "number": 2, "title": "Child waiting", "url": "https://github.com/acme/widgets/issues/2",
++          "state": "needs", "subtreeState": "needs", "labels": ["atomaton/waiting-for-person"],
++          "author": { "login": "alice" }, "commenters": [{ "login": "bob" }],
++          "agent": "architect", "parent": 1, "progress": { "done": 0, "total": 0 },
++          "updatedAt": "2026-12-11T08:00:00Z", "children": [],
++          "prs": [
+             {
+-              "kind": "pr", "number": 20, "title": "Fix for 2", "state": "needs", "updatedAt": 1796979600000,
+-              "author": "alice", "agent": "engineer", "agentLive": false, "commenters": [], "children": []
++              "number": 20, "title": "Fix for 2", "url": "https://github.com/acme/widgets/pull/20",
++              "state": "OPEN", "turnState": "needs", "draft": false, "checks": "SUCCESS",
++              "labels": ["atomaton/waiting-for-person"], "updatedAt": "2026-12-11T08:00:00Z",
++              "author": { "login": "alice" }, "commenters": [], "agent": "engineer", "issues": [2, 1]
+             }
+           ]
+         },
+         {
+-          "kind": "issue", "number": 3, "title": "Child running", "state": "running", "updatedAt": 1797321600000,
+-          "author": "alice", "agent": "engineer", "agentLive": true, "commenters": [], "children": []
++          "number": 3, "title": "Child running", "url": "https://github.com/acme/widgets/issues/3",
++          "state": "running", "subtreeState": "running", "labels": ["atomaton/in-progress"],
++          "commenters": [], "parent": 1, "progress": { "done": 0, "total": 0 },
++          "updatedAt": "2026-12-15T07:20:00Z", "children": [], "prs": []
+         }
+       ]
+     }
++  ],
++  "unlinkedPrs": [
++    {
++      "number": 30, "title": "Update dependencies", "url": "https://github.com/acme/widgets/pull/30",
++      "state": "MERGED", "turnState": "done", "draft": false, "checks": "NONE",
++      "labels": [], "updatedAt": "2026-12-09T00:00:00Z", "commenters": [], "issues": []
++    }
+   ]
+ }
+diff --git a/src/model/fixtures/index.html b/src/model/fixtures/index.html
+deleted file mode 100644
+index ed4d46a8..00000000
+--- a/src/model/fixtures/index.html
++++ /dev/null
+@@ -1,254 +0,0 @@
+-<!doctype html>
+-<html lang="en">
+-<head>
+-<meta charset="utf-8">
+-<meta name="viewport" content="width=device-width, initial-scale=1">
+-<title>acme/widgets — issue trees</title>
+-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHN0eWxlPiAuaW5rIHsgc3Ryb2tlOiAjMTUxOTFGIH0gQG1lZGlhIChwcmVmZXJzLWNvbG9yLXNjaGVtZTogZGFyaykgeyAuaW5rIHsgc3Ryb2tlOiAjRjdGN0Y1IH0gfSA8L3N0eWxlPjxnIGNsYXNzPSJpbmsiIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMTciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PGNpcmNsZSBjeD0iNDcuMjUiIGN5PSI0OCIgcj0iMjcuNSIvPjxwYXRoIGQ9Ik03NC43NSAxMiBWODQiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PC9nPjwvc3ZnPg==">
+-<style></style>
+-</head>
+-<body data-build="42-1797336000000">
+-
+-<header class="bar">
+-  <div class="wrap bar-inner" data-live="meta">
+-    <div>
+-      <a class="repo" href="https://github.com/acme/widgets">acme / widgets</a>
+-      <div class="headline">
+-        <h1>Issue trees</h1>
+-        <a class="needpill" href="#" data-show="needs"><span class="pip"></span>2 need you</a>
+-      </div>
+-    </div>
+-    <div class="head-right">
+-      <a class="btn-new" href="https://github.com/acme/widgets/issues/new">
+-        <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+-        New issue
+-      </a>
+-      <div class="bar-meta">
+-        Updated 2026-12-15T12:00:00Z UTC · <a href="https://github.com/acme/widgets/actions/runs/42">run #42</a>
+-        · <span class="live" id="live-dot"><span class="pulse"></span>auto</span><br>
+-        3 trees · 8 issues · 2 pull requests
+-      </div>
+-    </div>
+-  </div>
+-</header>
+-
+-<div class="filters">
+-  <div class="wrap" style="position:relative">
+-    <div class="fbar">
+-      <details class="scope" id="show">
+-        <summary class="ctl">Show: <span class="val">Active</span> <span class="n">4</span> <span class="caret-d"></span></summary>
+-        <div class="menu">
+-          <a class="mitem on" href="#" data-show="active"><span class="mname">Active</span><span class="n">4</span></a>
+-          <a class="mitem" href="#" data-show="needs"><span class="pip" style="background:var(--need)"></span><span class="mname">Needs you</span><span class="n">2</span></a>
+-          <a class="mitem" href="#" data-show="running"><span class="pip" style="background:var(--run)"></span><span class="mname">Running</span><span class="n">1</span></a>
+-          <a class="mitem" href="#" data-show="open"><span class="pip" style="background:var(--open)"></span><span class="mname">Open</span><span class="n">1</span></a>
+-          <div class="mrule"></div>
+-          <a class="mitem" href="#" data-show="done"><span class="pip" style="background:#A2AAB6"></span><span class="mname">Done</span><span class="n">4</span></a>
+-          <a class="mitem" href="#" data-show="all"><span class="mname">All</span><span class="n">8</span></a>
+-        </div>
+-      </details>
+-      <span class="result" data-live="counts"><b>8</b> of 8 issues · <b>2</b> of 2 pull requests</span>
+-    </div>
+-    <div class="fbar">
+-      <label class="search">
+-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9.4 9.4L13 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+-        <input type="search" placeholder="Search titles and #numbers" aria-label="Search issues by title or number">
+-        <kbd>/</kbd>
+-      </label>
+-      <details class="scope" id="people" style="margin-left:auto">
+-        <summary class="ctl">
+-          <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="6.5" cy="4.2" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.6 12c.5-2.4 2.5-3.8 4.9-3.8s4.4 1.4 4.9 3.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+-          People <span class="caret-d"></span>
+-        </summary>
+-        <div class="menu">
+-          <div class="pmodes">
+-            <a class="pm on" href="#" data-mode="author">Author</a>
+-            <a class="pm" href="#" data-mode="commenter">Commenter</a>
+-          </div>
+-          <div class="mrule"></div>
+-          <a class="mitem on" href="#" data-login=""><span class="mname">Anyone</span></a>
+-          <div class="mlist" data-mode="author">
+-<a class="mitem" href="#" data-login="alice"><a class="av sm" href="https://github.com/alice" title="select @alice">A</a><span class="mname">alice</span><span class="n">10</span></a>
+-          </div>
+-          <div class="mlist" data-mode="commenter" hidden>
+-<a class="mitem" href="#" data-login="bob"><a class="av sm" href="https://github.com/bob" title="select @bob">B</a><span class="mname">bob</span><span class="n">8</span></a>
+-          </div>
+-        </div>
+-      </details>
+-      <details class="scope" id="sort">
+-        <summary class="ctl"><span class="pre">Sort: </span><span class="val">Needs you first</span> <span class="caret-d"></span></summary>
+-        <div class="menu">
+-          <a class="mitem on" href="#" data-sort="needs"><span class="mname">Needs you first</span></a>
+-          <a class="mitem" href="#" data-sort="newest"><span class="mname">Newest first</span></a>
+-          <a class="mitem" href="#" data-sort="oldest"><span class="mname">Oldest first</span></a>
+-          <a class="mitem" href="#" data-sort="title"><span class="mname">Title A–Z</span></a>
+-        </div>
+-      </details>
+-      <button class="ctl" id="expandall" title="Open every tree and every pull request group">
+-        <span class="ic">▾▾</span><span class="lbl">Expand all</span>
+-      </button>
+-      <button class="ctl" id="collapseall" title="Fold every tree to its roots">
+-        <span class="ic">▴▴</span><span class="lbl">Collapse all</span>
+-      </button>
+-      <button class="ctl" id="theme" title="Theme">
+-        <span class="ic" id="theme-icon">◐</span><span class="lbl tlabel">Auto</span>
+-      </button>
+-    </div>
+-  </div>
+-</div>
+-
+-<main class="wrap" data-live="board">
+-  <section class="tree">
+-<details class="node" open>
+-<summary class="row root needs" data-kind="issue" data-num="1" data-state="needs" data-updated="1796896800000" data-author="alice" data-commenters="bob">
+-<span class="caret"></span>
+-<span class="id"><a class="num" href="https://github.com/acme/widgets/issues/1">#1</a></span>
+-<span class="state needs"><span class="pip" style="background:var(--need)"></span>needs you</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/issues/1">Root epic</a></span>
+-<span class="on"><span class="agent" title="no run is on it. Last run: atomaton"><span class="dot"></span>atomaton</span></span>
+-<span class="prog"><span class="meter"><i style="flex:1;background:var(--need-bar)"></i><i style="flex:1;background:var(--run-bar)"></i><i style="flex:1;background:var(--open-bar)"></i></span><span class="t">0/3</span></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a><a class="av sm" href="https://github.com/bob" title="comment by @bob">B</a></span>
+-<span class="age">5d</span>
+-</summary>
+-<div class="children">
+-<details class="node" open>
+-<summary class="row needs" data-kind="issue" data-num="2" data-state="needs" data-updated="1796979600000" data-author="alice" data-commenters="bob">
+-<span class="caret"></span>
+-<span class="id"><a class="num" href="https://github.com/acme/widgets/issues/2">#2</a></span>
+-<span class="state needs"><span class="pip" style="background:var(--need)"></span>needs you</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/issues/2">Child waiting &lt;on&gt; you &amp; &quot;co&quot;</a></span>
+-<span class="on"><span class="agent" title="no run is on it. Last run: architect"><span class="dot"></span>architect</span></span>
+-<span class="prog"></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a><a class="av sm" href="https://github.com/bob" title="comment by @bob">B</a></span>
+-<span class="age">4d</span>
+-</summary>
+-<div class="children">
+-<details class="prfold" open>
+-<summary class="prsum"><span class="tri"></span>Pull requests · <b>1</b></summary>
+-<div class="row prrow" data-kind="pr" data-num="20" data-state="needs" data-updated="1796979600000" data-author="alice" data-commenters="">
+-<span class="caret"></span>
+-<span class="id"><a class="plabel" href="https://github.com/acme/widgets/pull/20" title="Fix for 2">PR</a><a class="num" href="https://github.com/acme/widgets/pull/20">#20</a></span>
+-<span class="state needs"><span class="pip" style="background:var(--need)"></span>needs you</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/pull/20" title="Fix for 2">Fix for 2</a></span>
+-<span class="on"><span class="agent" title="no run is on it. Last run: engineer"><span class="dot"></span>engineer</span><span class="ci ci-green"><span class="mark">✓</span>CI green</span></span>
+-<span class="prog"></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a></span>
+-<span class="age">4d</span>
+-</div>
+-</details>
+-</div>
+-</details>
+-<div class="row running" data-kind="issue" data-num="3" data-state="running" data-updated="1797321600000" data-author="alice" data-commenters="bob">
+-<span class="caret"></span>
+-<span class="id"><a class="num" href="https://github.com/acme/widgets/issues/3">#3</a></span>
+-<span class="state running"><span class="pip" style="background:var(--run)"></span>running</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/issues/3">Child running</a></span>
+-<span class="on"><span class="agent live" title="engineer is on it now"><span class="dot"></span>engineer</span></span>
+-<span class="prog"></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a><a class="av sm" href="https://github.com/bob" title="comment by @bob">B</a></span>
+-<span class="age">4h</span>
+-</div>
+-<details class="node" open>
+-<summary class="row open" data-kind="issue" data-num="4" data-state="open" data-updated="1797062400000" data-author="alice" data-commenters="bob">
+-<span class="caret"></span>
+-<span class="id"><a class="num" href="https://github.com/acme/widgets/issues/4">#4</a></span>
+-<span class="state open"><span class="pip" style="background:var(--open)"></span>open</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/issues/4">Child open</a></span>
+-<span class="on"><span class="agent none">—</span></span>
+-<span class="prog"><span class="meter"><i style="flex:1;background:var(--done-bar)"></i></span><span class="t">1/1</span></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a><a class="av sm" href="https://github.com/bob" title="comment by @bob">B</a></span>
+-<span class="age">3d</span>
+-</summary>
+-<div class="children">
+-<div class="row done" data-kind="issue" data-num="5" data-state="done" data-updated="1797148800000" data-author="alice" data-commenters="bob">
+-<span class="caret"></span>
+-<span class="id"><a class="num" href="https://github.com/acme/widgets/issues/5">#5</a></span>
+-<span class="state done"><span class="pip" style="background:var(--done)"></span>done</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/issues/5">Grandchild done</a></span>
+-<span class="on"><span class="agent none">—</span></span>
+-<span class="prog"></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a><a class="av sm" href="https://github.com/bob" title="comment by @bob">B</a></span>
+-<span class="age">2d</span>
+-</div>
+-</div>
+-</details>
+-</div>
+-</details>
+-  </section>
+-  <section class="tree">
+-<details class="node" open>
+-<summary class="row root done" data-kind="issue" data-num="6" data-state="done" data-updated="1797148800000" data-author="alice" data-commenters="bob">
+-<span class="caret"></span>
+-<span class="id"><a class="num" href="https://github.com/acme/widgets/issues/6">#6</a></span>
+-<span class="state done"><span class="pip" style="background:var(--done)"></span>done</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/issues/6">Standalone done</a></span>
+-<span class="on"><span class="agent none">—</span></span>
+-<span class="prog"></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a><a class="av sm" href="https://github.com/bob" title="comment by @bob">B</a></span>
+-<span class="age">2d</span>
+-</summary>
+-<div class="children">
+-<details class="prfold" open>
+-<summary class="prsum"><span class="tri"></span>Pull requests · <b>1</b></summary>
+-<div class="row prrow done" data-kind="pr" data-num="21" data-state="done" data-updated="1797148800000" data-author="alice" data-commenters="">
+-<span class="caret"></span>
+-<span class="id"><a class="plabel" href="https://github.com/acme/widgets/pull/21" title="Merged">PR</a><a class="num" href="https://github.com/acme/widgets/pull/21">#21</a></span>
+-<span class="state done"><span class="pip" style="background:var(--done)"></span>done</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/pull/21" title="Merged">Merged</a></span>
+-<span class="on"><span class="agent none">—</span><span class="ci ci-merged"><span class="mark">✓</span>merged</span></span>
+-<span class="prog"></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a></span>
+-<span class="age">2d</span>
+-</div>
+-</details>
+-</div>
+-</details>
+-  </section>
+-  <section class="tree">
+-<details class="node" open>
+-<summary class="row root done" data-kind="issue" data-num="7" data-state="done" data-updated="1797148800000" data-author="alice" data-commenters="bob">
+-<span class="caret"></span>
+-<span class="id"><a class="num" href="https://github.com/acme/widgets/issues/7">#7</a></span>
+-<span class="state done"><span class="pip" style="background:var(--done)"></span>done</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/issues/7">Parent closed, child closed</a></span>
+-<span class="on"><span class="agent none">—</span></span>
+-<span class="prog"><span class="meter"><i style="flex:1;background:var(--done-bar)"></i></span><span class="t">1/1</span></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a><a class="av sm" href="https://github.com/bob" title="comment by @bob">B</a></span>
+-<span class="age">2d</span>
+-</summary>
+-<div class="children">
+-<div class="row done" data-kind="issue" data-num="8" data-state="done" data-updated="1797148800000" data-author="alice" data-commenters="bob">
+-<span class="caret"></span>
+-<span class="id"><a class="num" href="https://github.com/acme/widgets/issues/8">#8</a></span>
+-<span class="state done"><span class="pip" style="background:var(--done)"></span>done</span>
+-<span class="issue"><a class="ttl" href="https://github.com/acme/widgets/issues/8">Closed child</a></span>
+-<span class="on"><span class="agent none">—</span></span>
+-<span class="prog"></span>
+-<span class="who"><a class="av" href="https://github.com/alice" title="opened by @alice">A</a><a class="av sm" href="https://github.com/bob" title="comment by @bob">B</a></span>
+-<span class="age">2d</span>
+-</div>
+-</div>
+-</details>
+-  </section>
+-
+-  <footer>
+-    <div class="legend">
+-      <span><i style="background:var(--need)"></i>needs you</span>
+-      <span><i style="background:var(--run)"></i>running</span>
+-      <span><i style="background:var(--open)"></i>open</span>
+-      <span><i style="background:#A2AAB6"></i>done</span>
+-      <span><span class="prlbl">PR</span>pull request</span>
+-    </div>
+-    <span>Click a row to fold it · the bar counts that issue's own sub-issues</span>
+-    <span style="margin-left:auto">Generated by Atomaton · as of 2026-12-15T12:00:00Z UTC</span>
+-  </footer>
+-  <div class="empty" id="empty" hidden>
+-    <p>Nothing matches this search and filter.</p>
+-    <a class="ctl" href="#" id="clearall">Clear the filters</a>
+-  </div>
+-</main>
+-
+-<script></script>
+-</body>
+-</html>
+-
+diff --git a/src/model/normalize.test.ts b/src/model/normalize.test.ts
+index 7ca56220..a2b936aa 100644
+--- a/src/model/normalize.test.ts
++++ b/src/model/normalize.test.ts
+@@ -1,135 +1,87 @@
+-// @vitest-environment jsdom
+ import { describe, expect, it } from "vitest";
+-import html from "./fixtures/index.html?raw";
+ import json from "./fixtures/data.json?raw";
+-import { parseDataJson, parseIndexHtml } from "./normalize";
++import { parseDataJson } from "./normalize";
+ import type { Node, RepoSnapshot } from "./types";
+ 
+ const ctx = { repo: "acme/widgets", fetchedAt: 123 };
+ 
+-function snapshotOf(result: ReturnType<typeof parseIndexHtml>): RepoSnapshot {
++function snapshotOf(text: string): RepoSnapshot {
++  const result = parseDataJson(text, ctx);
+   if (!result.ok) throw new Error(result.message);
+   return result.snapshot;
+ }
+-const search = (nodes: Node[], kind: Node["kind"], n: number): Node | undefined => {
+-  for (const node of nodes) {
+-    if (node.kind === kind && node.number === n) return node;
+-    const hit = search(node.children, kind, n);
+-    if (hit) return hit;
+-  }
+-};
+-const find = (nodes: Node[], kind: Node["kind"], n: number): Node => {
+-  const hit = search(nodes, kind, n);
+-  if (!hit) throw new Error(`${kind} #${n} not found`);
++/** 全ノードを (kind, number) で平らに並べる。 */
++const all = (nodes: Node[]): Node[] => nodes.flatMap((n) => [n, ...all(n.children)]);
++const find = (number: number): Node => {
++  const hit = all(snapshotOf(json).roots).find((n) => n.number === number);
++  if (!hit) throw new Error(`#${number} not found`);
+   return hit;
+ };
++const numbers = (nodes: Node[]) => nodes.map((n) => n.number).sort((a, b) => a - b);
+ 
+-describe("parseIndexHtml", () => {
+-  const snap = snapshotOf(parseIndexHtml(html, ctx));
+-
+-  it("takes repo and fetchedAt from the caller and marks the source", () => {
+-    expect(snap).toMatchObject({ version: 1, repo: "acme/widgets", source: "index.html", fetchedAt: 123 });
+-    expect(snap.roots.map((r) => r.number)).toEqual([1, 6, 7]);
+-  });
+-
+-  it("reads needs / running / open / done leaves", () => {
+-    expect(find(snap.roots, "issue", 3)).toMatchObject({ state: "running", agent: "engineer", agentLive: true });
+-    expect(find(snap.roots, "issue", 5).state).toBe("done");
+-    expect(find(snap.roots, "issue", 2).state).toBe("needs");
+-    expect(find(snap.roots, "issue", 4).state).toBe("open");
+-  });
+-
+-  it("reads author, commenters, updatedAt and a non-live agent", () => {
+-    expect(find(snap.roots, "issue", 2)).toMatchObject({
+-      author: "alice", commenters: ["bob"], updatedAt: 1796979600000, agent: "architect", agentLive: false,
+-    });
+-  });
+-
+-  it("keeps the title as a plain string, unescaped", () => {
+-    expect(find(snap.roots, "issue", 2).title).toBe('Child waiting <on> you & "co"');
+-  });
+-
+-  it("reads PRs as children of their issue", () => {
+-    const pr = find(snap.roots, "pr", 20);
+-    expect(pr).toMatchObject({ kind: "pr", state: "needs", agent: "engineer", children: [] });
+-    expect(find(snap.roots, "issue", 2).children).toEqual([pr]);
+-    expect(find(snap.roots, "pr", 21).state).toBe("done");
+-  });
+-
+-  it("nests child issues", () => {
+-    expect(find(snap.roots, "issue", 4).children.map((c) => c.number)).toEqual([5]);
+-    expect(snap.roots[0].children.map((c) => c.number)).toEqual([2, 3, 4]);
++describe("parseDataJson (atomaton schemaVersion 2)", () => {
++  it("takes repo and fetchedAt from the caller, not from the document", () => {
++    const snap = snapshotOf(JSON.stringify({ ...JSON.parse(json), repo: "someone/else" }));
++    expect(snap).toMatchObject({ version: 1, repo: "acme/widgets", source: "data.json", fetchedAt: 123 });
+   });
+ 
+-  it("treats a parent that shares its child's aggregated state as having inherited it (open)", () => {
+-    // #1's data-state is "needs" only because child #2 is needs
+-    expect(snap.roots[0].state).toBe("open");
++  it("puts child issues and pull requests under their issue, and unlinked pull requests at the top", () => {
++    expect(numbers(snapshotOf(json).roots)).toEqual([1, 30]);
++    expect(numbers(find(1).children)).toEqual([2, 3]);
++    expect(numbers(find(2).children)).toEqual([20]);
++    expect(find(30)).toMatchObject({ kind: "pr", state: "done", children: [] });
+   });
+ 
+-  it("keeps a parent's aggregated state when no issue child has it", () => {
+-    // #2 is needs because of itself; its only child is a PR, which the aggregation does not count
+-    expect(find(snap.roots, "issue", 2).state).toBe("needs");
++  // 画面と件数は (repo, number) が一意であることを前提にしている。
++  it("shows a pull request linked to several issues once, under the first issue it names", () => {
++    expect(all(snapshotOf(json).roots).filter((n) => n.number === 20)).toHaveLength(1);
++    expect(numbers(find(2).children)).toContain(20);
+   });
+ 
+-  it("keeps done for a closed parent whose children are all done", () => {
+-    expect(find(snap.roots, "issue", 7).state).toBe("done");
++  it("takes an issue's own state, not the state of its subtree", () => {
++    expect(find(1).state).toBe("open");
++    expect(find(2).state).toBe("needs");
+   });
+ 
+-  it("does not read any href", () => {
+-    expect(JSON.stringify(snap)).not.toContain("github.com");
++  it("takes a pull request's turn state as its state", () => {
++    expect(find(20)).toMatchObject({ kind: "pr", state: "needs" });
+   });
+ 
+-  it("returns an empty snapshot for a repo with no issues", () => {
+-    const empty = '<html><body><p class="lede">No issues yet.</p></body></html>';
+-    expect(snapshotOf(parseIndexHtml(empty, ctx)).roots).toEqual([]);
+-  });
+-
+-  it("rejects a page that is not an issue-tree dashboard", () => {
+-    expect(parseIndexHtml("<html><body>404</body></html>", ctx)).toMatchObject({ ok: false, reason: "not-dashboard" });
+-  });
+-
+-  it("rejects a tree whose row has an unknown state", () => {
+-    const bad = html.replace('data-state="running"', 'data-state="bogus"').replace('data-num="1" data-state="needs"', 'data-num="1" data-state="bogus"');
+-    expect(parseIndexHtml(bad, ctx)).toMatchObject({ ok: false, reason: "invalid-shape" });
+-  });
+-});
+-
+-describe("parseDataJson", () => {
+-  it("accepts the v1 fixture and overrides repo / fetchedAt with the caller's", () => {
+-    const r = parseDataJson(json, { repo: "other/repo", fetchedAt: 9 });
+-    expect(r.ok && r.snapshot).toMatchObject({ version: 1, repo: "other/repo", source: "data.json", fetchedAt: 9 });
+-    expect(r.ok && r.snapshot.roots[0].children[1]).toMatchObject({ number: 3, state: "running", agentLive: true });
+-  });
+-
+-  it("reports invalid JSON", () => {
+-    expect(parseDataJson("{", ctx)).toMatchObject({ ok: false, reason: "invalid-json" });
+-  });
+-
+-  it("reports a missing version so the caller can fall back to index.html", () => {
+-    const { version: _v, ...rest } = JSON.parse(json);
+-    expect(parseDataJson(JSON.stringify(rest), ctx)).toMatchObject({ ok: false, reason: "no-version" });
++  it("reads the people, the agent and the time", () => {
++    expect(find(1)).toMatchObject({
++      kind: "issue", title: "Root epic", updatedAt: Date.parse("2026-12-10T09:00:00Z"),
++      author: "alice", agent: "atomaton", agentLive: false, commenters: ["bob"],
++    });
++    expect(find(3)).toMatchObject({ author: null, agent: null, agentLive: true, commenters: [] });
+   });
+ 
+-  it("reports an unreadable version distinctly from a bad shape", () => {
+-    expect(parseDataJson(JSON.stringify({ ...JSON.parse(json), version: 2 }), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
+-    expect(parseDataJson(JSON.stringify({ ...JSON.parse(json), version: "1" }), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
++  it("reads a repository with nothing in it", () => {
++    expect(snapshotOf(JSON.stringify({ schemaVersion: 2, issues: [], unlinkedPrs: [] })).roots).toEqual([]);
+   });
+ 
+   it.each([
+-    ["non-object", "[]"],
+-    ["bad repo", (d: any) => ({ ...d, repo: "nope" })],
+-    ["roots not an array", (d: any) => ({ ...d, roots: {} })],
+-    ["unknown state", (d: any) => { d.roots[0].state = "stale"; return d; }],
+-    ["unknown kind", (d: any) => { d.roots[0].kind = "discussion"; return d; }],
+-    ["non-integer number", (d: any) => { d.roots[0].number = 1.5; return d; }],
+-    ["string updatedAt", (d: any) => { d.roots[0].updatedAt = "2026-12-01"; return d; }],
+-    ["non-string commenter", (d: any) => { d.roots[0].commenters = [1]; return d; }],
+-    ["missing agentLive", (d: any) => { delete d.roots[0].agentLive; return d; }],
+-    ["bad nested child", (d: any) => { d.roots[0].children[0].title = 5; return d; }],
+-  ])("rejects %s", (_name, mutate) => {
+-    const text = typeof mutate === "string" ? mutate : JSON.stringify(mutate(JSON.parse(json)));
+-    const r = parseDataJson(text, ctx);
+-    expect(r.ok).toBe(false);
+-    if (!r.ok && typeof mutate !== "string") expect(r.reason).toBe("invalid-shape");
++    ["no schemaVersion", { issues: [], unlinkedPrs: [] }],
++    ["the older schemaVersion 1", { schemaVersion: 1, issues: [], unlinkedPrs: [] }],
++    ["a newer schemaVersion", { schemaVersion: 3, issues: [], unlinkedPrs: [] }],
++  ])("rejects %s as unsupported", (_name, doc) => {
++    expect(parseDataJson(JSON.stringify(doc), ctx)).toMatchObject({ ok: false, reason: "unsupported-version" });
++  });
++
++  it("rejects text that is not JSON", () => {
++    expect(parseDataJson("<html>", ctx)).toMatchObject({ ok: false, reason: "invalid-json" });
++  });
++
++  const broken: [string, (d: any) => void][] = [
++    ["issues that are not an array", (d) => (d.issues = {})],
++    ["a missing unlinkedPrs", (d) => delete d.unlinkedPrs],
++    ["a title that is not a string", (d) => (d.issues[0].children[0].title = 5)],
++    ["an unknown state", (d) => (d.issues[0].state = "paused")],
++    ["an unreadable time", (d) => (d.issues[0].updatedAt = "yesterday")],
++    ["a pull request without a number", (d) => delete d.unlinkedPrs[0].number],
++  ];
++  it.each(broken)("rejects %s", (_name, mutate) => {
++    const doc = JSON.parse(json);
++    mutate(doc);
++    expect(parseDataJson(JSON.stringify(doc), ctx)).toMatchObject({ ok: false, reason: "invalid-shape" });
+   });
+ });
+diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
+index 617e4da5..7bafb5f9 100644
+--- a/src/ui/App.test.tsx
++++ b/src/ui/App.test.tsx
+@@ -13,8 +13,7 @@ let host: HTMLElement;
+ 
+ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnapshot | null }>, extra: Partial<StoreState> = {}): StoreSource {
+   const state: StoreState = {
+-    discovering: false,
+-    rateLimitedUntil: null,
++    lastError: null,
+     progress: { done: 0, total: 0 },
+     refreshing: false,
+     fromCache: false,
+@@ -22,7 +21,7 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
+     failed: [],
+     changed: [],
+     ...extra,
+-    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, lastError: null, excluded: false, ...v }])),
++    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
+   };
+   return { subscribe: () => () => {}, getState: () => state, refreshNow: vi.fn() };
+ }
+@@ -516,10 +515,16 @@ describe("auth and empty states", () => {
+     expect(rows().length).toBeGreaterThan(0);
+   });
+ 
+-  it("rate limit and zero repositories", async () => {
+-    await mount(source({}, { rateLimitedUntil: NOW + 60_000 }));
+-    expect(text(host.querySelector(".banner.warn"))).toContain("Rate-limited");
+-    expect(text(host.querySelector("main"))).toContain("No repositories to show");
++  it("a failed list request shows its reason, and does not pretend there is nothing installed", async () => {
++    await mount(source({}, { lastError: "HTTP 502" }));
++    expect(text(host.querySelector(".banner.warn"))).toContain("HTTP 502");
++    expect(text(host.querySelector("main"))).not.toContain("Install the GitHub App");
++  });
++
++  it("a failed list request keeps the rows already on screen", async () => {
++    await mount(demo({ lastError: "HTTP 502" }));
++    expect(text(host.querySelector(".banner.warn"))).toContain("HTTP 502");
++    expect(rowKeys().length).toBeGreaterThan(0);
+   });
+ 
+   it("says so when the filters match nothing", async () => {
+diff --git a/src/ui/Notifications.test.tsx b/src/ui/Notifications.test.tsx
+index 3174c8fc..8f5d51be 100644
+--- a/src/ui/Notifications.test.tsx
++++ b/src/ui/Notifications.test.tsx
+@@ -143,9 +143,9 @@ describe("panel", () => {
+ 
+ describe("App integration", () => {
+   const state = (): StoreState => ({
+-    discovering: false, rateLimitedUntil: null, progress: { done: 0, total: 0 }, refreshing: false, fromCache: false,
++    lastError: null, progress: { done: 0, total: 0 }, refreshing: false, fromCache: false,
+     lastSyncAt: NOW - 42_000, failed: [], changed: [],
+-    repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 42_000, lastError: null, excluded: false }])),
++    repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 42_000, contentHash: null, lastError: null }])),
+   });
+   const src: StoreSource = { subscribe: () => () => {}, getState: state, refreshNow: vi.fn() };
+   const auth: AuthPort = { subscribe: (l) => (l("signed-in" as AuthState), () => {}), login: vi.fn(), logout: vi.fn() };
