@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T13:25:19.132Z",
+  "generatedAt": "2026-12-23T13:27:57.030Z",
   "runNumber": "158",
   "truncated": [],
   "issues": [
@@ -91,14 +91,35 @@
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
+              "agent": "engineer",
               "parent": 81,
               "children": [],
               "progress": {
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-23T13:25:17Z",
-              "prs": []
+              "updatedAt": "2026-12-23T13:27:54Z",
+              "prs": [
+                {
+                  "number": 101,
+                  "title": "fix: data.json を repo_id で読み、別リポジトリの内容が行に入らないようにする",
+                  "url": "https://github.com/yuma-seno/atomaton-hub/pull/101",
+                  "state": "OPEN",
+                  "turnState": "open",
+                  "draft": true,
+                  "checks": "NONE",
+                  "labels": [],
+                  "updatedAt": "2026-12-23T13:27:23Z",
+                  "author": {
+                    "login": "github-actions",
+                    "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+                  },
+                  "commenters": [],
+                  "issues": [
+                    100
+                  ]
+                }
+              ]
             },
             {
               "number": 88,
