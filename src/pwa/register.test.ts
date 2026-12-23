@@ -17,7 +17,8 @@ describe("registerServiceWorker", () => {
   });
 
   it("swallows a rejected registration", async () => {
-    const register = vi.fn(() => Promise.reject(new Error("blocked")));
+    // vi.fn は返した Promise に自分で処理を付けるので、素の関数にしないと unhandled にならない。
+    const register = () => Promise.reject(new Error("blocked"));
     vi.stubGlobal("navigator", { serviceWorker: { register } });
     registerServiceWorker();
     // 握りつぶしていなければ、vitest が unhandled rejection として失敗させる。

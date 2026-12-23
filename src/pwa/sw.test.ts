@@ -48,7 +48,7 @@ describe("offline shell", () => {
   it("precaches only / and /index.html", async () => {
     const worker = startWorker();
     await worker.dispatch("install");
-    expect([...worker.stored.keys()]).toEqual([`${ORIGIN}/`, `${ORIGIN}/index.html`]);
+    expect([...worker.stored.keys()].sort()).toEqual([`${ORIGIN}/`, `${ORIGIN}/index.html`]);
   });
 
   it("leaves /api, other origins and non-GET requests to the browser", async () => {
@@ -64,7 +64,7 @@ describe("offline shell", () => {
     const worker = startWorker();
     await worker.dispatch("install");
     worker.network.mockResolvedValueOnce(page("new shell"));
-    expect(await (await worker.get("/", "navigate"))!.text()).toBe("new shell");
+    expect(await (await worker.get("/", "navigate"))?.text()).toBe("new shell");
   });
 
   it("shows the shell for any page while offline, without keeping the page's query", async () => {
@@ -73,7 +73,7 @@ describe("offline shell", () => {
     worker.network.mockResolvedValueOnce(page("latest shell"));
     await worker.get("/auth/callback?code=secret", "navigate");
     worker.offline();
-    expect(await (await worker.get("/somewhere", "navigate"))!.text()).toBe("latest shell");
+    expect(await (await worker.get("/somewhere", "navigate"))?.text()).toBe("latest shell");
     expect([...worker.stored.keys()].join()).not.toContain("secret");
   });
 
@@ -83,7 +83,7 @@ describe("offline shell", () => {
     worker.network.mockResolvedValueOnce(page("<svg/>", "image/svg+xml"));
     await worker.get("/favicon.svg", "navigate");
     worker.offline();
-    expect(await (await worker.get("/", "navigate"))!.text()).toContain("network");
+    expect(await (await worker.get("/", "navigate"))?.text()).toBe(`network ${ORIGIN}/`);
   });
 
   it("serves a script loaded earlier while offline, so the shell can render", async () => {
@@ -91,7 +91,7 @@ describe("offline shell", () => {
     worker.network.mockResolvedValueOnce(page("app code", "text/javascript"));
     await worker.get("/assets/index.js");
     worker.offline();
-    expect(await (await worker.get("/assets/index.js"))!.text()).toBe("app code");
+    expect(await (await worker.get("/assets/index.js"))?.text()).toBe("app code");
   });
 
   it("fails a file it never saw instead of answering with the shell", async () => {
