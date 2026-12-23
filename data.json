@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T19:50:55.430Z",
+  "generatedAt": "2026-12-23T19:53:06.608Z",
   "runNumber": "215",
   "truncated": [],
   "issues": [
@@ -243,10 +243,9 @@
               "number": 110,
               "title": "購読・解除と、ツリーのフォロー UI を作る（フロント）",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/110",
-              "state": "running",
-              "subtreeState": "running",
+              "state": "done",
+              "subtreeState": "done",
               "labels": [
-                "atomaton/in-progress",
                 "atomaton/sub-issue",
                 "atomaton/launched"
               ],
@@ -262,7 +261,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-23T19:50:54Z",
+              "updatedAt": "2026-12-23T19:53:04Z",
               "prs": [
                 {
                   "number": 115,
@@ -339,10 +338,10 @@
             }
           ],
           "progress": {
-            "done": 1,
+            "done": 2,
             "total": 5
           },
-          "updatedAt": "2026-12-23T19:26:16Z",
+          "updatedAt": "2026-12-23T19:52:03Z",
           "prs": []
         },
         {
