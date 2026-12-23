@@ -36,6 +36,85 @@ index b59dd127..8148596a 100644
    });
  
    it("ログイン・更新・失敗を通しても console にトークンが出ない", async () => {
+diff --git a/src/auth/index.ts b/src/auth/index.ts
+index 698ac01c..76b83c4c 100644
+--- a/src/auth/index.ts
++++ b/src/auth/index.ts
+@@ -1,4 +1,4 @@
+-// 公開 API は githubFetch・startLogin・completeLogin・logout・subscribeAuthState だけ。
++// 公開 API は githubFetch・workerFetch・startLogin・completeLogin・logout・subscribeAuthState だけ。
+ // トークンを返す関数は作らない: 呼び出し側がログや画面に出す経路を型の上で断つため。
+ // 更新トークンは 1 回限りなので、更新は必ず Web Lock の中で保存値を読み直してから行う。
+ 
+@@ -185,13 +185,10 @@ async function currentTokens(): Promise<Tokens> {
+   return t.expires_at - Date.now() <= REFRESH_MARGIN_MS ? refresh(null) : t;
+ }
+ 
+-// ---- GitHub API ----
+-
+-export async function githubFetch(path: string, init: RequestInit = {}): Promise<Response> {
+-  const url = new URL(path, GITHUB_API);
+-  // トークンを api.github.com 以外へ送らない。
+-  if (url.origin !== GITHUB_API) throw new Error("githubFetch only reaches api.github.com");
++// ---- トークン付きの要求 ----
+ 
++// 401 は 1 回だけ更新して再送する。宛先の制限は呼ぶ側の 2 つの関数が持つ。
++async function authorized(url: URL | string, init: RequestInit): Promise<Response> {
+   const send = (token: string) => {
+     const headers = new Headers(init.headers);
+     headers.set("Authorization", `Bearer ${token}`);
+@@ -204,3 +201,17 @@ export async function githubFetch(path: string, init: RequestInit = {}): Promise
+   const renewed = await refresh(tokens.access_token);
+   return send(renewed.access_token);
+ }
++
++export async function githubFetch(path: string, init: RequestInit = {}): Promise<Response> {
++  const url = new URL(path, GITHUB_API);
++  // トークンを api.github.com 以外へ送らない。
++  if (url.origin !== GITHUB_API) throw new Error("githubFetch only reaches api.github.com");
++  return authorized(url, init);
++}
++
++/** Worker の API への要求。path は API の根からの "/..."。 */
++export async function workerFetch(path: string, init: RequestInit = {}): Promise<Response> {
++  // "//host" や URL を通すと、API の根が空の設定でトークンが他のホストへ出る。
++  if (!/^\/(?![\/\\])/.test(path)) throw new Error("workerFetch only reaches the Worker API");
++  return authorized(apiBase() + path, init);
++}
+diff --git a/src/data/README.md b/src/data/README.md
+index 02a32477..1cdd0159 100644
+--- a/src/data/README.md
++++ b/src/data/README.md
+@@ -1,4 +1,4 @@
+-データ取得（リポジトリ発見・data.json / index.html の取得とポーリング）。
++データ取得。Worker の `/api/snapshots` を 60 秒ごとに読み、`content_hash` が変わったリポジトリだけ本文（`data.json`）を取る。
+ 
+ 公開 API は `src/data/store.ts`: `subscribeStore(listener)`、`getStoreState()`、`start()` / `stop()` / `refreshNow()`。
+ `getStoreState()` は変更のたびに新しいオブジェクトを返す（同じ状態の間は同一参照）。
+diff --git a/src/data/cache.ts b/src/data/cache.ts
+index 89b4d2be..89e5bd39 100644
+--- a/src/data/cache.ts
++++ b/src/data/cache.ts
+@@ -4,7 +4,7 @@
+ import type { RepoState } from "./store";
+ 
+ const KEY = "hub.cache.v1";
+-const VERSION = 1;
++const VERSION = 2;
+ 
+ export interface Cache {
+   login: string;
+@@ -20,9 +20,9 @@ function asRepo(v: unknown): RepoState | null {
+   if (snapshot !== null && !(isObject(snapshot) && Array.isArray(snapshot.roots))) return null;
+   return {
+     snapshot: snapshot as RepoState["snapshot"],
++    contentHash: typeof v.contentHash === "string" ? v.contentHash : null,
+     lastSuccessAt: typeof v.lastSuccessAt === "number" ? v.lastSuccessAt : null,
+     lastError: typeof v.lastError === "string" ? v.lastError : null,
+-    excluded: v.excluded === true,
+   };
+ }
+ 
 diff --git a/src/data/store.test.ts b/src/data/store.test.ts
 index c180afb3..b8c6f8f2 100644
 --- a/src/data/store.test.ts
@@ -712,6 +791,430 @@ index c180afb3..b8c6f8f2 100644
 +    expect(state().changed).toEqual(["o/a#1", "o/a#2"]);
    });
  });
+diff --git a/src/data/store.ts b/src/data/store.ts
+index 8c4b396f..47b31500 100644
+--- a/src/data/store.ts
++++ b/src/data/store.ts
+@@ -1,9 +1,9 @@
+-// 発見（installations → リポ一覧）と取得（data.json / index.html）のストア。
+-// トークンは扱わない: GitHub への要求は githubFetch だけを通し、URL・トークンはログにも lastError にも出さない。
++// Worker の /api/snapshots を読むストア。
++// トークンは扱わない: 要求は src/auth の関数だけを通し、URL・トークンはログにも lastError にも出さない。
+ 
+-import { githubFetch, subscribeAuthState, type AuthState } from "../auth";
++import { githubFetch, subscribeAuthState, workerFetch, type AuthState } from "../auth";
+ import { changedNodeKeys } from "../model/derive";
+-import { parseDataJson, parseIndexHtml, type NormalizeResult } from "../model/normalize";
++import { parseDataJson } from "../model/normalize";
+ import type { RepoSnapshot } from "../model/types";
+ import { notifications } from "../notify/store";
+ import { clearCache, loadCache, saveCache } from "./cache";
+@@ -11,20 +11,19 @@ import { clearCache, loadCache, saveCache } from "./cache";
+ export interface RepoState {
+   /** 失敗しても前回の値を残す。失敗を「空」として扱わないため。 */
+   snapshot: RepoSnapshot | null;
++  /** snapshot の元になった本文の content_hash。一覧の値がこれと同じなら本文は取らない。 */
++  contentHash: string | null;
+   lastSuccessAt: number | null;
+   lastError: string | null;
+-  /** dashboard ブランチが無い（404）。次回の発見で再確認する。 */
+-  excluded: boolean;
+ }
+ 
+ export interface StoreState {
+-  discovering: boolean;
+   /** 表示用。取得 1 周が終わった時にだけ丸ごと差し替わる（途中のリポの到着では変わらない）。 */
+   repos: Record<string, RepoState>;
+-  rateLimitedUntil: number | null;
+-  /** 取得 1 周の進み。done は取得を終えた数（成功・失敗・対象外）、total は対象数。 */
++  /** 利用者の確認か一覧の取得に失敗した理由。このとき repos は前回の内容のまま。 */
++  lastError: string | null;
++  /** 取得 1 周の進み。done は取得を終えた数（成功・失敗）、total は一覧の数。 */
+   progress: { done: number; total: number };
+-  /** 取得中（発見を含む）。 */
+   refreshing: boolean;
+   /** repos がまだ前回の保存値のとき true。1 周終わると false。 */
+   fromCache: boolean;
+@@ -37,35 +36,31 @@ export interface StoreState {
+ }
+ 
+ export const POLL_INTERVAL_MS = 60_000;
+-export const DISCOVERY_INTERVAL_MS = 30 * 60_000;
+ export const MAX_CONCURRENCY = 4;
+ 
+-const BRANCH = "atomaton-dashboard";
+-const RAW = { accept: "application/vnd.github.raw+json" };
+-
+-class RateLimited extends Error {
+-  constructor(readonly until: number) {
+-    super("rate limited");
+-  }
++/** 一覧の 1 件。 */
++interface Listed {
++  repo: string;
++  content_hash: string | null;
++  changed_at: number | null;
++  last_error: string | null;
+ }
+-class NotFound extends Error {}
+ 
+-// 保存値のユーザー。取得のたびに /user で確かめ、違えば消す。null は保存値なし。
++// 保存値のユーザー。ログインのたびに /user で確かめ、違えば消す。null は保存値なし。
+ let owner: string | null = null;
+ let verified = false;
+-// 取得中の写し。1 周が終わるまで state.repos には入れない。
+-let work: Record<string, RepoState> = {};
+ // ユーザー切替・ログアウトのたびに進める。古い周が新しい状態へ書き込むのを防ぐ。
+ let epoch = 0;
++// 読めなかった本文。同じ内容は取り直さない。保存しないのは、読み込み直したらパーサが新しいかもしれないため。
++const unreadable = new Map<string, { hash: string; reason: string }>();
+ 
+ const cache = loadCache();
+ if (cache) owner = cache.login;
+ 
+ function emptyState(): StoreState {
+   return {
+-    discovering: false,
+     repos: {},
+-    rateLimitedUntil: null,
++    lastError: null,
+     progress: { done: 0, total: 0 },
+     refreshing: false,
+     fromCache: false,
+@@ -79,15 +74,12 @@ let state: StoreState = cache
+   ? { ...emptyState(), repos: cache.repos, fromCache: true, lastSyncAt: cache.syncedAt, failed: failedOf(cache.repos) }
+   : emptyState();
+ const listeners = new Set<() => void>();
+-// リポごとの ETag。どのファイルの ETag かを持つ（別ファイルへ If-None-Match を送らないため）。
+-const etags = new Map<string, { source: "data.json" | "index.html"; etag: string }>();
+ 
+ let started = false;
+ let auth: AuthState = "signed-out";
+ let unsubscribeAuth: (() => void) | null = null;
+ let timer: ReturnType<typeof setTimeout> | null = null;
+ let running: Promise<void> | null = null;
+-let lastDiscoveryAt: number | null = null;
+ 
+ export function getStoreState(): StoreState {
+   return state;
+@@ -104,12 +96,7 @@ function setState(patch: Partial<StoreState>) {
+ }
+ 
+ function failedOf(repos: Record<string, RepoState>): string[] {
+-  return Object.keys(repos).filter((n) => !repos[n].excluded && repos[n].lastError !== null).sort();
+-}
+-
+-function patchRepo(name: string, patch: Partial<RepoState>) {
+-  const cur = work[name];
+-  if (cur) work[name] = { ...cur, ...patch };
++  return Object.keys(repos).filter((n) => repos[n].lastError !== null).sort();
+ }
+ 
+ /** 保存値も表示も捨てる。前のユーザーの内容を残さない。 */
+@@ -117,22 +104,20 @@ function reset() {
+   epoch++;
+   owner = null;
+   verified = false;
+-  work = {};
+-  etags.clear();
+-  lastDiscoveryAt = null;
++  unreadable.clear();
+   clearCache();
+-  setState({ ...emptyState(), discovering: state.discovering, rateLimitedUntil: state.rateLimitedUntil });
++  setState(emptyState());
+ }
+ 
+ /** 取得 1 周の結果を表示用へ 1 回だけ入れる。 */
+-function commit() {
+-  const repos = work;
++function commit(repos: Record<string, RepoState>) {
+   const snaps = (r: Record<string, RepoState>) => Object.fromEntries(Object.entries(r).map(([n, v]) => [n, v.snapshot]));
+   const now = Date.now();
+   const before = snaps(state.repos);
+   const after = snaps(repos);
+   setState({
+     repos,
++    lastError: null,
+     fromCache: false,
+     lastSyncAt: now,
+     failed: failedOf(repos),
+@@ -142,197 +127,100 @@ function commit() {
+   if (owner !== null) saveCache({ login: owner, syncedAt: now, repos });
+ }
+ 
+-/** 今のトークンのユーザーを確かめる。保存値が別人のものなら捨てる。確かめられなければ false。 */
+-async function verifyUser(): Promise<boolean> {
+-  if (verified) return true;
+-  let login: unknown = null;
+-  try {
+-    const res = await api("/user", { headers: { accept: "application/vnd.github+json" } });
+-    if (res.ok) login = ((await res.json()) as { login?: unknown }).login;
+-  } catch (e) {
+-    if (e instanceof RateLimited) throw e;
+-  }
+-  if (typeof login !== "string") return false;
+-  if (owner !== null && owner !== login) reset();
+-  owner = login;
+-  verified = true;
+-  return true;
++/** 一覧まで読めなかった周。内容は残し、どのリポも古いかもしれないことを示す。 */
++function fail(reason: string) {
++  const repos = Object.fromEntries(Object.entries(state.repos).map(([n, v]) => [n, { ...v, lastError: reason }]));
++  setState({ repos, lastError: reason, failed: failedOf(repos) });
+ }
+ 
++const reasonOf = (e: unknown) => (e instanceof Error ? e.message : "fetch failed");
++
+ const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
+ const active = () => started && auth === "signed-in" && visible();
+ 
+ // ---------------------------------------------------------------- 要求
+ 
+-/** 403/429 のうちレート制限と読めるものは待ち時間を持つ例外にする。 */
+-function rateLimitUntil(res: Response): number | null {
+-  if (res.status !== 403 && res.status !== 429) return null;
+-  const retryAfter = Number(res.headers.get("retry-after"));
+-  if (res.headers.get("retry-after") && Number.isFinite(retryAfter)) return Date.now() + retryAfter * 1000;
+-  const reset = Number(res.headers.get("x-ratelimit-reset"));
+-  if (res.headers.get("x-ratelimit-reset") && Number.isFinite(reset)) return reset * 1000;
+-  return res.status === 429 ? Date.now() + POLL_INTERVAL_MS : null;
+-}
+-
+-async function api(path: string, init: RequestInit = {}): Promise<Response> {
+-  const res = await githubFetch(path, { ...init, cache: "no-store" });
+-  const until = rateLimitUntil(res);
+-  if (until !== null) throw new RateLimited(until);
+-  return res;
+-}
+-
+-async function getJson<T>(path: string): Promise<{ body: T; next: string | null }> {
+-  const res = await api(path, { headers: { accept: "application/vnd.github+json" } });
++async function ok(response: Promise<Response>): Promise<Response> {
++  const res = await response;
+   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+-  const link = res.headers.get("link")?.match(/<([^>]+)>;\s*rel="next"/);
+-  return { body: (await res.json()) as T, next: link ? link[1] : null };
+-}
+-
+-async function pages<T>(first: string, pick: (body: any) => T[]): Promise<T[]> {
+-  const out: T[] = [];
+-  let next: string | null = first;
+-  while (next) {
+-    const page: { body: unknown; next: string | null } = await getJson(next);
+-    out.push(...pick(page.body));
+-    next = page.next;
+-  }
+-  return out;
++  return res;
+ }
+ 
+-// ---------------------------------------------------------------- 発見
++const read = (path: string) => ok(workerFetch(path, { cache: "no-store" }));
+ 
+-async function discover() {
+-  setState({ discovering: true });
+-  try {
+-    const installations = await pages<{ id: number }>("/user/installations?per_page=100", (b) => b.installations ?? []);
+-    const names = new Set<string>();
+-    for (const inst of installations) {
+-      const repos = await pages<{ full_name: string }>(
+-        `/user/installations/${inst.id}/repositories?per_page=100`,
+-        (b) => b.repositories ?? [],
+-      );
+-      for (const r of repos) names.add(r.full_name);
+-    }
+-    const repos: Record<string, RepoState> = {};
+-    for (const name of names) {
+-      // 除外は解除して再確認させる。
+-      const prev = work[name];
+-      repos[name] = prev ? { ...prev, excluded: false } : { snapshot: null, lastSuccessAt: null, lastError: null, excluded: false };
+-    }
+-    for (const name of etags.keys()) if (!names.has(name)) etags.delete(name);
+-    lastDiscoveryAt = Date.now();
+-    work = repos;
+-  } catch (e) {
+-    if (e instanceof RateLimited) throw e;
+-    // 失敗したら前回の一覧を保ち、次の周期で再試行する。
+-  } finally {
+-    setState({ discovering: false });
+-  }
++/** 今のトークンのユーザーを確かめる。保存値が別人のものなら捨てる。 */
++async function verifyUser() {
++  if (verified) return;
++  const res = await ok(githubFetch("/user", { headers: { accept: "application/vnd.github+json" }, cache: "no-store" }));
++  const { login } = (await res.json()) as { login?: unknown };
++  if (typeof login !== "string") throw new Error("invalid response");
++  if (owner !== null && owner !== login) reset();
++  owner = login;
++  verified = true;
+ }
+ 
+-// ---------------------------------------------------------------- 取得
+-
+-type Source = "data.json" | "index.html";
+-
+-async function readFile(repo: string, file: Source, etag: string | null) {
+-  const path = `/repos/${repo.split("/").map(encodeURIComponent).join("/")}/contents/${file}?ref=${BRANCH}`;
+-  const headers: Record<string, string> = { ...RAW };
+-  if (etag) headers["if-none-match"] = etag;
+-  const res = await api(path, { headers });
+-  if (res.status === 304) return { notModified: true as const };
+-  if (res.status === 404) throw new NotFound();
+-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+-  return { notModified: false as const, text: await res.text(), etag: res.headers.get("etag") };
++async function readList(): Promise<Listed[]> {
++  const body = (await (await read("/snapshots")).json()) as { snapshots?: unknown };
++  if (!Array.isArray(body?.snapshots)) throw new Error("invalid response");
++  return body.snapshots as Listed[];
+ }
+ 
+-async function fetchRepo(repo: string) {
+-  const known = etags.get(repo);
+-  const ctx = () => ({ repo, fetchedAt: Date.now() });
+-  const sources: Source[] = ["data.json", "index.html"];
+-  let missing = 0;
+-  let failure = "invalid dashboard data";
+-
+-  for (const file of sources) {
+-    const etag = known?.source === file && work[repo]?.snapshot ? known.etag : null;
+-    let r;
++async function readRepo(item: Listed, prev: RepoState | undefined): Promise<RepoState> {
++  const { repo, content_hash: hash, last_error } = item;
++  const kept = prev ?? { snapshot: null, contentHash: null, lastSuccessAt: null, lastError: null };
++  let { snapshot, contentHash } = kept;
++  if (hash !== null && hash !== contentHash) {
++    const known = unreadable.get(repo);
++    if (known?.hash === hash) return { ...kept, lastError: known.reason };
+     try {
+-      r = await readFile(repo, file, etag);
+-    } catch (e) {
+-      if (e instanceof NotFound) {
+-        missing++;
+-        continue;
++      const path = repo.split("/").map(encodeURIComponent).join("/");
++      const text = await (await read(`/snapshots/${path}`)).text();
++      const parsed = parseDataJson(text, { repo, fetchedAt: Date.now() });
++      if (!parsed.ok) {
++        const reason = `data.json: ${parsed.reason}`;
++        unreadable.set(repo, { hash, reason });
++        return { ...kept, lastError: reason };
+       }
+-      throw e;
+-    }
+-    if (r.notModified) {
+-      patchRepo(repo, { lastSuccessAt: Date.now(), lastError: null });
+-      return;
+-    }
+-    const parsed: NormalizeResult = file === "data.json" ? parseDataJson(r.text, ctx()) : parseIndexHtml(r.text, ctx());
+-    if (!parsed.ok) {
+-      failure = `${file}: ${parsed.reason}`;
+-      continue;
++      snapshot = parsed.snapshot;
++      contentHash = hash;
++    } catch (e) {
++      return { ...kept, lastError: reasonOf(e) };
+     }
+-    if (r.etag) etags.set(repo, { source: file, etag: r.etag });
+-    else etags.delete(repo);
+-    patchRepo(repo, { snapshot: parsed.snapshot, lastSuccessAt: Date.now(), lastError: null });
+-    return;
+-  }
+-  if (missing === sources.length) {
+-    etags.delete(repo);
+-    patchRepo(repo, { excluded: true, lastError: null });
+-    return;
+   }
+-  throw new Error(failure);
++  // Worker の同期が失敗している間、内容が確かなのは最後に変わった時刻まで。
++  const lastSuccessAt = last_error !== null ? item.changed_at : hash !== null ? Date.now() : kept.lastSuccessAt;
++  return { snapshot, contentHash, lastSuccessAt, lastError: last_error };
+ }
+ 
+-/** 全部取り終えたら true。止められた（非表示・ログアウト・レート制限）なら false。 */
+-async function pool(names: string[]): Promise<boolean> {
+-  const queue = [...names];
+-  let completed = true;
++/** 一覧の全リポを読む。途中で止められた（非表示・ログアウト）なら null。 */
++async function readRepos(list: Listed[], mine: number): Promise<Record<string, RepoState> | null> {
++  const queue = [...list];
++  const repos: Record<string, RepoState> = {};
+   let done = 0;
+-  const finish = () => setState({ progress: { done: ++done, total: names.length } });
++  setState({ progress: { done, total: list.length } });
+   const worker = async () => {
+-    for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
+-      if (!active() || state.rateLimitedUntil !== null) {
+-        completed = false;
+-        return;
+-      }
+-      try {
+-        await fetchRepo(name);
+-      } catch (e) {
+-        if (e instanceof RateLimited) {
+-          setState({ rateLimitedUntil: e.until });
+-          completed = false;
+-          return;
+-        }
+-        patchRepo(name, { lastError: e instanceof Error ? e.message : "fetch failed" });
+-      }
+-      finish();
++    for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
++      if (!active() || mine !== epoch) return;
++      repos[item.repo] = await readRepo(item, state.repos[item.repo]);
++      setState({ progress: { done: ++done, total: list.length } });
+     }
+   };
+-  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, names.length) }, worker));
+-  return completed;
++  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, list.length) }, worker));
++  return done === list.length && mine === epoch ? repos : null;
+ }
+ 
+ // ---------------------------------------------------------------- 周期
+ 
+ async function runCycle() {
+-  if (state.rateLimitedUntil !== null && state.rateLimitedUntil <= Date.now()) setState({ rateLimitedUntil: null });
+-  if (state.rateLimitedUntil !== null) return;
+   setState({ refreshing: true });
+   try {
+-    if (!(await verifyUser())) return;
++    await verifyUser();
+     const mine = epoch;
+-    work = { ...state.repos };
+-    if (lastDiscoveryAt === null || Date.now() - lastDiscoveryAt >= DISCOVERY_INTERVAL_MS) await discover();
+-    const names = Object.keys(work).filter((n) => !work[n].excluded);
+-    setState({ progress: { done: 0, total: names.length } });
+-    if ((await pool(names)) && mine === epoch) commit();
+-    else lastDiscoveryAt = null; // 途中で止まった周の発見結果は表示に入らない。次の周で発見し直す。
++    const repos = await readRepos(await readList(), mine);
++    if (repos) commit(repos);
+   } catch (e) {
+-    if (e instanceof RateLimited) setState({ rateLimitedUntil: e.until });
+-    lastDiscoveryAt = null;
++    // ログアウトや再ログイン待ちで落ちた要求は、取得の失敗として出さない。
++    if (active()) fail(reasonOf(e));
+   } finally {
+     setState({ refreshing: false });
+   }
+@@ -353,8 +241,7 @@ function schedule() {
+   if (timer) clearTimeout(timer);
+   timer = null;
+   if (!active() || running) return;
+-  const wait = state.rateLimitedUntil === null ? 0 : state.rateLimitedUntil - Date.now();
+-  timer = setTimeout(() => void cycle(), Math.max(POLL_INTERVAL_MS, wait));
++  timer = setTimeout(() => void cycle(), POLL_INTERVAL_MS);
+ }
+ 
+ function onVisibility() {
+@@ -391,7 +278,7 @@ export function stop() {
+   schedule();
+ }
+ 
+-/** 今すぐ取得する。レート制限の待機中は何もしない。 */
++/** 今すぐ取得する。 */
+ export function refreshNow(): Promise<void> {
+   return cycle();
+ }
 diff --git a/src/model/fixtures/data.json b/src/model/fixtures/data.json
 index 4d419b53..04730442 100644
 --- a/src/model/fixtures/data.json
@@ -1046,10 +1549,10 @@ index ed4d46a8..00000000
 -</html>
 -
 diff --git a/src/model/normalize.test.ts b/src/model/normalize.test.ts
-index 7ca56220..a2b936aa 100644
+index 7ca56220..2204f496 100644
 --- a/src/model/normalize.test.ts
 +++ b/src/model/normalize.test.ts
-@@ -1,135 +1,87 @@
+@@ -1,135 +1,95 @@
 -// @vitest-environment jsdom
  import { describe, expect, it } from "vitest";
 -import html from "./fixtures/index.html?raw";
@@ -1108,27 +1611,17 @@ index 7ca56220..a2b936aa 100644
 -
 -  it("keeps the title as a plain string, unescaped", () => {
 -    expect(find(snap.roots, "issue", 2).title).toBe('Child waiting <on> you & "co"');
--  });
--
--  it("reads PRs as children of their issue", () => {
--    const pr = find(snap.roots, "pr", 20);
--    expect(pr).toMatchObject({ kind: "pr", state: "needs", agent: "engineer", children: [] });
--    expect(find(snap.roots, "issue", 2).children).toEqual([pr]);
--    expect(find(snap.roots, "pr", 21).state).toBe("done");
--  });
--
--  it("nests child issues", () => {
--    expect(find(snap.roots, "issue", 4).children.map((c) => c.number)).toEqual([5]);
--    expect(snap.roots[0].children.map((c) => c.number)).toEqual([2, 3, 4]);
 +describe("parseDataJson (atomaton schemaVersion 2)", () => {
 +  it("takes repo and fetchedAt from the caller, not from the document", () => {
 +    const snap = snapshotOf(JSON.stringify({ ...JSON.parse(json), repo: "someone/else" }));
 +    expect(snap).toMatchObject({ version: 1, repo: "acme/widgets", source: "data.json", fetchedAt: 123 });
    });
  
--  it("treats a parent that shares its child's aggregated state as having inherited it (open)", () => {
--    // #1's data-state is "needs" only because child #2 is needs
--    expect(snap.roots[0].state).toBe("open");
+-  it("reads PRs as children of their issue", () => {
+-    const pr = find(snap.roots, "pr", 20);
+-    expect(pr).toMatchObject({ kind: "pr", state: "needs", agent: "engineer", children: [] });
+-    expect(find(snap.roots, "issue", 2).children).toEqual([pr]);
+-    expect(find(snap.roots, "pr", 21).state).toBe("done");
 +  it("puts child issues and pull requests under their issue, and unlinked pull requests at the top", () => {
 +    expect(numbers(snapshotOf(json).roots)).toEqual([1, 30]);
 +    expect(numbers(find(1).children)).toEqual([2, 3]);
@@ -1136,28 +1629,44 @@ index 7ca56220..a2b936aa 100644
 +    expect(find(30)).toMatchObject({ kind: "pr", state: "done", children: [] });
    });
  
--  it("keeps a parent's aggregated state when no issue child has it", () => {
--    // #2 is needs because of itself; its only child is a PR, which the aggregation does not count
--    expect(find(snap.roots, "issue", 2).state).toBe("needs");
+-  it("nests child issues", () => {
+-    expect(find(snap.roots, "issue", 4).children.map((c) => c.number)).toEqual([5]);
+-    expect(snap.roots[0].children.map((c) => c.number)).toEqual([2, 3, 4]);
 +  // 画面と件数は (repo, number) が一意であることを前提にしている。
 +  it("shows a pull request linked to several issues once, under the first issue it names", () => {
 +    expect(all(snapshotOf(json).roots).filter((n) => n.number === 20)).toHaveLength(1);
 +    expect(numbers(find(2).children)).toContain(20);
    });
  
--  it("keeps done for a closed parent whose children are all done", () => {
--    expect(find(snap.roots, "issue", 7).state).toBe("done");
+-  it("treats a parent that shares its child's aggregated state as having inherited it (open)", () => {
+-    // #1's data-state is "needs" only because child #2 is needs
+-    expect(snap.roots[0].state).toBe("open");
++  it("keeps a pull request whose first linked issue is not in the tree", () => {
++    const doc = JSON.parse(json);
++    for (const pr of [doc.issues[0].prs[0], doc.issues[0].children[0].prs[0]]) pr.issues = [99, 1];
++    const roots = snapshotOf(JSON.stringify(doc)).roots;
++    expect(all(roots).filter((n) => n.number === 20)).toHaveLength(1);
++    expect(numbers(roots[0].children)).toContain(20);
+   });
+ 
+-  it("keeps a parent's aggregated state when no issue child has it", () => {
+-    // #2 is needs because of itself; its only child is a PR, which the aggregation does not count
+-    expect(find(snap.roots, "issue", 2).state).toBe("needs");
 +  it("takes an issue's own state, not the state of its subtree", () => {
 +    expect(find(1).state).toBe("open");
 +    expect(find(2).state).toBe("needs");
    });
  
--  it("does not read any href", () => {
--    expect(JSON.stringify(snap)).not.toContain("github.com");
+-  it("keeps done for a closed parent whose children are all done", () => {
+-    expect(find(snap.roots, "issue", 7).state).toBe("done");
 +  it("takes a pull request's turn state as its state", () => {
 +    expect(find(20)).toMatchObject({ kind: "pr", state: "needs" });
    });
  
+-  it("does not read any href", () => {
+-    expect(JSON.stringify(snap)).not.toContain("github.com");
+-  });
+-
 -  it("returns an empty snapshot for a repo with no issues", () => {
 -    const empty = '<html><body><p class="lede">No issues yet.</p></body></html>';
 -    expect(snapshotOf(parseIndexHtml(empty, ctx)).roots).toEqual([]);
@@ -1243,6 +1752,276 @@ index 7ca56220..a2b936aa 100644
 +    expect(parseDataJson(JSON.stringify(doc), ctx)).toMatchObject({ ok: false, reason: "invalid-shape" });
    });
  });
+diff --git a/src/model/normalize.ts b/src/model/normalize.ts
+index 2e722d34..baf0dc44 100644
+--- a/src/model/normalize.ts
++++ b/src/model/normalize.ts
+@@ -1,20 +1,11 @@
+ import type { Node, RepoSnapshot, State } from "./types";
+ 
+-/**
+- * 取り込みの結果。失敗は reason で判別できる。呼び出し側は
+- * data.json が "no-version" / "unsupported-version" なら index.html に
+- * フォールバックし、どちらも失敗なら「取得失敗」として扱う。
+- */
++/** 取り込みの結果。失敗は reason で判別できる。 */
+ export type NormalizeResult =
+   | { ok: true; snapshot: RepoSnapshot }
+   | { ok: false; reason: NormalizeFailure; message: string };
+ 
+-export type NormalizeFailure =
+-  | "invalid-json"
+-  | "no-version"
+-  | "unsupported-version"
+-  | "invalid-shape"
+-  | "not-dashboard";
++export type NormalizeFailure = "invalid-json" | "unsupported-version" | "invalid-shape";
+ 
+ export interface NormalizeContext {
+   /** "owner/name"。URL 生成の根拠なので取り込んだ文書ではなく呼び出し側が決める。 */
+@@ -23,14 +14,18 @@ export interface NormalizeContext {
+ }
+ 
+ const STATES: readonly State[] = ["needs", "running", "open", "done"];
+-const KINDS = ["issue", "pr"] as const;
++const SCHEMA_VERSION = 2;
+ const MAX_DEPTH = 64;
+ 
+ const fail = (reason: NormalizeFailure, message: string): NormalizeResult => ({ ok: false, reason, message });
+ 
+-// ---------------------------------------------------------------- data.json
++/** 形の違いを見つけた時点で取り込み全体をやめる。一部だけの木は、消えた仕事と区別できない。 */
++class Invalid extends Error {}
++function check(cond: unknown, message: string): asserts cond {
++  if (!cond) throw new Invalid(message);
++}
+ 
+-/** data.json（RepoSnapshot v1 と同じ形）を検証して取り込む。repo と fetchedAt は context が正。 */
++/** atomaton の data.json（schemaVersion 2）を取り込む。repo と fetchedAt は context が正。 */
+ export function parseDataJson(text: string, context: NormalizeContext): NormalizeResult {
+   let raw: unknown;
+   try {
+@@ -39,130 +34,79 @@ export function parseDataJson(text: string, context: NormalizeContext): Normaliz
+     return fail("invalid-json", "data.json is not valid JSON");
+   }
+   if (!isRecord(raw)) return fail("invalid-shape", "data.json is not an object");
+-  if (!("version" in raw)) return fail("no-version", "data.json has no version");
+-  if (raw.version !== 1) return fail("unsupported-version", "data.json version is not 1");
+-  if (typeof raw.repo !== "string" || !/^[^/\s]+\/[^/\s]+$/.test(raw.repo)) {
+-    return fail("invalid-shape", "repo must be owner/name");
+-  }
+-  if (!Array.isArray(raw.roots)) return fail("invalid-shape", "roots must be an array");
+-  const roots: Node[] = [];
+-  for (const r of raw.roots) {
+-    const node = validateNode(r, 0);
+-    if (typeof node === "string") return fail("invalid-shape", node);
+-    roots.push(node);
++  if (raw.schemaVersion !== SCHEMA_VERSION) return fail("unsupported-version", "data.json schemaVersion is not 2");
++  try {
++    const roots = readRoots(raw.issues, raw.unlinkedPrs);
++    return { ok: true, snapshot: { version: 1, repo: context.repo, source: "data.json", fetchedAt: context.fetchedAt, roots } };
++  } catch (e) {
++    if (e instanceof Invalid) return fail("invalid-shape", e.message);
++    throw e;
+   }
+-  return { ok: true, snapshot: { version: 1, repo: context.repo, source: "data.json", fetchedAt: context.fetchedAt, roots } };
+ }
+ 
+-/** 検証に通れば Node、落ちれば理由の文字列。 */
+-function validateNode(raw: unknown, depth: number): Node | string {
+-  if (depth > MAX_DEPTH) return "tree is too deep";
+-  if (!isRecord(raw)) return "node is not an object";
+-  const { kind, number, title, state, updatedAt, author, agent, agentLive, commenters, children } = raw;
+-  if (!KINDS.includes(kind as Node["kind"])) return "node.kind must be issue or pr";
+-  if (!Number.isSafeInteger(number) || (number as number) <= 0) return "node.number must be a positive integer";
+-  if (typeof title !== "string") return "node.title must be a string";
+-  if (!STATES.includes(state as State)) return "node.state is not a known state";
+-  if (typeof updatedAt !== "number" || !Number.isFinite(updatedAt)) return "node.updatedAt must be a finite number";
+-  if (author !== null && typeof author !== "string") return "node.author must be a string or null";
+-  if (agent !== null && typeof agent !== "string") return "node.agent must be a string or null";
+-  if (typeof agentLive !== "boolean") return "node.agentLive must be a boolean";
+-  if (!Array.isArray(commenters) || !commenters.every((c) => typeof c === "string")) {
+-    return "node.commenters must be an array of strings";
+-  }
+-  if (!Array.isArray(children)) return "node.children must be an array";
+-  const kids: Node[] = [];
+-  for (const c of children) {
+-    const kid = validateNode(c, depth + 1);
+-    if (typeof kid === "string") return kid;
+-    kids.push(kid);
+-  }
+-  return {
+-    kind: kind as Node["kind"], number: number as number, title, state: state as State, updatedAt,
+-    author, agent, agentLive, commenters: commenters as string[], children: kids,
++function readRoots(issues: unknown, unlinkedPrs: unknown): Node[] {
++  // 複数の issue に紐づく PR は、紐づくすべての issue の下に載っている。画面は番号が一意である前提なので 1 か所に置く。
++  const hosts = new Map<unknown, unknown[]>();
++  const collect = (list: unknown, depth: number) => {
++    check(depth <= MAX_DEPTH, "tree is too deep");
++    check(Array.isArray(list), "issues must be an array");
++    for (const issue of list) {
++      check(isRecord(issue) && Array.isArray(issue.prs), "issue.prs must be an array");
++      for (const pr of issue.prs) {
++        check(isRecord(pr), "pull request is not an object");
++        hosts.set(pr.number, [...(hosts.get(pr.number) ?? []), issue.number]);
++      }
++      collect(issue.children, depth + 1);
++    }
+   };
+-}
+-
+-function isRecord(v: unknown): v is Record<string, unknown> {
+-  return typeof v === "object" && v !== null && !Array.isArray(v);
+-}
+-
+-// --------------------------------------------------------------- index.html
++  collect(issues, 0);
++  check(Array.isArray(unlinkedPrs), "unlinkedPrs must be an array");
+ 
+-/**
+- * write-issue-tree-dashboard.ts が出す index.html を RepoSnapshot にする。
+- * href は読まない（URL は derive が repo と番号から作る）。DOMParser が要る（ブラウザ、または jsdom）。
+- *
+- * 行の構造：
+- *   section.tree > (div.row.root | details.node > summary.row + div.children)
+- *   div.children > (details.prfold > div.row.prrow* | details.node | div.row)*
+- */
+-export function parseIndexHtml(html: string, context: NormalizeContext): NormalizeResult {
+-  const doc = new DOMParser().parseFromString(html, "text/html");
+-  const trees = Array.from(doc.querySelectorAll("section.tree"));
+-  // 空のリポは .tree が無く p.lede だけを出す。どちらも無ければダッシュボードではない。
+-  if (trees.length === 0 && !doc.querySelector("p.lede")) {
+-    return fail("not-dashboard", "no .tree and no .lede: not an issue-tree dashboard");
+-  }
+-  const roots: Node[] = [];
+-  for (const tree of trees) {
+-    const el = tree.firstElementChild;
+-    const node = el ? nodeFromElement(el, 0) : null;
+-    if (node === null) return fail("invalid-shape", "a .tree has no readable row");
+-    roots.push(node);
+-  }
+-  return { ok: true, snapshot: { version: 1, repo: context.repo, source: "index.html", fetchedAt: context.fetchedAt, roots } };
++  /** PR が名指しする順で最初の、実際に載せている issue。 */
++  const home = (pr: Record<string, unknown>) => {
++    const on = hosts.get(pr.number)!;
++    return (Array.isArray(pr.issues) ? pr.issues.find((n) => on.includes(n)) : undefined) ?? on[0];
++  };
++  const issueNode = (issue: any): Node => ({
++    ...node("issue", issue, issue.state),
++    children: [
++      ...issue.prs.filter((pr: any) => home(pr) === issue.number).map((pr: any) => node("pr", pr, pr.turnState)),
++      ...issue.children.map(issueNode),
++    ],
++  });
++  return [...(issues as unknown[]).map(issueNode), ...unlinkedPrs.map((pr) => node("pr", pr, isRecord(pr) ? pr.turnState : undefined))];
+ }
+ 
+-/** el は div.row か details.node。読めなければ null。 */
+-function nodeFromElement(el: Element, depth: number): Node | null {
+-  if (depth > MAX_DEPTH) return null;
+-  const isFold = el.tagName === "DETAILS";
+-  const row = isFold ? el.querySelector(":scope > summary.row") : el;
+-  if (!row || !row.classList.contains("row")) return null;
+-
+-  const kind = row.getAttribute("data-kind");
+-  const number = Number(row.getAttribute("data-num"));
+-  const rawState = row.getAttribute("data-state");
+-  const updatedAt = Number(row.getAttribute("data-updated"));
+-  if ((kind !== "issue" && kind !== "pr") || !Number.isSafeInteger(number) || number <= 0) return null;
+-  if (!STATES.includes(rawState as State) || !Number.isFinite(updatedAt)) return null;
+-
+-  const children: Node[] = [];
+-  if (isFold) {
+-    for (const child of Array.from(el.querySelectorAll(":scope > .children > *"))) {
+-      const group = child.matches("details.prfold") ? Array.from(child.querySelectorAll(":scope > .row")) : [child];
+-      for (const item of group) {
+-        const node = nodeFromElement(item, depth + 1);
+-        if (node) children.push(node);
+-      }
+-    }
+-  }
+-
+-  const agent = row.querySelector(".agent:not(.none)");
++/** 子を持たない Node にする。 */
++function node(kind: Node["kind"], raw: unknown, state: unknown): Node {
++  check(isRecord(raw), "node is not an object");
++  const { number, title, updatedAt, author, agent, commenters } = raw;
++  check(Number.isSafeInteger(number) && (number as number) > 0, "number must be a positive integer");
++  check(typeof title === "string", "title must be a string");
++  check(STATES.includes(state as State), "state is not a known state");
++  const time = typeof updatedAt === "string" ? Date.parse(updatedAt) : NaN;
++  check(Number.isFinite(time), "updatedAt must be a date string");
++  check(agent === undefined || agent === null || typeof agent === "string", "agent must be a string");
++  check(Array.isArray(commenters), "commenters must be an array");
+   return {
+-    kind, number,
+-    title: row.querySelector(".ttl")?.textContent ?? "",
+-    state: ownState(rawState as State, el, children),
+-    updatedAt,
+-    author: row.getAttribute("data-author") || null,
+-    agent: agent?.textContent?.trim() || null,
+-    agentLive: agent?.classList.contains("live") ?? false,
+-    commenters: (row.getAttribute("data-commenters") ?? "").split(" ").filter((c) => c !== ""),
+-    children,
++    kind,
++    number: number as number,
++    title,
++    state: state as State,
++    updatedAt: time,
++    author: author === undefined || author === null ? null : login(author),
++    agent: agent ?? null,
++    agentLive: state === "running",
++    commenters: commenters.map(login),
++    children: [],
+   };
+ }
+ 
+-/**
+- * 親の行の data-state は部分木で最も強い状態の集約値で、自身の状態ではない。
+- * 発行側の集約は issue の子だけを数える（PR は数えない）ので、issue の子の
+- * data-state（生の値）と比べる。同じ状態の子がいれば継承しただけとみなして
+- * open にする近似。done は例外：集約が done なら自身も done でしかありえない。
+- */
+-function ownState(aggregate: State, el: Element, children: Node[]): State {
+-  if (aggregate === "done" || children.length === 0) return aggregate;
+-  const inherited = Array.from(el.querySelectorAll(":scope > .children > details.node > summary.row, :scope > .children > .row"))
+-    .filter((r) => r.getAttribute("data-kind") === "issue")
+-    .some((r) => r.getAttribute("data-state") === aggregate);
+-  return inherited ? "open" : aggregate;
++function login(person: unknown): string {
++  check(isRecord(person) && typeof person.login === "string", "a person must have a login");
++  return person.login;
++}
++
++function isRecord(v: unknown): v is Record<string, unknown> {
++  return typeof v === "object" && v !== null && !Array.isArray(v);
+ }
+diff --git a/src/model/types.ts b/src/model/types.ts
+index 75647704..91a20a23 100644
+--- a/src/model/types.ts
++++ b/src/model/types.ts
+@@ -4,7 +4,7 @@ export type State = "needs" | "running" | "open" | "done";
+ export interface RepoSnapshot {
+   version: 1;
+   repo: string; // "owner/name"
+-  source: "data.json" | "index.html";
++  source: "data.json";
+   fetchedAt: number; // epoch ms
+   roots: Node[];
+ }
+@@ -14,10 +14,10 @@ export interface Node {
+   number: number;
+   title: string;
+   state: State;
+-  updatedAt: number; // epoch ms（index.html の data-updated）
++  updatedAt: number; // epoch ms
+   author: string | null;
+   agent: string | null;
+-  agentLive: boolean; // .agent.live
++  agentLive: boolean; // エージェントが作業中
+   commenters: string[];
+   children: Node[]; // PR と子 Issue を kind で区別して 1 本にまとめる
+ }
 diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
 index 617e4da5..7bafb5f9 100644
 --- a/src/ui/App.test.tsx
@@ -1287,6 +2066,45 @@ index 617e4da5..7bafb5f9 100644
    });
  
    it("says so when the filters match nothing", async () => {
+diff --git a/src/ui/App.tsx b/src/ui/App.tsx
+index 8b2d2a26..74e8dcca 100644
+--- a/src/ui/App.tsx
++++ b/src/ui/App.tsx
+@@ -82,7 +82,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+   }, []);
+ 
+   const state = source.getState();
+-  const entries = Object.entries(state.repos).filter(([, e]) => !e.excluded);
++  const entries = Object.entries(state.repos);
+   const snapshots = entries.flatMap(([, e]) => (e.snapshot ? [e.snapshot] : []));
+   const changed = useMemo(() => new Set(state.changed), [state.changed]);
+   const failedAt = new Map(state.failed.map((r) => [r, state.repos[r]?.lastSuccessAt ?? null]));
+@@ -222,7 +222,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+ 
+   const signedOut = authState === "signed-out";
+   const repoNames = entries.map(([r]) => r).sort();
+-  const loading = entries.length === 0 && (state.refreshing || state.discovering);
++  const loading = entries.length === 0 && state.refreshing;
+   const shared = { now, selectedKey: selected, changed, opened, failedAt, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
+ 
+   return (
+@@ -244,14 +244,14 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+         onHelp={() => setOverlay("help")}
+         onLogout={signedOut ? null : auth.logout}
+       />
+-      <Banners auth={authState} onLogin={auth.login} now={now} rateLimitedUntil={state.rateLimitedUntil} />
++      <Banners auth={authState} onLogin={auth.login} lastError={state.lastError} />
+       {signedOut ? (
+         <LoginPanel onLogin={auth.login} installUrl={installUrl} />
+       ) : (
+         <main>
+           {loading ? (
+             <Skeleton progress={state.progress} />
+-          ) : entries.length === 0 ? (
++          ) : entries.length === 0 && state.lastError !== null ? null : entries.length === 0 ? (
+             <NoRepos installUrl={installUrl} />
+           ) : (
+             <>
 diff --git a/src/ui/Notifications.test.tsx b/src/ui/Notifications.test.tsx
 index 3174c8fc..8f5d51be 100644
 --- a/src/ui/Notifications.test.tsx
@@ -1303,3 +2121,52 @@ index 3174c8fc..8f5d51be 100644
    });
    const src: StoreSource = { subscribe: () => () => {}, getState: state, refreshNow: vi.fn() };
    const auth: AuthPort = { subscribe: (l) => (l("signed-in" as AuthState), () => {}), login: vi.fn(), logout: vi.fn() };
+diff --git a/src/ui/Panels.tsx b/src/ui/Panels.tsx
+index 4ab51957..f0b70f91 100644
+--- a/src/ui/Panels.tsx
++++ b/src/ui/Panels.tsx
+@@ -21,7 +21,7 @@ export function NoRepos(props: { installUrl: string | null }) {
+   return (
+     <section class="panel">
+       <h2>No repositories to show</h2>
+-      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here.</p>
++      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here after the next sync, which can take 30 minutes.</p>
+       {props.installUrl ? (
+         <p>
+           <a href={props.installUrl} target="_blank" rel="noopener noreferrer">Install the GitHub App or add repositories</a>
+@@ -66,8 +66,8 @@ export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: st
+   );
+ }
+ 
+-/** 認証切れとレート制限だけ。取得失敗はここに積まず、ヘッダーの ⚠ 1 つにまとめる。 */
+-export function Banners(props: { auth: AuthState; onLogin: () => void; now: number; rateLimitedUntil: number | null }) {
++/** 認証切れと一覧の取得失敗。リポ 1 つの取得失敗はここに積まず、ヘッダーの ⚠ 1 つにまとめる。 */
++export function Banners(props: { auth: AuthState; onLogin: () => void; lastError: string | null }) {
+   return (
+     <div class="banners">
+       {props.auth === "reauth-required" ? (
+@@ -76,9 +76,9 @@ export function Banners(props: { auth: AuthState; onLogin: () => void; now: numb
+           <button type="button" onClick={props.onLogin}>Sign in again</button>
+         </div>
+       ) : null}
+-      {props.rateLimitedUntil !== null && props.rateLimitedUntil > props.now ? (
++      {props.lastError !== null ? (
+         <div class="banner warn" role="status">
+-          Rate-limited by the GitHub API. The next fetch is after {new Date(props.rateLimitedUntil).toLocaleTimeString()}.
++          Could not load the latest data ({props.lastError}). Retrying.
+         </div>
+       ) : null}
+     </div>
+diff --git a/src/ui/README.md b/src/ui/README.md
+index db090201..b662be74 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -6,7 +6,7 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何
+ - 開閉は `tree.ts`。needs を含む枝だけ開き、残りは畳んで「2 children · 1 PR」のような要約を出す。PR は既定で畳み、PR 自身か配下が needs のときだけ出す（親の紫の「N PR」ラベルで開閉）。検索・状態の絞り込み中は全部開く。手で開閉した分は `overrides`（行）と `prs`（親ごとの PR）で、取得の差し替えでは触らない。一覧の右上の Collapse all / Expand all / Expand all except PRs（`Tools`）はこの 2 つを一括で置き換える。見た目は親 Issue とその配下を 1 枚の枠にまとめる（`Views.tsx` の `Group`）。既定の状態フィルタは Needs you。
+ - 行（`Rows.tsx` の `Row`）を押すと、その場で詳細（`Details`）と配下の行が開閉する（アコーディオン）。番号は行の先頭。題名のリンクだけが GitHub を新しいタブで開く。更新から 1 日を超えた日付は赤（`derive.isOutdated`）。エージェント名は作業中（`agentLive`）のときだけ出す。
+ - Issue の作成は、ヘッダー右上の「New Issue」（`NewIssueDialog.tsx` でリポジトリを選ぶ）と、リポ見出し・カードの「+」リンク。どちらも GitHub 標準の作成画面を新しいタブで開くだけで、API は呼ばない。
+-- 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。
++- 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。リポ 1 つの取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。一覧（または利用者の確認）の失敗だけは理由をバナーに出す。
+ - 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Updating n/m」を出し、無いときだけ骨組み（`Skeleton`）。
+ - `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
+ - `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ。
