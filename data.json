@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:46:03.625Z",
+  "generatedAt": "2026-12-23T16:47:49.920Z",
   "runNumber": "185",
   "truncated": [],
   "issues": [
@@ -173,18 +173,19 @@
                   "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/112",
                   "state": "OPEN",
-                  "turnState": "running",
+                  "turnState": "needs",
                   "draft": true,
                   "checks": "FAILURE",
                   "labels": [
-                    "atomaton/in-progress"
+                    "atomaton/waiting-for-person"
                   ],
-                  "updatedAt": "2026-12-23T16:45:59Z",
+                  "updatedAt": "2026-12-23T16:47:45Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
                   "commenters": [],
+                  "agent": "reviewer",
                   "issues": [
                     108
                   ]
