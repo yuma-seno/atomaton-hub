@@ -1,3 +1,41 @@
+diff --git a/migrations/0003_push_follow.sql b/migrations/0003_push_follow.sql
+new file mode 100644
+index 00000000..1a14ceef
+--- /dev/null
++++ b/migrations/0003_push_follow.sql
+@@ -0,0 +1,22 @@
++CREATE TABLE push_subscriptions (
++  login TEXT NOT NULL,
++  -- ブラウザごとに 1 つ。同じブラウザで別の人がログインし直せば、その人の行になる。
++  endpoint TEXT PRIMARY KEY,
++  p256dh TEXT NOT NULL,
++  auth TEXT NOT NULL,
++  created_at TEXT NOT NULL
++);
++CREATE INDEX push_subscriptions_login ON push_subscriptions (login);
++CREATE TABLE follows (
++  login TEXT NOT NULL,
++  -- ツリーの根 Issue。"owner/repo#番号"
++  root_key TEXT NOT NULL,
++  created_at TEXT NOT NULL,
++  PRIMARY KEY (login, root_key)
++);
++CREATE TABLE notify_seen (
++  -- "owner/repo#番号"
++  issue_key TEXT PRIMARY KEY,
++  needs_you INTEGER NOT NULL,
++  last_human_comment_at TEXT
++);
+diff --git a/src/model/types.ts b/src/model/types.ts
+index 91a20a23..a0d2fbd3 100644
+--- a/src/model/types.ts
++++ b/src/model/types.ts
+@@ -26,4 +26,5 @@ export interface Node {
+ export interface AppConfig {
+   clientId: string;
+   appSlug: string;
++  vapidPublicKey: string | null; // Web Push の公開鍵。未設定なら null
+ }
 diff --git a/worker/index.test.ts b/worker/index.test.ts
 index 5c7a1024..afdfe2ac 100644
 --- a/worker/index.test.ts
@@ -15,12 +53,107 @@ index 5c7a1024..afdfe2ac 100644
      });
    });
    it("rejects a foreign Origin with 403", async () => {
+diff --git a/worker/index.ts b/worker/index.ts
+index 8f88574e..fe003331 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -9,11 +9,13 @@ const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
+ import type { AppConfig } from "../src/model/types";
+ import { authorize, type VisibleSnapshots } from "./access";
+ import { GitHubError } from "./github";
++import { PUSH_ROUTES } from "./push_api";
+ import { sync, type SyncEnv } from "./sync";
+ 
+ export interface Env extends SyncEnv {
+   GITHUB_APP_SLUG: string;
+   GITHUB_CLIENT_SECRET: string; // secret: wrangler secret put
++  VAPID_PUBLIC_KEY?: string; // secret: wrangler secret put
+ }
+ 
+ /** body は JSON の文字列。 */
+@@ -107,15 +109,24 @@ async function exchange(env: Env, params: Record<string, string>): Promise<Respo
+   });
+ }
+ 
++function bearer(request: Request): string | undefined {
++  return /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
++}
++
++/** GitHub での確認に失敗したときの応答。 */
++function unverified(e: unknown): Response {
++  return e instanceof GitHubError && e.status === 401 ? fail(401, "unauthorized") : fail(502, "upstream_error");
++}
++
+ /** repo があれば本文、無ければ一覧。 */
+ async function snapshots(request: Request, env: Env, repo: string | undefined): Promise<Response> {
+-  const token = /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
++  const token = bearer(request);
+   if (token === undefined) return fail(401, "unauthorized");
+   let visible: VisibleSnapshots;
+   try {
+     visible = await authorize(env.DB, token);
+   } catch (e) {
+-    return e instanceof GitHubError && e.status === 401 ? fail(401, "unauthorized") : fail(502, "upstream_error");
++    return unverified(e);
+   }
+   if (repo === undefined) return json({ snapshots: await visible.list() });
+   const data = await visible.data(repo);
+@@ -131,25 +142,43 @@ export default {
+     const isPost = pathname === "/api/token" || pathname === "/api/refresh";
+     const repo = /^\/api\/snapshots\/([^/]+\/[^/]+)$/.exec(pathname)?.[1];
+     const isSnapshots = pathname === "/api/snapshots" || repo !== undefined;
+-    if (pathname !== "/api/config" && !isPost && !isSnapshots) return fail(404, "not_found");
+-    const method = isPost ? "POST" : "GET";
+-    if (request.method !== method) {
++    const push = PUSH_ROUTES[pathname];
++    if (pathname !== "/api/config" && !isPost && !isSnapshots && !push) return fail(404, "not_found");
++    const methods = push ? Object.keys(push) : [isPost ? "POST" : "GET"];
++    if (!methods.includes(request.method)) {
+       return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+         status: 405,
+-        headers: { "content-type": "application/json", allow: method },
++        headers: { "content-type": "application/json", allow: methods.join(", ") },
+       });
+     }
+ 
+     const origin = request.headers.get("origin");
+-    if (origin !== null ? origin !== url.origin : isPost) return fail(403, "forbidden");
++    if (origin !== null ? origin !== url.origin : request.method !== "GET") return fail(403, "forbidden");
+ 
+     if (pathname === "/api/config") {
+-      const config: AppConfig = { clientId: env.GITHUB_CLIENT_ID, appSlug: env.GITHUB_APP_SLUG };
++      const config: AppConfig = {
++        clientId: env.GITHUB_CLIENT_ID,
++        appSlug: env.GITHUB_APP_SLUG,
++        vapidPublicKey: env.VAPID_PUBLIC_KEY || null,
++      };
+       return json(config);
+     }
+ 
+     if (isSnapshots) return snapshots(request, env, repo);
+ 
++    if (push) {
++      const token = bearer(request);
++      if (token === undefined) return fail(401, "unauthorized");
++      const body = request.method === "GET" ? {} : await readJson(request);
++      if (body === null) return fail(400, "invalid_request");
++      try {
++        const reply = await push[request.method](env.DB, token, body);
++        return json(reply.body, reply.status);
++      } catch (e) {
++        return unverified(e);
++      }
++    }
++
+     const body = await readJson(request);
+     if (body === null) return fail(400, "invalid_request");
+     if (pathname === "/api/token") {
 diff --git a/worker/push_api.test.ts b/worker/push_api.test.ts
 new file mode 100644
-index 00000000..2333cb34
+index 00000000..a3033c45
 --- /dev/null
 +++ b/worker/push_api.test.ts
-@@ -0,0 +1,232 @@
+@@ -0,0 +1,234 @@
 +// /api/push と /api/follows。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
 +import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 +import { getPlatformProxy } from "wrangler";
@@ -82,10 +215,10 @@ index 00000000..2333cb34
 +  children,
 +});
 +
-+async function seedRepo(id: number, name: string, issues: unknown[]) {
++async function seedRepo(id: number, name: string, issues: unknown[], unlinkedPrs: unknown[] = []) {
 +  await db
 +    .prepare("INSERT INTO repos (installation_id, repo_id, full_name, data, checked_at) VALUES (1, ?, ?, ?, 0)")
-+    .bind(id, name, JSON.stringify({ schemaVersion: 2, issues, unlinkedPrs: [] }))
++    .bind(id, name, JSON.stringify({ schemaVersion: 2, issues, unlinkedPrs }))
 +    .run();
 +}
 +
@@ -97,7 +230,8 @@ index 00000000..2333cb34
 +  githubStatus = null;
 +  vi.stubGlobal("fetch", fakeGitHub);
 +  env = { DB: db, GITHUB_CLIENT_ID: "cid", GITHUB_APP_SLUG: "my-app", GITHUB_CLIENT_SECRET: "s3cret-value" };
-+  await seedRepo(10, "o/a", [issue(1, "alice", [issue(2, "alice")]), issue(3, "bob"), issue(4, null)]);
++  const unlinkedPr = { ...issue(5, "alice"), turnState: "open" };
++  await seedRepo(10, "o/a", [issue(1, "alice", [issue(2, "alice")]), issue(3, "bob"), issue(4, null)], [unlinkedPr]);
 +  await seedRepo(20, "o/hidden", [issue(1, "alice")]);
 +});
 +
@@ -207,6 +341,7 @@ index 00000000..2333cb34
 +    ["作成者が別の人", "o/a#3"],
 +    ["作成者が不明", "o/a#4"],
 +    ["根ではない子 Issue", "o/a#2"],
++    ["自分が作った、issue に紐づかない PR", "o/a#5"],
 +    ["存在しない番号", "o/a#99"],
 +    ["トークンで見えない repo", "o/hidden#1"],
 +    ["保存していない repo", "o/none#1"],
@@ -253,3 +388,105 @@ index 00000000..2333cb34
 +  await insert.bind("o/a#1", 1, null).run();
 +  await expect(insert.bind("o/a#1", 0, null).run()).rejects.toThrow();
 +});
+diff --git a/worker/push_api.ts b/worker/push_api.ts
+new file mode 100644
+index 00000000..37b250bd
+--- /dev/null
++++ b/worker/push_api.ts
+@@ -0,0 +1,96 @@
++// Push 購読とツリーのフォローの保存。送信と cron がこの表を読む。
++import { parseDataJson } from "../src/model/normalize";
++import { authorize } from "./access";
++import { GitHubError, Requests } from "./github";
++
++const DEADLINE_MS = 10_000;
++const ROOT_KEY = /^([\w.-]+\/[\w.-]+)#([1-9]\d*)$/;
++
++export interface Reply {
++  status: number;
++  body: unknown;
++}
++
++/** body は GET では空。GitHub に確認できなければ投げる（トークンの拒否は status 401 の GitHubError）。 */
++type Handler = (db: D1Database, token: string, body: Record<string, unknown>) => Promise<Reply>;
++
++const ok = (body: unknown = {}): Reply => ({ status: 200, body });
++const invalid: Reply = { status: 400, body: { error: "invalid_request" } };
++const forbidden: Reply = { status: 403, body: { error: "forbidden" } };
++
++const filled = (value: unknown): value is string => typeof value === "string" && value !== "";
++
++/** キャッシュしない。呼ぶのは購読とフォローの操作だけで、失効したトークンをすぐ拒める。 */
++async function loginOf(token: string): Promise<string> {
++  const res = await new Requests(1, AbortSignal.timeout(DEADLINE_MS)).send("/user", token);
++  if (!res.ok) throw new GitHubError(res.status);
++  return ((await res.json()) as { login: string }).login;
++}
++
++const subscribe: Handler = async (db, token, body) => {
++  const { endpoint, keys } = body;
++  const { p256dh, auth } = (keys ?? {}) as Record<string, unknown>;
++  // 送信側はこの URL へ要求を出すので、https 以外は保存しない。
++  if (!filled(endpoint) || !URL.canParse(endpoint) || new URL(endpoint).protocol !== "https:") return invalid;
++  if (!filled(p256dh) || !filled(auth)) return invalid;
++  const login = await loginOf(token);
++  await db
++    .prepare("INSERT OR REPLACE INTO push_subscriptions (login, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)")
++    .bind(login, endpoint, p256dh, auth, new Date().toISOString())
++    .run();
++  return ok();
++};
++
++const unsubscribe: Handler = async (db, token, { endpoint }) => {
++  if (!filled(endpoint)) return invalid;
++  const login = await loginOf(token);
++  await db.prepare("DELETE FROM push_subscriptions WHERE login = ? AND endpoint = ?").bind(login, endpoint).run();
++  return ok();
++};
++
++const listFollows: Handler = async (db, token) => {
++  const login = await loginOf(token);
++  const { results } = await db
++    .prepare("SELECT root_key FROM follows WHERE login = ? ORDER BY root_key")
++    .bind(login)
++    .all<{ root_key: string }>();
++  return ok({ follows: results });
++};
++
++/**
++ * 見える範囲と作成者を確かめるのは保存のときだけ。後でアクセスを失っても行は残るので、
++ * 通知を送る側は、その人に今も見えるかを別に確かめること。
++ */
++const follow: Handler = async (db, token, { root_key }) => {
++  const parsed = filled(root_key) ? ROOT_KEY.exec(root_key) : null;
++  if (parsed === null) return invalid;
++  const [rootKey, repo, number] = parsed;
++  const visible = await authorize(db, token);
++  const login = await loginOf(token);
++  const data = await visible.data(repo);
++  if (data === null) return forbidden;
++  const result = parseDataJson(data, { repo, fetchedAt: 0 });
++  // 読めない data.json では作成者を確かめられないので、保存しない。
++  // roots には issue に紐づかない PR も並ぶので、kind も見る。
++  const mine =
++    result.ok && result.snapshot.roots.some((n) => n.kind === "issue" && n.number === Number(number) && n.author === login);
++  if (!mine) return forbidden;
++  await db
++    .prepare("INSERT OR IGNORE INTO follows (login, root_key, created_at) VALUES (?, ?, ?)")
++    .bind(login, rootKey, new Date().toISOString())
++    .run();
++  return ok();
++};
++
++const unfollow: Handler = async (db, token, { root_key }) => {
++  if (!filled(root_key) || !ROOT_KEY.test(root_key)) return invalid;
++  const login = await loginOf(token);
++  await db.prepare("DELETE FROM follows WHERE login = ? AND root_key = ?").bind(login, root_key).run();
++  return ok();
++};
++
++/** パスごとの、使えるメソッドとハンドラ。 */
++export const PUSH_ROUTES: Record<string, Record<string, Handler> | undefined> = {
++  "/api/push/subscribe": { POST: subscribe, DELETE: unsubscribe },
++  "/api/follows": { GET: listFollows, PUT: follow, DELETE: unfollow },
++};
