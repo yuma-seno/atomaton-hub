@@ -38,6 +38,14 @@ describe("parseDataJson (atomaton schemaVersion 2)", () => {
     expect(numbers(find(2).children)).toContain(20);
   });
 
+  it("keeps a pull request whose first linked issue is not in the tree", () => {
+    const doc = JSON.parse(json);
+    for (const pr of [doc.issues[0].prs[0], doc.issues[0].children[0].prs[0]]) pr.issues = [99, 1];
+    const roots = snapshotOf(JSON.stringify(doc)).roots;
+    expect(all(roots).filter((n) => n.number === 20)).toHaveLength(1);
+    expect(numbers(roots[0].children)).toContain(20);
+  });
+
   it("takes an issue's own state, not the state of its subtree", () => {
     expect(find(1).state).toBe("open");
     expect(find(2).state).toBe("needs");

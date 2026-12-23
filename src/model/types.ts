@@ -4,7 +4,7 @@ export type State = "needs" | "running" | "open" | "done";
 export interface RepoSnapshot {
   version: 1;
   repo: string; // "owner/name"
-  source: "data.json" | "index.html";
+  source: "data.json";
   fetchedAt: number; // epoch ms
   roots: Node[];
 }
@@ -14,10 +14,10 @@ export interface Node {
   number: number;
   title: string;
   state: State;
-  updatedAt: number; // epoch ms（index.html の data-updated）
+  updatedAt: number; // epoch ms
   author: string | null;
   agent: string | null;
-  agentLive: boolean; // .agent.live
+  agentLive: boolean; // エージェントが作業中
   commenters: string[];
   children: Node[]; // PR と子 Issue を kind で区別して 1 本にまとめる
 }

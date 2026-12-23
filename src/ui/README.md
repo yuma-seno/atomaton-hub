@@ -6,7 +6,7 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何�
 - 開閉は `tree.ts`。needs を含む枝だけ開き、残りは畳んで「2 children · 1 PR」のような要約を出す。PR は既定で畳み、PR 自身か配下が needs のときだけ出す（親の紫の「N PR」ラベルで開閉）。検索・状態の絞り込み中は全部開く。手で開閉した分は `overrides`（行）と `prs`（親ごとの PR）で、取得の差し替えでは触らない。一覧の右上の Collapse all / Expand all / Expand all except PRs（`Tools`）はこの 2 つを一括で置き換える。見た目は親 Issue とその配下を 1 枚の枠にまとめる（`Views.tsx` の `Group`）。既定の状態フィルタは Needs you。
 - 行（`Rows.tsx` の `Row`）を押すと、その場で詳細（`Details`）と配下の行が開閉する（アコーディオン）。番号は行の先頭。題名のリンクだけが GitHub を新しいタブで開く。更新から 1 日を超えた日付は赤（`derive.isOutdated`）。エージェント名は作業中（`agentLive`）のときだけ出す。
 - Issue の作成は、ヘッダー右上の「New Issue」（`NewIssueDialog.tsx` でリポジトリを選ぶ）と、リポ見出し・カードの「+」リンク。どちらも GitHub 標準の作成画面を新しいタブで開くだけで、API は呼ばない。
-- 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。
+- 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。リポ 1 つの取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。一覧（または利用者の確認）の失敗だけは理由をバナーに出す。
 - 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Updating n/m」を出し、無いときだけ骨組み（`Skeleton`）。
 - `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
 - `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ。
