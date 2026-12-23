@@ -1,28 +1,55 @@
 {
-  "version": 1,
+  "schemaVersion": 2,
   "repo": "acme/widgets",
-  "source": "data.json",
-  "fetchedAt": 1797336000000,
-  "roots": [
+  "generatedAt": "2026-12-15T12:00:00.000Z",
+  "runNumber": "42",
+  "truncated": [],
+  "issues": [
     {
-      "kind": "issue", "number": 1, "title": "Root epic", "state": "open", "updatedAt": 1796896800000,
-      "author": "alice", "agent": "atomaton", "agentLive": false, "commenters": ["bob"],
+      "number": 1, "title": "Root epic", "url": "https://github.com/acme/widgets/issues/1",
+      "state": "open", "subtreeState": "needs", "labels": [],
+      "author": { "login": "alice", "avatarUrl": "https://avatars.githubusercontent.com/u/1" },
+      "commenters": [{ "login": "bob" }],
+      "agent": "atomaton", "parent": null, "progress": { "done": 0, "total": 2 },
+      "updatedAt": "2026-12-10T09:00:00Z",
+      "prs": [
+        {
+          "number": 20, "title": "Fix for 2", "url": "https://github.com/acme/widgets/pull/20",
+          "state": "OPEN", "turnState": "needs", "draft": false, "checks": "SUCCESS",
+          "labels": ["atomaton/waiting-for-person"], "updatedAt": "2026-12-11T08:00:00Z",
+          "author": { "login": "alice" }, "commenters": [], "agent": "engineer", "issues": [2, 1]
+        }
+      ],
       "children": [
         {
-          "kind": "issue", "number": 2, "title": "Child waiting", "state": "needs", "updatedAt": 1796979600000,
-          "author": "alice", "agent": "architect", "agentLive": false, "commenters": ["bob"],
-          "children": [
+          "number": 2, "title": "Child waiting", "url": "https://github.com/acme/widgets/issues/2",
+          "state": "needs", "subtreeState": "needs", "labels": ["atomaton/waiting-for-person"],
+          "author": { "login": "alice" }, "commenters": [{ "login": "bob" }],
+          "agent": "architect", "parent": 1, "progress": { "done": 0, "total": 0 },
+          "updatedAt": "2026-12-11T08:00:00Z", "children": [],
+          "prs": [
             {
-              "kind": "pr", "number": 20, "title": "Fix for 2", "state": "needs", "updatedAt": 1796979600000,
-              "author": "alice", "agent": "engineer", "agentLive": false, "commenters": [], "children": []
+              "number": 20, "title": "Fix for 2", "url": "https://github.com/acme/widgets/pull/20",
+              "state": "OPEN", "turnState": "needs", "draft": false, "checks": "SUCCESS",
+              "labels": ["atomaton/waiting-for-person"], "updatedAt": "2026-12-11T08:00:00Z",
+              "author": { "login": "alice" }, "commenters": [], "agent": "engineer", "issues": [2, 1]
             }
           ]
         },
         {
-          "kind": "issue", "number": 3, "title": "Child running", "state": "running", "updatedAt": 1797321600000,
-          "author": "alice", "agent": "engineer", "agentLive": true, "commenters": [], "children": []
+          "number": 3, "title": "Child running", "url": "https://github.com/acme/widgets/issues/3",
+          "state": "running", "subtreeState": "running", "labels": ["atomaton/in-progress"],
+          "commenters": [], "parent": 1, "progress": { "done": 0, "total": 0 },
+          "updatedAt": "2026-12-15T07:20:00Z", "children": [], "prs": []
         }
       ]
+    }
+  ],
+  "unlinkedPrs": [
+    {
+      "number": 30, "title": "Update dependencies", "url": "https://github.com/acme/widgets/pull/30",
+      "state": "MERGED", "turnState": "done", "draft": false, "checks": "NONE",
+      "labels": [], "updatedAt": "2026-12-09T00:00:00Z", "commenters": [], "issues": []
     }
   ]
 }

@@ -223,10 +223,32 @@ describe("githubFetch と更新", () => {
   });
 });
 
+describe("workerFetch", () => {
+  it("利用者トークンを付けて同じオリジンの /api に送る。他のホストには送らない", async () => {
+    local.setItem(KEY, JSON.stringify({ ...tokens(1), access_token: "good-1" }));
+    stubApi((t) => t === "good-1");
+    const auth = await load();
+    expect((await auth.workerFetch("/snapshots")).status).toBe(200);
+    expect(apiCalls).toEqual([{ url: "/api/snapshots", auth: "Bearer good-1" }]);
+    await expect(auth.workerFetch("//evil.test/x")).rejects.toThrow();
+    await expect(auth.workerFetch("https://evil.test/x")).rejects.toThrow();
+    expect(apiCalls).toHaveLength(1);
+  });
+
+  it("401 を受けたら 1 回だけ更新して再送する", async () => {
+    local.setItem(KEY, JSON.stringify(tokens(1)));
+    stubApi((t) => t === "at-2");
+    const auth = await load();
+    expect((await auth.workerFetch("/snapshots")).status).toBe(200);
+    expect(refreshCalls()).toHaveLength(1);
+    expect(apiCalls.map((c) => c.auth)).toEqual(["Bearer at-1", "Bearer at-2"]);
+  });
+});
+
 describe("トークンの秘匿", () => {
   it("公開 export は githubFetch・ログイン/ログアウト・状態の購読だけ", async () => {
     const auth = await load();
-    expect(Object.keys(auth).sort()).toEqual(["completeLogin", "githubFetch", "logout", "startLogin", "subscribeAuthState"]);
+    expect(Object.keys(auth).sort()).toEqual(["completeLogin", "githubFetch", "logout", "startLogin", "subscribeAuthState", "workerFetch"]);
   });
 
   it("ログイン・更新・失敗を通しても console にトークンが出ない", async () => {

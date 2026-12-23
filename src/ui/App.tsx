@@ -82,7 +82,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   }, []);
 
   const state = source.getState();
-  const entries = Object.entries(state.repos).filter(([, e]) => !e.excluded);
+  const entries = Object.entries(state.repos);
   const snapshots = entries.flatMap(([, e]) => (e.snapshot ? [e.snapshot] : []));
   const changed = useMemo(() => new Set(state.changed), [state.changed]);
   const failedAt = new Map(state.failed.map((r) => [r, state.repos[r]?.lastSuccessAt ?? null]));
@@ -222,7 +222,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
 
   const signedOut = authState === "signed-out";
   const repoNames = entries.map(([r]) => r).sort();
-  const loading = entries.length === 0 && (state.refreshing || state.discovering);
+  const loading = entries.length === 0 && state.refreshing;
   const shared = { now, selectedKey: selected, changed, opened, failedAt, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
 
   return (
@@ -244,14 +244,14 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         onHelp={() => setOverlay("help")}
         onLogout={signedOut ? null : auth.logout}
       />
-      <Banners auth={authState} onLogin={auth.login} now={now} rateLimitedUntil={state.rateLimitedUntil} />
+      <Banners auth={authState} onLogin={auth.login} lastError={state.lastError} />
       {signedOut ? (
         <LoginPanel onLogin={auth.login} installUrl={installUrl} />
       ) : (
         <main>
           {loading ? (
             <Skeleton progress={state.progress} />
-          ) : entries.length === 0 ? (
+          ) : entries.length === 0 && state.lastError !== null ? null : entries.length === 0 ? (
             <NoRepos installUrl={installUrl} />
           ) : (
             <>
