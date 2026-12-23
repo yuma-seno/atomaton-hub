@@ -26,4 +26,5 @@ export interface Node {
 export interface AppConfig {
   clientId: string;
   appSlug: string;
+  vapidPublicKey: string | null; // Web Push の公開鍵。未設定なら null
 }
