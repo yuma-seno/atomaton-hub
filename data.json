@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T18:26:41.426Z",
-  "runNumber": "192",
+  "generatedAt": "2026-12-23T18:26:55.593Z",
+  "runNumber": "193",
   "truncated": [],
   "issues": [
     {
@@ -27,53 +27,6 @@
       "agent": "atomaton",
       "parent": null,
       "children": [
-        {
-          "number": 104,
-          "title": "deploy.sh で D1 を作り（既存なら使い）、VAPID 鍵を Worker secret に置く",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/104",
-          "state": "needs",
-          "subtreeState": "needs",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched",
-            "atomaton/waiting-for-person"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "agent": "engineer",
-          "parent": 80,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-23T18:25:49Z",
-          "prs": [
-            {
-              "number": 106,
-              "title": "feat: deploy.sh で D1 を用意し、VAPID 鍵を Worker secret に置く",
-              "url": "https://github.com/yuma-seno/atomaton-hub/pull/106",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-23T18:26:37Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "agent": "reviewer",
-              "issues": [
-                104
-              ]
-            }
-          ]
-        },
         {
           "number": 105,
           "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
@@ -350,6 +303,53 @@
           },
           "updatedAt": "2026-12-23T16:11:28Z",
           "prs": []
+        },
+        {
+          "number": 104,
+          "title": "deploy.sh で D1 を作り（既存なら使い）、VAPID 鍵を Worker secret に置く",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/104",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "agent": "engineer",
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-23T18:26:53Z",
+          "prs": [
+            {
+              "number": 106,
+              "title": "feat: deploy.sh で D1 を用意し、VAPID 鍵を Worker secret に置く",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/106",
+              "state": "MERGED",
+              "turnState": "done",
+              "draft": false,
+              "checks": "SUCCESS",
+              "labels": [],
+              "updatedAt": "2026-12-23T18:26:37Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "agent": "reviewer",
+              "issues": [
+                104
+              ]
+            }
+          ]
         },
         {
           "number": 81,
