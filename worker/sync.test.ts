@@ -44,9 +44,15 @@ class FakeGitHub {
     return [...this.installations.values()].flat().find((r) => r.name === name)!;
   }
 
+  /** data.json の取得ならその宛先の repo。GitHub と同じく、名前でも id でも引ける。 */
+  target(url: URL): FakeRepo | undefined {
+    const [, name, id] = /^\/(?:repos\/(.+)|repositories\/(\d+))\/contents\/data\.json$/.exec(url.pathname) ?? [];
+    return [...this.installations.values()].flat().find((r) => r.name === name || r.id === Number(id));
+  }
+
   /** data.json の取得だけ（要求順の repo 名）。 */
   reads(): string[] {
-    return this.sent.flatMap((s) => /^\/repos\/(.+)\/contents\/data\.json$/.exec(s.url.pathname)?.[1] ?? []);
+    return this.sent.flatMap((s) => this.target(s.url)?.name ?? []);
   }
 
   readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -76,8 +82,8 @@ class FakeGitHub {
       const listed = repos.map((r) => ({ id: r.id, full_name: r.name, private: r.private ?? false }));
       return this.page(url, listed, (items) => ({ total_count: listed.length, repositories: items }));
     }
-    const file = repos.find((r) => url.pathname === `/repos/${r.name}/contents/data.json`);
-    if (!file || file.data === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
+    const file = this.target(url);
+    if (!file || !repos.includes(file) || file.data === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
       return new Response(null, { status: 404 });
     }
     if (headers.get("if-none-match") === file.etag) return new Response(null, { status: 304 });
@@ -266,6 +272,29 @@ describe("data.json の取得", () => {
     expect(contentsRequest(sent).headers.get("if-none-match")).toBeNull();
   });
 
+  // GET /repositories/{repo_id} は REST の参照ページに無い形なので、URL そのものを固定する。
+  it("data.json は repo_id で読み、full_name を URL に入れない", async () => {
+    github.install(1, "o/a");
+    const sent = await cron(NOW);
+
+    expect(contentsRequest(sent).url.href).toBe(
+      "https://api.github.com/repositories/1000/contents/data.json?ref=atomaton-dashboard",
+    );
+  });
+
+  it("改名のあと同じ名前で別のリポジトリが作られても、その内容を元の行に入れない", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    const [a] = github.installations.get(1)!;
+    Object.assign(a, { name: "o/moved", data: '{"repo":"a-2"}', etag: '"a-2"' });
+    github.installations.get(1)!.push({ id: 2000, name: "o/a", data: '{"repo":"b"}', etag: '"b-1"' });
+
+    // 次の発見より前なので、行の full_name は "o/a" のまま。
+    await cron(NOW + 10 * MINUTE);
+
+    expect(await rows()).toMatchObject([{ repo_id: 1000, full_name: "o/a", data: '{"repo":"a-2"}' }]);
+  });
+
   it("2 回目は If-None-Match 付きで、304 なら checked_at だけ進める", async () => {
     github.install(1, "o/a");
     await cron(NOW);
@@ -343,7 +372,7 @@ describe("data.json の取得", () => {
     github.install(2, "p/a");
     const reset = (NOW + 2 * 60 * MINUTE) / 1000;
     github.fail = (s) =>
-      s.url.pathname === "/repos/o/a/contents/data.json"
+      github.target(s.url)?.name === "o/a"
         ? new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(reset) } })
         : null;
     await cron(NOW);
@@ -517,7 +546,7 @@ describe("アカウント（installation）の分離", () => {
       [2, "p/private", '{"repo":"p/private"}'],
     ]);
     const tokens = sent.flatMap((s) => {
-      const repo = /^\/repos\/(.+)\/contents\//.exec(s.url.pathname)?.[1];
+      const repo = github.target(s.url)?.name;
       return repo ? [[repo, s.headers.get("authorization")!.split("_")[1]]] : [];
     });
     expect(tokens.sort()).toEqual([["o/private", "1"], ["o/public", "1"], ["p/private", "2"]]);
