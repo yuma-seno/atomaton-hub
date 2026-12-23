@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T16:06:38.457Z",
-  "runNumber": "176",
+  "generatedAt": "2026-12-23T16:06:49.137Z",
+  "runNumber": "177",
   "truncated": [],
   "issues": [
     {
@@ -57,6 +57,31 @@
       "parent": null,
       "children": [
         {
+          "number": 105,
+          "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-23T16:06:47Z",
+          "prs": []
+        },
+        {
           "number": 104,
           "title": "deploy.sh で D1 を作り（既存なら使い）、VAPID 鍵を Worker secret に置く",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/104",
@@ -79,30 +104,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-23T16:06:37Z",
-          "prs": []
-        },
-        {
-          "number": 105,
-          "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "parent": 80,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-23T16:05:52Z",
           "prs": []
         },
         {
