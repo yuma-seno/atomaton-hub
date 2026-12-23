@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T23:40:24.879Z",
+  "generatedAt": "2026-12-23T23:43:00.925Z",
   "fullReadAt": "2026-12-23T23:07:06.452Z",
   "runNumber": "237",
   "truncated": [],
@@ -85,35 +85,6 @@
       "prs": []
     },
     {
-      "number": 92,
-      "title": "get_workflow_run がジョブを一部しか返さず、失敗したジョブに辿れないことがある",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/92",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [
-        {
-          "login": "yuma-seno",
-          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-        }
-      ],
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-22T17:06:02Z",
-      "prs": []
-    },
-    {
       "number": 80,
       "title": "githubとの同期をworker側で行うようにする",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
@@ -150,6 +121,7 @@
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
+          "agent": "atomaton",
           "parent": 80,
           "children": [
             {
@@ -397,8 +369,28 @@
             "done": 5,
             "total": 5
           },
-          "updatedAt": "2026-12-23T23:40:08Z",
-          "prs": []
+          "updatedAt": "2026-12-23T23:42:20Z",
+          "prs": [
+            {
+              "number": 125,
+              "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/125",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "NONE",
+              "labels": [],
+              "updatedAt": "2026-12-23T23:42:18Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "issues": [
+                105
+              ]
+            }
+          ]
         },
         {
           "number": 104,
@@ -851,6 +843,34 @@
         "total": 5
       },
       "updatedAt": "2026-12-23T18:28:06Z",
+      "prs": []
+    },
+    {
+      "number": 92,
+      "title": "get_workflow_run がジョブを一部しか返さず、失敗したジョブに辿れないことがある",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/92",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [
+        {
+          "login": "yuma-seno",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+        }
+      ],
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-23T23:41:35Z",
       "prs": []
     },
     {
