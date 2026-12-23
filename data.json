@@ -1,8 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T17:00:09.505Z",
-  "runNumber": "189",
+  "generatedAt": "2026-12-23T17:07:19.637Z",
   "truncated": [],
   "issues": [
     {
@@ -788,8 +787,8 @@
       "number": 117,
       "title": "Atomaton: workflow runs are stuck in the queue",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/117",
-      "state": "open",
-      "subtreeState": "open",
+      "state": "done",
+      "subtreeState": "done",
       "labels": [],
       "author": {
         "login": "github-actions",
@@ -802,7 +801,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-23T16:39:08Z",
+      "updatedAt": "2026-12-23T17:06:59Z",
       "prs": []
     },
     {
