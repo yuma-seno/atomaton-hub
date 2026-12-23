@@ -284,10 +284,10 @@ index ead6c169..97a994ee 100644
        ) : (
 diff --git a/src/ui/Follow.test.tsx b/src/ui/Follow.test.tsx
 new file mode 100644
-index 00000000..f6d329c6
+index 00000000..eae8857c
 --- /dev/null
 +++ b/src/ui/Follow.test.tsx
-@@ -0,0 +1,144 @@
+@@ -0,0 +1,163 @@
 +// @vitest-environment jsdom
 +// ツリーのフォローと、通知のオン・オフ。
 +import { render } from "preact";
@@ -430,6 +430,25 @@ index 00000000..f6d329c6
 +    if (supported) await until(() => expect(worker.sent.map((s) => s.path)).toContain("/api/config"));
 +    await settle();
 +    expect(toggle()).toBeNull();
++  });
++});
++
++describe("the error banner for notification settings", () => {
++  const banners = () => host.querySelector(".banners")!.textContent;
++
++  it.each(["signed-out", "reauth-required"] as const)("stays quiet while %s", async (authState) => {
++    fakePushBrowser();
++    const away: AuthPort = { ...auth, subscribe: (l) => (l(authState), () => {}) };
++    await act(() => void render(<App source={source} auth={away} clock={() => NOW} loadUser={loadUser} />, host));
++    await settle();
++    expect(banners()).not.toContain("notification settings");
++  });
++
++  it("reports a failed load while signed in", async () => {
++    fakePushBrowser();
++    fakeWorker({ status: { "GET /api/config": 500 } });
++    await mount();
++    await until(() => expect(banners()).toContain("500"));
 +  });
 +});
 diff --git a/src/ui/Header.tsx b/src/ui/Header.tsx
@@ -592,10 +611,10 @@ index ad6bd093..70db30c2 100644
          );
 diff --git a/src/ui/notifySettings.ts b/src/ui/notifySettings.ts
 new file mode 100644
-index 00000000..92dcc576
+index 00000000..ab19f72b
 --- /dev/null
 +++ b/src/ui/notifySettings.ts
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,77 @@
 +// 通知のオン・オフと、ツリーのフォロー。状態は Worker とブラウザが持ち、ここは画面に写すだけ。
 +import { useEffect, useState } from "preact/hooks";
 +import { loadFollows, setFollow } from "../notify/follows";
@@ -625,6 +644,7 @@ index 00000000..92dcc576
 +    action.catch(fail);
 +  };
 +
++  useEffect(() => setError(null), [signedIn]);
 +  useEffect(() => {
 +    setKeys(null);
 +    if (signedIn && user) loadFollows().then(setKeys, fail);
@@ -669,7 +689,8 @@ index 00000000..92dcc576
 +        }),
 +      ),
 +  };
-+  return { follows, push: pushSwitch, error };
++  // App は認証状態が届くまでログイン中とみなすので、トークンの無い読み込みが一度走って失敗する。その失敗は出さない。
++  return { follows, push: pushSwitch, error: signedIn ? error : null };
 +}
 diff --git a/src/ui/style.css b/src/ui/style.css
 index 8ab76171..4b9dd86c 100644
