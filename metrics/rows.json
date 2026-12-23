@@ -1211,6 +1211,31 @@
       ]
     },
     {
+      "path": "sessions/issue-111/reviewer.json",
+      "agent": "reviewer",
+      "messages": 7,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": true,
+      "tools": {},
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-23T16:59:23Z",
+          "ended": "2026-12-23T16:59:24Z",
+          "seconds": 1,
+          "ended_because": "failed",
+          "messages": 7,
+          "compactions": 0,
+          "iterations": 1,
+          "server_calls": {},
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-13/atomaton.json",
       "agent": "atomaton",
       "messages": 27,
