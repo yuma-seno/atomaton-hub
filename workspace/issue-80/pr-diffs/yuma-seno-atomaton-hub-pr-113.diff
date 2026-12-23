@@ -1,17 +1,160 @@
+diff --git a/README.md b/README.md
+index d4ea220b..b09d8d1b 100644
+--- a/README.md
++++ b/README.md
+@@ -6,11 +6,11 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ
+ 
+ ## 構成
+ 
+-- `src/<module>/` — モジュールの境界（auth / data / model / ui）。各フォルダに README がある
++- `src/<module>/` — モジュールの境界（auth / data / model / pwa / ui）。各フォルダに README がある
+ - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
+ - `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期（Cron）を扱う
+ - `migrations/` — D1 のテーブル定義
+-- `public/` — 中身は `dist/` にそのままコピーされる。今は CSP を書いた `_headers` のみ
++- `public/` — 中身は `dist/` にそのままコピーされる。CSP とキャッシュ指定の `_headers`、PWA の `manifest.webmanifest` と `sw.js`
+ - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
+ - ルートの設定ファイル、`index.html`、`.github/**` はビルド・デプロイ・atomaton の仕組みが決まった場所から読むので動かさない
+ 
+diff --git a/index.html b/index.html
+index 8fd1ad7a..177c0621 100644
+--- a/index.html
++++ b/index.html
+@@ -5,6 +5,7 @@
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
++    <link rel="manifest" href="/manifest.webmanifest" />
+     <title>atomaton hub</title>
+   </head>
+   <body>
+diff --git a/public/_headers b/public/_headers
+index c1d95977..632016e0 100644
+--- a/public/_headers
++++ b/public/_headers
+@@ -2,3 +2,9 @@
+   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' https://avatars.githubusercontent.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+   X-Content-Type-Options: nosniff
+   Referrer-Policy: no-referrer
++
++/sw.js
++  Cache-Control: no-cache
++
++/manifest.webmanifest
++  Cache-Control: no-cache
 diff --git a/public/manifest.webmanifest b/public/manifest.webmanifest
 new file mode 100644
-index 00000000..0967ef42
+index 00000000..8841287f
 --- /dev/null
 +++ b/public/manifest.webmanifest
-@@ -0,0 +1 @@
-+{}
+@@ -0,0 +1,10 @@
++{
++  "name": "atomaton hub",
++  "short_name": "hub",
++  "start_url": "/",
++  "display": "standalone",
++  "icons": [
++    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
++    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
++  ]
++}
 diff --git a/public/sw.js b/public/sw.js
 new file mode 100644
-index 00000000..f6324100
+index 00000000..8cd94bd7
 --- /dev/null
 +++ b/public/sw.js
-@@ -0,0 +1 @@
-+for (const type of ["install", "fetch", "push", "notificationclick"]) self.addEventListener(type, () => {});
+@@ -0,0 +1,56 @@
++const CACHE = "shell";
++
++self.addEventListener("install", (event) => {
++  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(["/", "/index.html"])));
++});
++
++self.addEventListener("fetch", (event) => {
++  const { request } = event;
++  const url = new URL(request.url);
++  // GitHub など他オリジンと /api/* は素通しする。利用者ごとの応答をキャッシュに残さない。
++  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
++  event.respondWith(networkFirst(event));
++});
++
++async function networkFirst(event) {
++  const { request } = event;
++  const navigation = request.mode === "navigate";
++  // どの画面も同じ殻なので "/" に置く。URL を鍵にすると /auth/callback の code が残る。
++  const key = navigation ? "/" : request;
++  const cache = await caches.open(CACHE);
++  try {
++    const response = await fetch(request);
++    // 殻の HTML だけでは何も描けないので、読み込んだ JS/CSS も残す。
++    // 画像などをタブで直接開いたときは、殻を上書きしない。
++    if (response.ok && (!navigation || response.headers.get("Content-Type")?.startsWith("text/html"))) {
++      event.waitUntil(cache.put(key, response.clone()));
++    }
++    return response;
++  } catch (error) {
++    const cached = await cache.match(key);
++    if (cached) return cached;
++    throw error;
++  }
++}
++
++function notificationFrom(data) {
++  let message;
++  try {
++    message = data?.json();
++  } catch {
++    // 読めなくても通知は出す。出さないとブラウザが購読を打ち切ることがある。
++  }
++  const { title = "atomaton hub", body, url, tag } = message ?? {};
++  return { title, options: { body, tag, data: { url } } };
++}
++
++self.addEventListener("push", (event) => {
++  const { title, options } = notificationFrom(event.data);
++  event.waitUntil(self.registration.showNotification(title, options));
++});
++
++self.addEventListener("notificationclick", (event) => {
++  event.notification.close();
++  const url = event.notification.data?.url;
++  if (url) event.waitUntil(self.clients.openWindow(url));
++});
+diff --git a/src/main.tsx b/src/main.tsx
+index db1268bf..b8f1c7d4 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -2,6 +2,7 @@ import { render } from "preact";
+ import { completeLogin, githubFetch, logout, startLogin, subscribeAuthState } from "./auth";
+ import { getStoreState, refreshNow, start, subscribeStore } from "./data/store";
+ import type { AppConfig } from "./model/types";
++import { registerServiceWorker } from "./pwa/register";
+ import { App } from "./ui/App";
+ import "./ui/style.css";
+ 
+@@ -23,6 +24,7 @@ async function main() {
+   // 失敗しても画面は出す。未ログインとして見え、ログインをやり直せる。
+   if (location.pathname === "/auth/callback") await completeLogin().catch(() => {});
+   start();
++  registerServiceWorker();
+   render(
+     <App
+       source={source}
+diff --git a/src/pwa/README.md b/src/pwa/README.md
+new file mode 100644
+index 00000000..c483dba1
+--- /dev/null
++++ b/src/pwa/README.md
+@@ -0,0 +1,9 @@
++# pwa
++
++ホーム画面への追加と、通知の受け口。
++
++- `register.ts` — `registerServiceWorker()`。非対応の環境では何もしない
++- `../../public/sw.js` — オフラインの殻、push の表示、通知クリック。ビルドを通らずそのまま配られるので import を使わない
++- `../../public/manifest.webmanifest`
++
++push のペイロードは `{title, body, url, tag}` の JSON。通知を押すと `url` を新しいタブで開く。
 diff --git a/src/pwa/manifest.test.ts b/src/pwa/manifest.test.ts
 new file mode 100644
 index 00000000..f42e971b
@@ -63,11 +206,14 @@ index 00000000..153c59df
 +});
 diff --git a/src/pwa/register.ts b/src/pwa/register.ts
 new file mode 100644
-index 00000000..bc552e14
+index 00000000..50f247a7
 --- /dev/null
 +++ b/src/pwa/register.ts
-@@ -0,0 +1 @@
-+export function registerServiceWorker(): void {}
+@@ -0,0 +1,4 @@
++export function registerServiceWorker(): void {
++  // 登録できなくても画面はそのまま使える。
++  if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
++}
 diff --git a/src/pwa/sw.test.ts b/src/pwa/sw.test.ts
 new file mode 100644
 index 00000000..85b76bea
