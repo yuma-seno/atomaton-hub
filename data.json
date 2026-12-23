@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T19:18:27.788Z",
+  "generatedAt": "2026-12-23T19:21:04.212Z",
   "runNumber": "204",
   "truncated": [],
   "issues": [
@@ -124,13 +124,13 @@
                   "title": "Push 購読・フォローの保存（D1 マイグレーションと /api）",
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/112",
                   "state": "OPEN",
-                  "turnState": "needs",
+                  "turnState": "running",
                   "draft": false,
                   "checks": "SUCCESS",
                   "labels": [
-                    "atomaton/waiting-for-person"
+                    "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T19:18:27Z",
+                  "updatedAt": "2026-12-23T19:20:53Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -228,22 +228,18 @@
                   "url": "https://github.com/yuma-seno/atomaton-hub/pull/115",
                   "state": "OPEN",
                   "turnState": "running",
-                  "draft": true,
-                  "checks": "FAILURE",
+                  "draft": false,
+                  "checks": "NONE",
                   "labels": [
                     "atomaton/in-progress"
                   ],
-                  "updatedAt": "2026-12-23T19:18:25Z",
+                  "updatedAt": "2026-12-23T19:21:01Z",
                   "author": {
                     "login": "github-actions",
                     "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
                   },
-                  "commenters": [
-                    {
-                      "login": "yuma-seno",
-                      "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-                    }
-                  ],
+                  "commenters": [],
+                  "agent": "engineer",
                   "issues": [
                     110
                   ]
