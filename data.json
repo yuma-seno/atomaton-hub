@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T19:24:45.536Z",
-  "runNumber": "206",
+  "generatedAt": "2026-12-23T19:24:54.106Z",
+  "runNumber": "207",
   "truncated": [],
   "issues": [
     {
@@ -792,9 +792,11 @@
       "number": 118,
       "title": "engineer が push してドラフトを解除した後、検証が緑でも reviewer が起動しない（#112）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/118",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -806,7 +808,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-23T19:23:11Z",
+      "updatedAt": "2026-12-23T19:24:52Z",
       "prs": []
     },
     {
