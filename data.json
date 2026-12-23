@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-23T13:24:41.718Z",
-  "runNumber": "157",
+  "generatedAt": "2026-12-23T13:25:19.132Z",
+  "runNumber": "158",
   "truncated": [],
   "issues": [
     {
@@ -76,6 +76,31 @@
           "parent": 80,
           "children": [
             {
+              "number": 100,
+              "title": "修正: 同期の取得を repo_id で行い、改名・同名作り直しで別リポジトリの data.json が入らないようにする",
+              "url": "https://github.com/yuma-seno/atomaton-hub/issues/100",
+              "state": "running",
+              "subtreeState": "running",
+              "labels": [
+                "atomaton/in-progress",
+                "atomaton/sub-issue",
+                "atomaton/launched"
+              ],
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "parent": 81,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-23T13:25:17Z",
+              "prs": []
+            },
+            {
               "number": 88,
               "title": "FE: src/data/store.ts を Worker API 読みに切り替え、GitHub contents API 直読みを削除",
               "url": "https://github.com/yuma-seno/atomaton-hub/issues/88",
@@ -98,30 +123,6 @@
                 "total": 0
               },
               "updatedAt": "2026-12-23T13:24:39Z",
-              "prs": []
-            },
-            {
-              "number": 100,
-              "title": "修正: 同期の取得を repo_id で行い、改名・同名作り直しで別リポジトリの data.json が入らないようにする",
-              "url": "https://github.com/yuma-seno/atomaton-hub/issues/100",
-              "state": "open",
-              "subtreeState": "open",
-              "labels": [
-                "atomaton/sub-issue",
-                "atomaton/launched"
-              ],
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "parent": 81,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-23T13:24:06Z",
               "prs": []
             },
             {
