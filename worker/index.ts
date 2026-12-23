@@ -9,11 +9,13 @@ const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 import type { AppConfig } from "../src/model/types";
 import { authorize, type VisibleSnapshots } from "./access";
 import { GitHubError } from "./github";
+import { PUSH_ROUTES } from "./push_api";
 import { sync, type SyncEnv } from "./sync";
 
 export interface Env extends SyncEnv {
   GITHUB_APP_SLUG: string;
   GITHUB_CLIENT_SECRET: string; // secret: wrangler secret put
+  VAPID_PUBLIC_KEY?: string; // secret: wrangler secret put
 }
 
 /** body は JSON の文字列。 */
@@ -107,15 +109,24 @@ async function exchange(env: Env, params: Record<string, string>): Promise<Respo
   });
 }
 
+function bearer(request: Request): string | undefined {
+  return /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+}
+
+/** GitHub での確認に失敗したときの応答。 */
+function unverified(e: unknown): Response {
+  return e instanceof GitHubError && e.status === 401 ? fail(401, "unauthorized") : fail(502, "upstream_error");
+}
+
 /** repo があれば本文、無ければ一覧。 */
 async function snapshots(request: Request, env: Env, repo: string | undefined): Promise<Response> {
-  const token = /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  const token = bearer(request);
   if (token === undefined) return fail(401, "unauthorized");
   let visible: VisibleSnapshots;
   try {
     visible = await authorize(env.DB, token);
   } catch (e) {
-    return e instanceof GitHubError && e.status === 401 ? fail(401, "unauthorized") : fail(502, "upstream_error");
+    return unverified(e);
   }
   if (repo === undefined) return json({ snapshots: await visible.list() });
   const data = await visible.data(repo);
@@ -131,24 +142,42 @@ export default {
     const isPost = pathname === "/api/token" || pathname === "/api/refresh";
     const repo = /^\/api\/snapshots\/([^/]+\/[^/]+)$/.exec(pathname)?.[1];
     const isSnapshots = pathname === "/api/snapshots" || repo !== undefined;
-    if (pathname !== "/api/config" && !isPost && !isSnapshots) return fail(404, "not_found");
-    const method = isPost ? "POST" : "GET";
-    if (request.method !== method) {
+    const push = PUSH_ROUTES[pathname];
+    if (pathname !== "/api/config" && !isPost && !isSnapshots && !push) return fail(404, "not_found");
+    const methods = push ? Object.keys(push) : [isPost ? "POST" : "GET"];
+    if (!methods.includes(request.method)) {
       return new Response(JSON.stringify({ error: "method_not_allowed" }), {
         status: 405,
-        headers: { "content-type": "application/json", allow: method },
+        headers: { "content-type": "application/json", allow: methods.join(", ") },
       });
     }
 
     const origin = request.headers.get("origin");
-    if (origin !== null ? origin !== url.origin : isPost) return fail(403, "forbidden");
+    if (origin !== null ? origin !== url.origin : request.method !== "GET") return fail(403, "forbidden");
 
     if (pathname === "/api/config") {
-      const config: AppConfig = { clientId: env.GITHUB_CLIENT_ID, appSlug: env.GITHUB_APP_SLUG };
+      const config: AppConfig = {
+        clientId: env.GITHUB_CLIENT_ID,
+        appSlug: env.GITHUB_APP_SLUG,
+        vapidPublicKey: env.VAPID_PUBLIC_KEY || null,
+      };
       return json(config);
     }
 
     if (isSnapshots) return snapshots(request, env, repo);
+
+    if (push) {
+      const token = bearer(request);
+      if (token === undefined) return fail(401, "unauthorized");
+      const body = request.method === "GET" ? {} : await readJson(request);
+      if (body === null) return fail(400, "invalid_request");
+      try {
+        const reply = await push[request.method](env.DB, token, body);
+        return json(reply.body, reply.status);
+      } catch (e) {
+        return unverified(e);
+      }
+    }
 
     const body = await readJson(request);
     if (body === null) return fail(400, "invalid_request");

@@ -59,10 +59,10 @@ const issue = (number: number, author: string | null, children: unknown[] = []) 
   children,
 });
 
-async function seedRepo(id: number, name: string, issues: unknown[]) {
+async function seedRepo(id: number, name: string, issues: unknown[], unlinkedPrs: unknown[] = []) {
   await db
     .prepare("INSERT INTO repos (installation_id, repo_id, full_name, data, checked_at) VALUES (1, ?, ?, ?, 0)")
-    .bind(id, name, JSON.stringify({ schemaVersion: 2, issues, unlinkedPrs: [] }))
+    .bind(id, name, JSON.stringify({ schemaVersion: 2, issues, unlinkedPrs }))
     .run();
 }
 
@@ -74,7 +74,8 @@ beforeEach(async () => {
   githubStatus = null;
   vi.stubGlobal("fetch", fakeGitHub);
   env = { DB: db, GITHUB_CLIENT_ID: "cid", GITHUB_APP_SLUG: "my-app", GITHUB_CLIENT_SECRET: "s3cret-value" };
-  await seedRepo(10, "o/a", [issue(1, "alice", [issue(2, "alice")]), issue(3, "bob"), issue(4, null)]);
+  const unlinkedPr = { ...issue(5, "alice"), turnState: "open" };
+  await seedRepo(10, "o/a", [issue(1, "alice", [issue(2, "alice")]), issue(3, "bob"), issue(4, null)], [unlinkedPr]);
   await seedRepo(20, "o/hidden", [issue(1, "alice")]);
 });
 
@@ -184,6 +185,7 @@ describe("フォロー", () => {
     ["作成者が別の人", "o/a#3"],
     ["作成者が不明", "o/a#4"],
     ["根ではない子 Issue", "o/a#2"],
+    ["自分が作った、issue に紐づかない PR", "o/a#5"],
     ["存在しない番号", "o/a#99"],
     ["トークンで見えない repo", "o/hidden#1"],
     ["保存していない repo", "o/none#1"],
