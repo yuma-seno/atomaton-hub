@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #88: FE: src/data/store.ts を Worker API 読みに切り替え、GitHub contents API 直読みを削除\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #81\n\n## 目的\nFE（ブラウザ）が GitHub の `contents` API を直接呼ばず、Worker の `/api/snapshots` から読む。\n\n## 前提（子 issue #87 の成果）\n- `GET /api/snapshots`（一覧: `repo`、`content_hash`、`changed_at`、`checked_at`、`last_error`）\n- `GET /api/snapshots/{owner}/{repo}`（`data.json` 本文。権限がなければ 404）\n- 認可は `Authorization: Bearer <ユーザートークン>`。\n\n## 判断（持ち主の決定。変更不可）\n- 保存して配るのは `data.json`。`index.html` は使わない。\n- `Node` の形（`src/model/types.ts`）は変えない。\n\n## 決定済み\n- 一覧を 60 秒ごとに読み、`content_hash` が変わったリポジトリだけ本文を取る。\n- `data.json` をパースして `Node` にする。hub のパーサは、atomaton が書く `schemaVersion` 形式を読めるように直す（現状は `version: 1` と `roots` を要求し、いつも不一致で失敗している）。どの形を受けるかは、atomaton 側の出力（`yuma-seno/atomaton#2071` で HTML が `data.json` を読む形に変わる件を含む）を確かめて決める。\n- `githubFetch` は `api.github.com` 専用なので、`src/auth` に Worker 用の関数を足す（ユーザートークンを送る）。\n- 発見（`/user/installations`）と repo 単位の `contents` 取得は FE から消す。\n- `src/data/cache.ts` と既存の rate limit 処理は、不要になるものを削る。\n\n## 受け入れ条件\n- `src/data/store.ts` から `contents` API の呼び出しが消えている（`grep -n \"contents\" src/data/store.ts` が 0 件）。\n- Worker API が 404 や失敗を返したとき、既存の UI が壊れず `lastError` に理由が出る。\n- 変わっていないリポジトリは本文を再取得しない（テストで確認）。\n\n## テスト\n- `src/data/store.test.ts` を Worker API のモックに書き換える。`contents` のルートを使う既存テストは、対応するものに置き換えるか削る。\n- `content_hash` が同じなら本文を取らないこと。変わったら取ること。\n\n## 閉じる条件\nこの issue のブランチ（`atomaton/issue-81`）に、この issue の PR がマージされ、そのブランチ上で `store.ts` から `contents` 呼び出しが消え、テストが通り、`npm test` と `npm run build` が通っていること。\n\n## 依存\n子 issue #87 が merge された後に着手する。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-88",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-22T16:19:36Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "55ca9fe250aa12e7d3a84b6332f42153f26f0697ce203603d765962270ca6413",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
