@@ -1,5 +1,32 @@
+diff --git a/README.md b/README.md
+index 50032c96..1d815956 100644
+--- a/README.md
++++ b/README.md
+@@ -44,6 +44,7 @@ Worker の Cron が 30 分ごとに GitHub App として GitHub を読み、D1 
+ 
+ - 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json` の原文。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
+ - あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。閲覧の認可結果として、利用者トークンの SHA-256 と見えるリポジトリの ID を 10 分間の期限付きで保存する（期限切れの行は、次に誰かの認可を確認したときに削除する）。
++- 根の Issue を作った人（bot を除く）は、そのツリーを自動でフォローする。外したツリーは、「Follow」を押すまで自動では戻らない。フォローと解除の記録は、アンインストールしても残る。
+ - 行のキーはアカウント（installation）ごとに分ける。
+ - アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
+ - `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
+diff --git a/migrations/0004_follow_opt_outs.sql b/migrations/0004_follow_opt_outs.sql
+new file mode 100644
+index 00000000..6f50cfbe
+--- /dev/null
++++ b/migrations/0004_follow_opt_outs.sql
+@@ -0,0 +1,9 @@
++-- 利用者が外したフォロー。同期の自動フォローは、ここにあるツリーを足さない。
++CREATE TABLE follow_opt_outs (
++  login TEXT NOT NULL,
++  -- follows の root_key と違い ID で持つ。改名や移管の後も外れたままにするため。
++  repo_id INTEGER NOT NULL,
++  -- 根 Issue の番号。
++  number INTEGER NOT NULL,
++  PRIMARY KEY (login, repo_id, number)
++);
 diff --git a/src/ui/Follow.test.tsx b/src/ui/Follow.test.tsx
-index 547c0a1..eb713b0 100644
+index 547c0a1f..eb713b0f 100644
 --- a/src/ui/Follow.test.tsx
 +++ b/src/ui/Follow.test.tsx
 @@ -81,7 +81,8 @@ describe("following a tree", () => {
@@ -25,9 +52,43 @@ index 547c0a1..eb713b0 100644
    });
  
    it("shows a refused follow in a banner and keeps the button as it was", async () => {
+diff --git a/src/ui/README.md b/src/ui/README.md
+index 53c893b5..82c40d54 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -8,7 +8,7 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何
+ - Issue の作成は、ヘッダー右上の「New Issue」（`NewIssueDialog.tsx` でリポジトリを選ぶ）と、リポ見出し・カードの「+」リンク。どちらも GitHub 標準の作成画面を新しいタブで開くだけで、API は呼ばない。
+ - 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。リポ 1 つの取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。一覧（または利用者の確認）の失敗だけは理由をバナーに出す。
+ - 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Updating n/m」を出し、無いときだけ骨組み（`Skeleton`）。
+-- 通知のオン・オフ（メニュー ⋯）と、自分が作った根 Issue の行の Follow / Unfollow は `notifySettings.ts`。失敗はバナーに出す。
++- 通知のオン・オフ（メニュー ⋯）と、自分が作った根 Issue の行の Follow / Following（押すと外れる）は `notifySettings.ts`。失敗はバナーに出す。
+ - `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
+ - `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ。
+ - 他リポ由来の文字列はテキストノードでだけ描く。リンク先は `derive.nodeUrl` / `derive.newIssueUrl` が作った URL だけ。
+diff --git a/src/ui/Rows.tsx b/src/ui/Rows.tsx
+index 1f611d5a..eaf1a8fd 100644
+--- a/src/ui/Rows.tsx
++++ b/src/ui/Rows.tsx
+@@ -114,12 +114,15 @@ function Note(props: { item: TreeItem; onTogglePrs?: (key: string) => void }) {
+ }
+ 
+ function FollowButton(props: { follows: Follows; rootKey: string; number: number }) {
+-  const label = props.follows.keys.has(props.rootKey) ? "Unfollow" : "Follow";
++  const following = props.follows.keys.has(props.rootKey);
++  const label = following ? "Following" : "Follow";
+   return (
+     <button
+       type="button"
+       class="follow"
+       aria-label={`${label} #${props.number}`}
++      aria-pressed={following}
++      title={following ? "Unfollow" : undefined}
+       onClick={(ev) => {
+         ev.stopPropagation();
+         props.follows.toggle(props.rootKey);
 diff --git a/worker/follow.test.ts b/worker/follow.test.ts
 new file mode 100644
-index 0000000..c0067cd
+index 00000000..c0067cd1
 --- /dev/null
 +++ b/worker/follow.test.ts
 @@ -0,0 +1,241 @@
@@ -272,3 +333,107 @@ index 0000000..c0067cd
 +    expect(await follows("alice")).toEqual(["o/a#1"]);
 +  });
 +});
+diff --git a/worker/push_api.ts b/worker/push_api.ts
+index 37b250bd..44401849 100644
+--- a/worker/push_api.ts
++++ b/worker/push_api.ts
+@@ -75,17 +75,36 @@ const follow: Handler = async (db, token, { root_key }) => {
+   const mine =
+     result.ok && result.snapshot.roots.some((n) => n.kind === "issue" && n.number === Number(number) && n.author === login);
+   if (!mine) return forbidden;
+-  await db
+-    .prepare("INSERT OR IGNORE INTO follows (login, root_key, created_at) VALUES (?, ?, ?)")
+-    .bind(login, rootKey, new Date().toISOString())
+-    .run();
++  await db.batch([
++    db
++      .prepare(
++        "DELETE FROM follow_opt_outs WHERE login = ? AND number = ? " +
++          "AND repo_id IN (SELECT repo_id FROM repos WHERE full_name = ?)",
++      )
++      .bind(login, Number(number), repo),
++    db
++      .prepare("INSERT OR IGNORE INTO follows (login, root_key, created_at) VALUES (?, ?, ?)")
++      .bind(login, rootKey, new Date().toISOString()),
++  ]);
+   return ok();
+ };
+ 
+ const unfollow: Handler = async (db, token, { root_key }) => {
+-  if (!filled(root_key) || !ROOT_KEY.test(root_key)) return invalid;
++  const parsed = filled(root_key) ? ROOT_KEY.exec(root_key) : null;
++  if (parsed === null) return invalid;
++  const [rootKey, repo, number] = parsed;
+   const login = await loginOf(token);
+-  await db.prepare("DELETE FROM follows WHERE login = ? AND root_key = ?").bind(login, root_key).run();
++  await db.batch([
++    // 印はフォローしていた行からだけ作る。任意の root_key を送って行を増やせないように。
++    db
++      .prepare(
++        "INSERT OR IGNORE INTO follow_opt_outs (login, repo_id, number) " +
++          "SELECT f.login, r.repo_id, ?3 FROM follows f JOIN repos r ON r.full_name = ?4 " +
++          "WHERE f.login = ?1 AND f.root_key = ?2",
++      )
++      .bind(login, rootKey, Number(number), repo),
++    db.prepare("DELETE FROM follows WHERE login = ? AND root_key = ?").bind(login, rootKey),
++  ]);
+   return ok();
+ };
+ 
+diff --git a/worker/sync.ts b/worker/sync.ts
+index e043a3ae..7ca77eba 100644
+--- a/worker/sync.ts
++++ b/worker/sync.ts
+@@ -1,4 +1,4 @@
+-// Cron 1 回分の同期。installations の発見 → 古い順に data.json を条件付きで取得して D1 に置く。
++// Cron 1 回分の同期。installations の発見 → 古い順に data.json を条件付きで取得して D1 に置く → 根の作成者を自動でフォローする。
+ import { appJwt, GitHubError, RateLimited, Requests } from "./github";
+ 
+ export interface SyncEnv {
+@@ -9,7 +9,7 @@ export interface SyncEnv {
+ 
+ // 無料プランは 1 回の実行につき、外部への要求が 50、D1 の問い合わせが 50、CPU が 10ms。
+ const MAX_REQUESTS = 45;
+-// D1 の問い合わせは batch の中の文も 1 つと数えて、最悪で 4 + 3 * MAX_DISCOVERIES + MAX_REPOS = 48。
++// D1 の問い合わせは batch の中の文も 1 つと数えて、最悪で 5 + 3 * MAX_DISCOVERIES + MAX_REPOS = 49。
+ // どちらかを増やすときは 50 以内か数え直す。
+ const MAX_DISCOVERIES = 8;
+ const MAX_REPOS = 20;
+@@ -161,6 +161,31 @@ class Run {
+     }
+   }
+ 
++  /**
++   * 人が作った根 Issue を作成者のフォローにする。作成者が外したもの（follow_opt_outs）は足さない。
++   * 読み直した data.json だけを対象にしないのは、改名の後の 304 や、この機能より前に保存した行も拾うため。
++   * SQL の中で読むのは Worker の CPU を使わないため。1 件の壊れた値で文全体が失敗しないように CASE で除く。
++   */
++  async followRootAuthors(): Promise<void> {
++    await this.db
++      .prepare(
++        "INSERT OR IGNORE INTO follows (login, root_key, created_at) " +
++          "SELECT author, full_name || '#' || number, ?1 FROM (" +
++          "SELECT repo_id, full_name, issue ->> '$.number' AS number, issue ->> '$.author.login' AS author, " +
++          "coalesce(issue ->> '$.author.avatarUrl', '') AS avatar FROM (" +
++          "SELECT r.repo_id, r.full_name, CASE WHEN i.type = 'object' THEN i.value ELSE '{}' END AS issue " +
++          "FROM repos r, json_each(CASE WHEN json_valid(r.data) THEN r.data ELSE '{}' END, '$.issues') i " +
++          "WHERE r.excluded = 0)) AS root " +
++          "WHERE author IS NOT NULL AND number IS NOT NULL " +
++          // bot の login は data.json では [bot] が付かないことがある。GitHub App のアイコンは /in/ の下にある。
++          "AND author NOT LIKE '%[bot]' AND avatar NOT LIKE 'https://avatars.githubusercontent.com/in/%' " +
++          "AND NOT EXISTS (SELECT 1 FROM follow_opt_outs o " +
++          "WHERE o.login = root.author AND o.repo_id = root.repo_id AND o.number = root.number)",
++      )
++      .bind(new Date().toISOString())
++      .run();
++  }
++
+   /** checked_at は必ず進める。失敗し続けるリポが順番の先頭に居座らないように。 */
+   private async record(repo: Repo, set: string, ...values: unknown[]): Promise<void> {
+     await this.db
+@@ -202,4 +227,5 @@ export async function sync(env: SyncEnv): Promise<void> {
+   const run = new Run(env.DB, await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now()));
+   await run.discover();
+   await run.fetchOldest();
++  await run.followRootAuthors();
+ }
