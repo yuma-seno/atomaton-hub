@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T00:35:44.972Z",
+  "generatedAt": "2026-12-24T00:38:04.567Z",
   "fullReadAt": "2026-12-24T00:15:12.066Z",
   "runNumber": "247",
   "truncated": [],
@@ -31,10 +31,9 @@
           "number": 105,
           "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
-          "state": "running",
-          "subtreeState": "running",
+          "state": "done",
+          "subtreeState": "done",
           "labels": [
-            "atomaton/in-progress",
             "atomaton/sub-issue",
             "atomaton/launched"
           ],
@@ -291,7 +290,7 @@
             "done": 5,
             "total": 5
           },
-          "updatedAt": "2026-12-24T00:35:23Z",
+          "updatedAt": "2026-12-24T00:38:02Z",
           "prs": [
             {
               "number": 126,
@@ -782,10 +781,10 @@
         }
       ],
       "progress": {
-        "done": 4,
+        "done": 5,
         "total": 5
       },
-      "updatedAt": "2026-12-24T00:14:22Z",
+      "updatedAt": "2026-12-24T00:37:59Z",
       "prs": []
     },
     {
