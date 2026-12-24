@@ -1,43 +1,19 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T05:37:28.535Z",
+  "generatedAt": "2026-12-24T05:39:34.727Z",
   "fullReadAt": "2026-12-24T05:06:46.455Z",
   "runNumber": "279",
   "truncated": [],
   "issues": [
     {
-      "number": 121,
-      "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
+      "number": 80,
+      "title": "githubとの同期をworker側で行うようにする",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
       "state": "needs",
       "subtreeState": "needs",
       "labels": [
         "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-23T21:40:57Z",
-      "prs": []
-    },
-    {
-      "number": 80,
-      "title": "githubとの同期をworker側で行うようにする",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -855,7 +831,7 @@
         "done": 6,
         "total": 6
       },
-      "updatedAt": "2026-12-24T05:36:48Z",
+      "updatedAt": "2026-12-24T05:39:33Z",
       "prs": [
         {
           "number": 132,
@@ -898,6 +874,30 @@
           ]
         }
       ]
+    },
+    {
+      "number": 121,
+      "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-23T21:40:57Z",
+      "prs": []
     },
     {
       "number": 118,
