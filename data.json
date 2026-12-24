@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T16:55:09.768Z",
+  "generatedAt": "2026-12-24T16:57:06.727Z",
   "fullReadAt": "2026-12-24T16:06:51.918Z",
   "runNumber": "284",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 80,
       "title": "githubとの同期をworker側で行うようにする",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -907,7 +907,7 @@
         "done": 6,
         "total": 6
       },
-      "updatedAt": "2026-12-24T16:54:26Z",
+      "updatedAt": "2026-12-24T16:57:04Z",
       "prs": [
         {
           "number": 140,
