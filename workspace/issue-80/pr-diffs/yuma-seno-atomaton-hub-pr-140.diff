@@ -1,0 +1,62 @@
+diff --git a/worker/notify.test.ts b/worker/notify.test.ts
+index bb047f95..b23afd20 100644
+--- a/worker/notify.test.ts
++++ b/worker/notify.test.ts
+@@ -96,15 +96,14 @@ interface Issue {
+   number: number;
+   state?: "needs" | "running" | "open" | "done";
+   author?: string;
+-  /** 本体がまだ書かない項目。形は notify.ts が読むもの。 */
+-  lastHumanComment?: { login?: string; at: string };
++  lastHumanComment?: { login?: string; at: string } | null;
+   children?: Issue[];
+   prs?: Pr[];
+ }
+ 
+-type Pr = Pick<Issue, "number" | "state" | "author">;
++type Pr = Pick<Issue, "number" | "state" | "author" | "lastHumanComment">;
+ 
+-const prJson = ({ number, state = "open", author = "alice" }: Pr): object => ({
++const prJson = ({ number, state = "open", author = "alice", lastHumanComment }: Pr): object => ({
+   number,
+   title: `pr ${number}`,
+   turnState: state,
+@@ -112,6 +111,7 @@ const prJson = ({ number, state = "open", author = "alice" }: Pr): object => ({
+   author: { login: author },
+   agent: null,
+   commenters: [],
++  ...(lastHumanComment !== undefined ? { lastHumanComment } : {}),
+ });
+ 
+ const issueJson = ({ number, state = "open", author = "alice", lastHumanComment, children = [], prs = [] }: Issue): object => ({
+@@ -365,6 +365,30 @@ describe("人間コメントの通知", () => {
+     await notifyAfterSync(env);
+     expect(send).not.toHaveBeenCalled();
+   });
++
++  it("ツリー内の PR へのコメントは、PR の URL で送る", async () => {
++    const tree = (lastHumanComment: Pr["lastHumanComment"]): Issue => ({
++      number: 1,
++      children: [{ number: 2, prs: [{ number: 5, lastHumanComment }] }],
++    });
++    await followed(tree(null));
++    await synced(tree({ login: "bob", at: later }));
++
++    await notifyAfterSync(env);
++    await notifyAfterSync(env);
++
++    expect(sent()).toEqual([["alice", "comment:o/a#5"]]);
++    expect(send.mock.calls[0][1]).toMatchObject({ title: "コメント: pr 5", url: "https://github.com/o/a/pull/5" });
++  });
++
++  it("PR の項目が null から古いコメントに変わっても送らない", async () => {
++    await followed({ number: 1, prs: [{ number: 5, lastHumanComment: null }] });
++    await synced({ number: 1, prs: [{ number: 5, lastHumanComment: { login: "bob", at: at(NOW - MINUTE) } }] });
++
++    await notifyAfterSync(env);
++
++    expect(send).not.toHaveBeenCalled();
++  });
+ });
+ 
+ // ---------------------------------------------------------------- 閲覧権限
