@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T00:16:26.720Z",
+  "generatedAt": "2026-12-24T00:21:27.203Z",
   "fullReadAt": "2026-12-24T00:15:12.066Z",
   "runNumber": "243",
   "truncated": [],
@@ -43,7 +43,7 @@
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
-          "agent": "atomaton",
+          "agent": "engineer",
           "parent": 80,
           "children": [
             {
@@ -291,8 +291,27 @@
             "done": 5,
             "total": 5
           },
-          "updatedAt": "2026-12-24T00:15:59Z",
+          "updatedAt": "2026-12-24T00:20:50Z",
           "prs": [
+            {
+              "number": 126,
+              "title": "test: サインアウト中に通知設定のバナーが出ないことを、失敗を起こして確かめる",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/126",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "PENDING",
+              "labels": [],
+              "updatedAt": "2026-12-24T00:20:48Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "issues": [
+                105
+              ]
+            },
             {
               "number": 125,
               "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
