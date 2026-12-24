@@ -1,19 +1,97 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T01:55:31.882Z",
+  "generatedAt": "2026-12-24T01:59:26.881Z",
   "fullReadAt": "2026-12-24T01:07:28.700Z",
-  "runNumber": "253",
+  "runNumber": "105",
   "truncated": [],
   "issues": [
     {
-      "number": 80,
-      "title": "githubとの同期をworker側で行うようにする",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
+      "number": 118,
+      "title": "engineer が push してドラフトを解除した後、検証が緑でも reviewer が起動しない（#112）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/118",
       "state": "needs",
       "subtreeState": "needs",
       "labels": [
         "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [
+        {
+          "login": "yuma-seno",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+        }
+      ],
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-23T22:39:22Z",
+      "prs": [
+        {
+          "number": 119,
+          "title": "engineer: tests-first draft flow ends with /reviewer so the reviewer starts after a push (#118)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/119",
+          "state": "CLOSED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-23T22:31:21Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "agent": "reviewer",
+          "issues": [
+            118
+          ]
+        }
+      ]
+    },
+    {
+      "number": 121,
+      "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-23T21:40:57Z",
+      "prs": []
+    },
+    {
+      "number": 80,
+      "title": "githubとの同期をworker側で行うようにする",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -785,7 +863,7 @@
         "done": 5,
         "total": 5
       },
-      "updatedAt": "2026-12-24T01:55:30Z",
+      "updatedAt": "2026-12-24T01:59:25Z",
       "prs": [
         {
           "number": 128,
@@ -808,84 +886,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 118,
-      "title": "engineer が push してドラフトを解除した後、検証が緑でも reviewer が起動しない（#112）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/118",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [
-        {
-          "login": "yuma-seno",
-          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-        }
-      ],
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-23T22:39:22Z",
-      "prs": [
-        {
-          "number": 119,
-          "title": "engineer: tests-first draft flow ends with /reviewer so the reviewer starts after a push (#118)",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/119",
-          "state": "CLOSED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-23T22:31:21Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
-          "agent": "reviewer",
-          "issues": [
-            118
-          ]
-        }
-      ]
-    },
-    {
-      "number": 121,
-      "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-23T21:40:57Z",
-      "prs": []
     },
     {
       "number": 92,
