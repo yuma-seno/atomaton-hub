@@ -3,6 +3,7 @@
 import { createHmac } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
+import { countingD1 } from "./fixtures/d1";
 import { FakeGitHub } from "./fixtures/github";
 import worker, { type Env } from "./index";
 
@@ -258,13 +259,13 @@ describe("インストール", () => {
   it("リポジトリが多くても 1 回の要求は 50 未満で、残りは Cron が取得する", async () => {
     const names = Array.from({ length: 60 }, (_, i) => `o/r${String(i).padStart(2, "0")}`);
     github.install(1, ...names);
-    let queries = 0;
-    env.DB = { prepare: (sql: string) => (queries++, db.prepare(sql)), batch: db.batch.bind(db) } as D1Database;
+    const d1 = countingD1(db);
+    env.DB = d1.db;
 
     await installation("created");
 
     expect(github.reads().length).toBeGreaterThan(0);
-    expect(github.sent.length + queries).toBeLessThan(50);
+    expect(github.sent.length + d1.executed()).toBeLessThan(50);
     const complete = async () => (await rows()).filter((r) => r.data !== null).length === names.length;
     for (let run = 1; run <= 10 && !(await complete()); run++) await cron(NOW + run * CYCLE);
     expect(await complete()).toBe(true);

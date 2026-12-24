@@ -2,6 +2,7 @@
 // D1 は batch を 1 件と数えるが、ここでは文を 1 つずつ数えて厳しい側に置く。
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
+import { countingD1 } from "./fixtures/d1";
 import { FakeGitHub } from "./fixtures/github";
 import worker, { type Env } from "./index";
 import { sendWebPush } from "./webpush";
@@ -17,7 +18,7 @@ let db: D1Database;
 let dispose: () => Promise<void>;
 let github: FakeGitHub;
 let privateKey: string;
-let queries: number;
+let d1: ReturnType<typeof countingD1>;
 let env: Env & { VAPID_PRIVATE_KEY: string; VAPID_SUBJECT: string };
 
 beforeAll(async () => {
@@ -51,9 +52,9 @@ beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   send.mockReset();
   send.mockResolvedValue({ status: 201 });
-  queries = 0;
+  d1 = countingD1(db);
   env = {
-    DB: { prepare: (sql: string) => (queries++, db.prepare(sql)), batch: (s: D1PreparedStatement[]) => db.batch(s) } as D1Database,
+    DB: d1.db,
     GITHUB_CLIENT_ID: "cid",
     GITHUB_APP_SLUG: "my-app",
     GITHUB_CLIENT_SECRET: "s3cret-value",
@@ -78,8 +79,8 @@ afterEach(async () => {
 async function cron(run: number): Promise<number> {
   const at = NOW + run * CYCLE;
   vi.setSystemTime(at);
-  const before = github.sent.length + send.mock.calls.length;
-  queries = 0;
+  const count = () => github.sent.length + send.mock.calls.length + d1.executed();
+  const before = count();
   const pending: Promise<unknown>[] = [];
   await (worker as ExportedHandler<Env>).scheduled!(
     { scheduledTime: at, cron: "*/30 * * * *", noRetry: () => {} },
@@ -87,7 +88,7 @@ async function cron(run: number): Promise<number> {
     { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException: () => {} } as unknown as ExecutionContext,
   );
   await Promise.all(pending);
-  return github.sent.length + send.mock.calls.length - before + queries;
+  return count() - before;
 }
 
 /** number 番から count 件の「手が必要」な Issue を持つ data.json。 */
@@ -151,4 +152,23 @@ describe("Cron 1 回の外部要求は 50 未満", () => {
     expect(new Set(kept()).size).toBe(repos.length);
     expect(kept()).toHaveLength(repos.length);
   }, 60_000);
+
+  it("一覧が何ページもあっても超えず、最後まで取得して通知する", async () => {
+    // リポジトリの一覧が 10 ページ（今の上限いっぱい）になる installation を並べる。
+    github.pageSize = 3;
+    const repos: string[] = [];
+    for (let id = 1; id <= 3; id++) {
+      const names = Array.from({ length: 30 }, (_, i) => `u${id}/r${String(i).padStart(2, "0")}`);
+      github.install(id, ...names);
+      names.forEach((n) => (github.repo(n).data = needs(1)));
+      repos.push(...names);
+    }
+    await subscribe("https://push.example.com/1");
+
+    await runUntil(() => send.mock.calls.length >= repos.length, 40);
+
+    expect(github.reads()).toEqual(expect.arrayContaining(repos));
+    expect(new Set(delivered()).size).toBe(repos.length);
+    expect(delivered()).toHaveLength(repos.length);
+  }, 120_000);
 });
