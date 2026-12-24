@@ -1,0 +1,752 @@
+diff --git a/scripts/deploy.test.ts b/scripts/deploy.test.ts
+index b6b816cf..b7b335f0 100644
+--- a/scripts/deploy.test.ts
++++ b/scripts/deploy.test.ts
+@@ -18,7 +18,8 @@ const dbId = "11111111-2222-4333-8444-555555555555";
+ const otherDb = { uuid: "99999999-9999-4999-8999-999999999999", name: "atomaton-hub-staging" };
+ const hubDb = { uuid: dbId, name: "atomaton-hub" };
+ const vapid = { VAPID_PUBLIC_KEY: "vapid-publ1c", VAPID_PRIVATE_KEY: "vapid-pr1vate" };
+-const required = { HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, ...vapid };
++const webhookSecret = "webhook-s3cret";
++const required = { HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, ...vapid, HUB_GITHUB_WEBHOOK_SECRET: webhookSecret };
+ 
+ let dir: string;
+ 
+@@ -79,6 +80,8 @@ describe("scripts/deploy.sh", () => {
+     ["VAPID_PUBLIC_KEY", ""],
+     ["VAPID_PRIVATE_KEY", undefined],
+     ["VAPID_PRIVATE_KEY", ""],
++    ["HUB_GITHUB_WEBHOOK_SECRET", undefined],
++    ["HUB_GITHUB_WEBHOOK_SECRET", ""],
+   ])("%s が欠けていれば（値: %s）、::error:: を出して何も実行しない", (name, value) => {
+     const env: Record<string, string> = { ...required };
+     if (value === undefined) delete env[name];
+@@ -99,6 +102,7 @@ describe("scripts/deploy.sh", () => {
+       "npx wrangler secret put HUB_GITHUB_APP_PRIVATE_KEY",
+       "npx wrangler secret put VAPID_PUBLIC_KEY",
+       "npx wrangler secret put VAPID_PRIVATE_KEY",
++      "npx wrangler secret put GITHUB_WEBHOOK_SECRET",
+     ]);
+   });
+ 
+@@ -166,12 +170,22 @@ describe("scripts/deploy.sh", () => {
+     expect(read("stdin-VAPID_PRIVATE_KEY")).toBe(vapid.VAPID_PRIVATE_KEY);
+   });
+ 
++  it("Webhook の合言葉を、標準入力で Worker の GITHUB_WEBHOOK_SECRET に登録する", () => {
++    deploy(required);
++    expect(read("stdin-GITHUB_WEBHOOK_SECRET")).toBe(webhookSecret);
++  });
++
++  it("Web Push の連絡先は、本番サイトの https の URL", () => {
++    expect(wranglerConfig).toMatch(/"VAPID_SUBJECT": "https:\/\/atomaton-hub\.yuma-seno\.workers\.dev"/);
++  });
++
+   it("secret の値を出力や引数に出さない", () => {
+     const { output } = deploy({ ...required, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
+     const visible = output + read("calls");
+     expect(visible).not.toContain("client-s3cret");
+     expect(visible).not.toContain("PRIVATE KEY-----");
+     expect(visible).not.toContain(keyBody);
++    expect(visible).not.toContain(webhookSecret);
+     for (const value of Object.values(vapid)) expect(visible).not.toContain(value);
+   });
+ });
+diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
+index 68a7402f..fd1fb377 100644
+--- a/src/ui/App.test.tsx
++++ b/src/ui/App.test.tsx
+@@ -607,6 +607,12 @@ describe("adding and changing repositories", () => {
+     });
+   };
+ 
++  it("the empty panel does not tell a new user to wait 30 minutes", async () => {
++    await mountWith(source({}));
++    expect(compact(host)).toContain("No repositories to show");
++    expect(compact(host)).not.toContain("30 minutes");
++  });
++
+   it("the link lives in the menu and opens installUrl in a new tab; it is absent when unset", async () => {
+     await mountWith(demo());
+     await click(host.querySelector('button[aria-label="Menu"]'));
+diff --git a/worker/budget.test.ts b/worker/budget.test.ts
+new file mode 100644
+index 00000000..4355e2ef
+--- /dev/null
++++ b/worker/budget.test.ts
+@@ -0,0 +1,154 @@
++// Cron 1 回の外部要求の上限（Cloudflare 無料プランは 50）。GitHub への要求、Push の送信、D1 の文を合わせて数える。
++// D1 は batch を 1 件と数えるが、ここでは文を 1 つずつ数えて厳しい側に置く。
++import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
++import { getPlatformProxy } from "wrangler";
++import { FakeGitHub } from "./fixtures/github";
++import worker, { type Env } from "./index";
++import { sendWebPush } from "./webpush";
++
++vi.mock("./webpush", () => ({ sendWebPush: vi.fn() }));
++const send = vi.mocked(sendWebPush);
++
++const MIGRATIONS = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
++const NOW = Date.UTC(2026, 11, 25, 12, 0, 0);
++const CYCLE = 30 * 60_000;
++
++let db: D1Database;
++let dispose: () => Promise<void>;
++let github: FakeGitHub;
++let privateKey: string;
++let queries: number;
++let env: Env & { VAPID_PRIVATE_KEY: string; VAPID_SUBJECT: string };
++
++beforeAll(async () => {
++  const proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
++  db = proxy.env.DB;
++  dispose = proxy.dispose;
++  for (const path of Object.keys(MIGRATIONS).sort()) {
++    const sql = MIGRATIONS[path].replace(/--.*$/gm, "");
++    for (const statement of sql.split(";").map((s) => s.trim()).filter(Boolean)) {
++      await db.prepare(statement).run();
++    }
++  }
++  const pair = (await crypto.subtle.generateKey(
++    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
++    true,
++    ["sign", "verify"],
++  )) as CryptoKeyPair;
++  const der = new Uint8Array((await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer);
++  privateKey = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----\n`;
++}, 60_000);
++
++afterAll(async () => {
++  await dispose?.();
++});
++
++beforeEach(() => {
++  vi.useFakeTimers({ toFake: ["Date"] });
++  github = new FakeGitHub();
++  github.fail = (s) => (s.url.pathname.endsWith("/permission") ? Response.json({ permission: "read" }) : null);
++  vi.stubGlobal("fetch", github.fetch);
++  vi.spyOn(console, "log").mockImplementation(() => {});
++  send.mockReset();
++  send.mockResolvedValue({ status: 201 });
++  queries = 0;
++  env = {
++    DB: { prepare: (sql: string) => (queries++, db.prepare(sql)), batch: (s: D1PreparedStatement[]) => db.batch(s) } as D1Database,
++    GITHUB_CLIENT_ID: "cid",
++    GITHUB_APP_SLUG: "my-app",
++    GITHUB_CLIENT_SECRET: "s3cret-value",
++    HUB_GITHUB_APP_PRIVATE_KEY: privateKey,
++    VAPID_PUBLIC_KEY: "pub",
++    VAPID_PRIVATE_KEY: "priv",
++    VAPID_SUBJECT: "https://hub.example.com",
++  };
++});
++
++afterEach(async () => {
++  vi.useRealTimers();
++  vi.unstubAllGlobals();
++  vi.restoreAllMocks();
++  const tables = await db
++    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
++    .all<{ name: string }>();
++  await db.batch(tables.results.map((t) => db.prepare(`DELETE FROM ${t.name}`)));
++});
++
++/** Cron を 1 回起こし、その回の外部要求の数を返す。 */
++async function cron(run: number): Promise<number> {
++  const at = NOW + run * CYCLE;
++  vi.setSystemTime(at);
++  const before = github.sent.length + send.mock.calls.length;
++  queries = 0;
++  const pending: Promise<unknown>[] = [];
++  await (worker as ExportedHandler<Env>).scheduled!(
++    { scheduledTime: at, cron: "*/30 * * * *", noRetry: () => {} },
++    env,
++    { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException: () => {} } as unknown as ExecutionContext,
++  );
++  await Promise.all(pending);
++  return github.sent.length + send.mock.calls.length - before + queries;
++}
++
++/** number 番から count 件の「手が必要」な Issue を持つ data.json。 */
++const needs = (count: number) =>
++  JSON.stringify({
++    schemaVersion: 2,
++    unlinkedPrs: [],
++    issues: Array.from({ length: count }, (_, i) => ({
++      number: i + 1,
++      title: `issue ${i + 1}`,
++      state: "needs",
++      updatedAt: "2026-12-25T00:00:00Z",
++      author: { login: "alice" },
++      agent: null,
++      commenters: [],
++      prs: [],
++      children: [],
++    })),
++  });
++
++const subscribe = (endpoint: string) =>
++  db.prepare("INSERT INTO push_subscriptions (login, endpoint, p256dh, auth, created_at) VALUES ('alice', ?, 'P', 'A', '')").bind(endpoint).run();
++
++const delivered = () => send.mock.calls.map(([sub, payload]) => `${sub.endpoint} ${payload.tag}`);
++
++/** 回すたびに上限を確かめる。done になった後も 2 回回して、送り直しが無いことを見られるようにする。 */
++async function runUntil(done: () => Promise<boolean> | boolean, max: number) {
++  let run = 0;
++  while (run < max && !(await done())) expect(await cron(run++)).toBeLessThan(50);
++  expect(await done()).toBe(true);
++  for (let extra = 0; extra < 2; extra++) expect(await cron(run++)).toBeLessThan(50);
++}
++
++describe("Cron 1 回の外部要求は 50 未満", () => {
++  it("送りきれない通知は次の回に続け、同じものを二度送らない", async () => {
++    github.install(1, "o/a");
++    github.repo("o/a").data = needs(80);
++    await subscribe("https://push.example.com/1");
++
++    await runUntil(() => send.mock.calls.length >= 80, 10);
++
++    expect(new Set(delivered()).size).toBe(80);
++    expect(delivered()).toHaveLength(80);
++  }, 30_000);
++
++  it("発見・取得・権限確認・送信・購読の削除がどれも多い回でも超えない", async () => {
++    const repos: string[] = [];
++    for (let id = 1; id <= 12; id++) {
++      const names = [`u${id}/a`, `u${id}/b`, `u${id}/c`];
++      github.install(id, ...names);
++      names.forEach((n) => (github.repo(n).data = needs(1)));
++      repos.push(...names);
++    }
++    await subscribe("https://push.example.com/kept");
++    await subscribe("https://push.example.com/gone");
++    send.mockImplementation(async (sub) => ({ status: sub.endpoint.endsWith("gone") ? 410 : 201 }));
++    const kept = () => delivered().filter((d) => d.includes("/kept "));
++
++    await runUntil(() => kept().length >= repos.length, 20);
++
++    expect(new Set(kept()).size).toBe(repos.length);
++    expect(kept()).toHaveLength(repos.length);
++  }, 60_000);
++});
+diff --git a/worker/fixtures/github.ts b/worker/fixtures/github.ts
+new file mode 100644
+index 00000000..14c5a5ce
+--- /dev/null
++++ b/worker/fixtures/github.ts
+@@ -0,0 +1,91 @@
++// 偽の GitHub（外部サービス）。
++
++export interface FakeRepo {
++  id: number;
++  name: string;
++  /** null は dashboard ブランチ（data.json）が無い。 */
++  data: string | null;
++  etag: string;
++  private?: boolean;
++}
++
++export interface Sent {
++  method: string;
++  url: URL;
++  headers: Headers;
++  body: string;
++}
++
++export class FakeGitHub {
++  installations = new Map<number, FakeRepo[]>();
++  sent: Sent[] = [];
++  pageSize = 100;
++  /** Response を返せば、その要求はそれで応える。 */
++  fail: (request: Sent) => Response | null = () => null;
++
++  install(installationId: number, ...names: string[]) {
++    this.installations.set(
++      installationId,
++      names.map((name, i) => ({ id: installationId * 1000 + i, name, data: `{"repo":"${name}"}`, etag: `"${name}-1"` })),
++    );
++  }
++
++  repo(name: string): FakeRepo {
++    return [...this.installations.values()].flat().find((r) => r.name === name)!;
++  }
++
++  /** data.json の取得ならその宛先の repo。GitHub と同じく、名前でも id でも引ける。 */
++  target(url: URL): FakeRepo | undefined {
++    const [, name, id] = /^\/(?:repos\/(.+)|repositories\/(\d+))\/contents\/data\.json$/.exec(url.pathname) ?? [];
++    return [...this.installations.values()].flat().find((r) => r.name === name || r.id === Number(id));
++  }
++
++  /** data.json の取得だけ（要求順の repo 名）。 */
++  reads(): string[] {
++    return this.sent.flatMap((s) => this.target(s.url)?.name ?? []);
++  }
++
++  readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
++    const request = new Request(input, init);
++    const sent: Sent = {
++      method: request.method,
++      url: new URL(request.url),
++      headers: request.headers,
++      body: await request.text(),
++    };
++    this.sent.push(sent);
++    return this.fail(sent) ?? this.answer(sent);
++  };
++
++  private answer({ method, url, headers }: Sent): Response {
++    if (url.origin !== "https://api.github.com") return new Response(null, { status: 404 });
++    const bearer = (headers.get("authorization") ?? "").replace(/^Bearer /i, "");
++    if (url.pathname === "/app/installations") {
++      return this.page(url, [...this.installations.keys()].map((id) => ({ id })), (items) => items);
++    }
++    const tokenFor = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(url.pathname);
++    if (tokenFor && method === "POST") return Response.json({ token: `ghs_${tokenFor[1]}` }, { status: 201 });
++
++    const repos = this.installations.get(Number(/^ghs_(\d+)$/.exec(bearer)?.[1]));
++    if (!repos) return new Response(null, { status: 401 });
++    if (url.pathname === "/installation/repositories") {
++      const listed = repos.map((r) => ({ id: r.id, full_name: r.name, private: r.private ?? false }));
++      return this.page(url, listed, (items) => ({ total_count: listed.length, repositories: items }));
++    }
++    const file = this.target(url);
++    if (!file || !repos.includes(file) || file.data === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
++      return new Response(null, { status: 404 });
++    }
++    if (headers.get("if-none-match") === file.etag) return new Response(null, { status: 304 });
++    return new Response(file.data, { headers: { etag: file.etag } });
++  }
++
++  private page<T>(url: URL, items: T[], wrap: (items: T[]) => unknown): Response {
++    const page = Number(url.searchParams.get("page") ?? 1);
++    const next = new URL(url);
++    next.searchParams.set("page", String(page + 1));
++    const headers: Record<string, string> =
++      page * this.pageSize < items.length ? { link: `<${next.href}>; rel="next"` } : {};
++    return Response.json(wrap(items.slice((page - 1) * this.pageSize, page * this.pageSize)), { headers });
++  }
++}
+diff --git a/worker/sync.test.ts b/worker/sync.test.ts
+index cfde571d..aca63e0c 100644
+--- a/worker/sync.test.ts
++++ b/worker/sync.test.ts
+@@ -1,6 +1,7 @@
+ // Cron の同期。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
+ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+ import { getPlatformProxy } from "wrangler";
++import { FakeGitHub, type Sent } from "./fixtures/github";
+ import worker, { type Env } from "./index";
+ 
+ const MIGRATIONS = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
+@@ -8,98 +9,6 @@ const NOW = Date.UTC(2026, 11, 22, 12, 0, 0);
+ const MINUTE = 60_000;
+ const CYCLE = 30 * MINUTE;
+ 
+-// ---------------------------------------------------------------- 偽の GitHub
+-
+-interface FakeRepo {
+-  id: number;
+-  name: string;
+-  /** null は dashboard ブランチ（data.json）が無い。 */
+-  data: string | null;
+-  etag: string;
+-  private?: boolean;
+-}
+-
+-interface Sent {
+-  method: string;
+-  url: URL;
+-  headers: Headers;
+-  body: string;
+-}
+-
+-class FakeGitHub {
+-  installations = new Map<number, FakeRepo[]>();
+-  sent: Sent[] = [];
+-  pageSize = 100;
+-  /** Response を返せば、その要求はそれで応える。 */
+-  fail: (request: Sent) => Response | null = () => null;
+-
+-  install(installationId: number, ...names: string[]) {
+-    this.installations.set(
+-      installationId,
+-      names.map((name, i) => ({ id: installationId * 1000 + i, name, data: `{"repo":"${name}"}`, etag: `"${name}-1"` })),
+-    );
+-  }
+-
+-  repo(name: string): FakeRepo {
+-    return [...this.installations.values()].flat().find((r) => r.name === name)!;
+-  }
+-
+-  /** data.json の取得ならその宛先の repo。GitHub と同じく、名前でも id でも引ける。 */
+-  target(url: URL): FakeRepo | undefined {
+-    const [, name, id] = /^\/(?:repos\/(.+)|repositories\/(\d+))\/contents\/data\.json$/.exec(url.pathname) ?? [];
+-    return [...this.installations.values()].flat().find((r) => r.name === name || r.id === Number(id));
+-  }
+-
+-  /** data.json の取得だけ（要求順の repo 名）。 */
+-  reads(): string[] {
+-    return this.sent.flatMap((s) => this.target(s.url)?.name ?? []);
+-  }
+-
+-  readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+-    const request = new Request(input, init);
+-    const sent: Sent = {
+-      method: request.method,
+-      url: new URL(request.url),
+-      headers: request.headers,
+-      body: await request.text(),
+-    };
+-    this.sent.push(sent);
+-    return this.fail(sent) ?? this.answer(sent);
+-  };
+-
+-  private answer({ method, url, headers }: Sent): Response {
+-    if (url.origin !== "https://api.github.com") return new Response(null, { status: 404 });
+-    const bearer = (headers.get("authorization") ?? "").replace(/^Bearer /i, "");
+-    if (url.pathname === "/app/installations") {
+-      return this.page(url, [...this.installations.keys()].map((id) => ({ id })), (items) => items);
+-    }
+-    const tokenFor = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(url.pathname);
+-    if (tokenFor && method === "POST") return Response.json({ token: `ghs_${tokenFor[1]}` }, { status: 201 });
+-
+-    const repos = this.installations.get(Number(/^ghs_(\d+)$/.exec(bearer)?.[1]));
+-    if (!repos) return new Response(null, { status: 401 });
+-    if (url.pathname === "/installation/repositories") {
+-      const listed = repos.map((r) => ({ id: r.id, full_name: r.name, private: r.private ?? false }));
+-      return this.page(url, listed, (items) => ({ total_count: listed.length, repositories: items }));
+-    }
+-    const file = this.target(url);
+-    if (!file || !repos.includes(file) || file.data === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
+-      return new Response(null, { status: 404 });
+-    }
+-    if (headers.get("if-none-match") === file.etag) return new Response(null, { status: 304 });
+-    return new Response(file.data, { headers: { etag: file.etag } });
+-  }
+-
+-  private page<T>(url: URL, items: T[], wrap: (items: T[]) => unknown): Response {
+-    const page = Number(url.searchParams.get("page") ?? 1);
+-    const next = new URL(url);
+-    next.searchParams.set("page", String(page + 1));
+-    const headers: Record<string, string> =
+-      page * this.pageSize < items.length ? { link: `<${next.href}>; rel="next"` } : {};
+-    return Response.json(wrap(items.slice((page - 1) * this.pageSize, page * this.pageSize)), { headers });
+-  }
+-}
+-
+ // ---------------------------------------------------------------- 土台
+ 
+ let db: D1Database;
+@@ -421,27 +330,14 @@ describe("Cron 1 回の上限", () => {
+     expect(github.reads().slice(from, from + 2)).toEqual(["o/r59", "o/r58"]);
+   });
+ 
+-  it("installation が多くても 50 以内で、何回かで全部を発見する", async () => {
+-    // 発見は 1 回に 8 件まで。3 回目は発見と取得がどちらも上限になる。これより増やしても
+-    // 同じ回の繰り返しになり、遅い CI で時間切れになる。
++  it("installation が多くても 50 以内で、何回かで全部を発見して取得する", async () => {
+     for (let id = 1; id <= 24; id++) github.install(id, `u${id}/a`);
+-    for (let run = 0; run < 3; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
+-    expect(await rows()).toHaveLength(24);
+-    expect((await rows()).filter((r) => r.data === null)).toEqual([]);
+-  });
+-
+-  it("D1 の問い合わせも、発見と取得がどちらも上限になる回で 50 以内", async () => {
+-    for (let id = 1; id <= 8; id++) github.install(id, `u${id}/a`, `u${id}/b`, `u${id}/c`);
+-    let queries = 0;
+-    env.DB = {
+-      prepare: (sql: string) => (queries++, db.prepare(sql)),
+-      batch: db.batch.bind(db),
+-    } as D1Database;
+-
+-    await cron(NOW);
+-
+-    expect((await rows()).filter((r) => r.data !== null)).toHaveLength(20);
+-    expect(queries).toBeLessThanOrEqual(50);
++    // 1 回に進める件数は実装が決める。回数には余裕を持たせる。
++    for (let run = 0; run < 8; run++) {
++      expect((await cron(NOW + run * CYCLE)).length).toBeLessThan(50);
++      if ((await rows()).filter((r) => r.data !== null).length === 24) break;
++    }
++    expect((await rows()).filter((r) => r.data !== null)).toHaveLength(24);
+   });
+ });
+ 
+diff --git a/worker/webhook.test.ts b/worker/webhook.test.ts
+new file mode 100644
+index 00000000..418e83c1
+--- /dev/null
++++ b/worker/webhook.test.ts
+@@ -0,0 +1,272 @@
++// GitHub App の Webhook。POST /api/webhook に署名付きの知らせを送り、D1 と GitHub への要求で確かめる。
++// D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
++import { createHmac } from "node:crypto";
++import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
++import { getPlatformProxy } from "wrangler";
++import { FakeGitHub } from "./fixtures/github";
++import worker, { type Env } from "./index";
++
++const MIGRATIONS = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
++const NOW = Date.UTC(2026, 11, 25, 12, 0, 0);
++const CYCLE = 30 * 60_000;
++const SECRET = "webhook-s3cret";
++const DASHBOARD = "refs/heads/atomaton-dashboard";
++
++let db: D1Database;
++let dispose: () => Promise<void>;
++let github: FakeGitHub;
++let privateKey: string;
++let env: Env & { GITHUB_WEBHOOK_SECRET?: string };
++
++beforeAll(async () => {
++  const proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
++  db = proxy.env.DB;
++  dispose = proxy.dispose;
++  for (const path of Object.keys(MIGRATIONS).sort()) {
++    const sql = MIGRATIONS[path].replace(/--.*$/gm, "");
++    for (const statement of sql.split(";").map((s) => s.trim()).filter(Boolean)) {
++      await db.prepare(statement).run();
++    }
++  }
++  const pair = (await crypto.subtle.generateKey(
++    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
++    true,
++    ["sign", "verify"],
++  )) as CryptoKeyPair;
++  const der = new Uint8Array((await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer);
++  privateKey = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----\n`;
++}, 60_000);
++
++afterAll(async () => {
++  await dispose?.();
++});
++
++beforeEach(() => {
++  vi.useFakeTimers({ toFake: ["Date"] });
++  vi.setSystemTime(NOW);
++  github = new FakeGitHub();
++  vi.stubGlobal("fetch", github.fetch);
++  vi.spyOn(console, "log").mockImplementation(() => {});
++  env = {
++    DB: db,
++    GITHUB_CLIENT_ID: "cid",
++    GITHUB_APP_SLUG: "my-app",
++    GITHUB_CLIENT_SECRET: "s3cret-value",
++    HUB_GITHUB_APP_PRIVATE_KEY: privateKey,
++    GITHUB_WEBHOOK_SECRET: SECRET,
++  };
++});
++
++afterEach(async () => {
++  vi.useRealTimers();
++  vi.unstubAllGlobals();
++  vi.restoreAllMocks();
++  const tables = await db
++    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
++    .all<{ name: string }>();
++  await db.batch(tables.results.map((t) => db.prepare(`DELETE FROM ${t.name}`)));
++});
++
++/** waitUntil に渡された仕事も終わらせる。 */
++function context() {
++  const pending: Promise<unknown>[] = [];
++  const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException: () => {} } as unknown as ExecutionContext;
++  return { ctx, settled: () => Promise.all(pending) };
++}
++
++async function cron(at = NOW) {
++  vi.setSystemTime(at);
++  const { ctx, settled } = context();
++  await (worker as ExportedHandler<Env>).scheduled!({ scheduledTime: at, cron: "*/30 * * * *", noRetry: () => {} }, env, ctx);
++  await settled();
++}
++
++const sign = (body: string, secret = SECRET) => `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
++
++/** GitHub と同じく Origin を付けずに送る。signature に null を渡すと署名ヘッダーを付けない。 */
++async function deliver(event: string, payload: object, signature?: string | null) {
++  const body = JSON.stringify(payload);
++  const headers: Record<string, string> = { "content-type": "application/json", "x-github-event": event };
++  if (signature !== null) headers["x-hub-signature-256"] = signature ?? sign(body);
++  const { ctx, settled } = context();
++  const res = await (worker.fetch as (r: Request, e: Env, c: ExecutionContext) => Promise<Response>)(
++    new Request("https://hub.example.com/api/webhook", { method: "POST", headers, body }),
++    env,
++    ctx,
++  );
++  await settled();
++  return res;
++}
++
++const repoOf = (name: string) => {
++  const { id } = github.repo(name);
++  return { id, full_name: name };
++};
++const push = (name: string, ref = DASHBOARD, installation = 1) =>
++  deliver("push", { ref, repository: repoOf(name), installation: { id: installation } });
++
++const rows = async () =>
++  (await db.prepare("SELECT * FROM repos ORDER BY full_name").all<{
++    full_name: string; data: string | null; etag: string | null; excluded: number; last_error: string | null;
++  }>()).results;
++const stored = async () => (await rows()).map((r) => [r.full_name, r.data]);
++
++function change(name: string, version = 2) {
++  Object.assign(github.repo(name), { data: `{"repo":"${name}","v":${version}}`, etag: `"${name}-${version}"` });
++}
++
++describe("署名", () => {
++  beforeEach(async () => {
++    github.install(1, "o/a");
++    await cron();
++    change("o/a");
++    github.sent.length = 0;
++  });
++
++  const payload = () => ({ ref: DASHBOARD, repository: repoOf("o/a"), installation: { id: 1 } });
++
++  it.each([
++    ["別の合言葉で署名した", () => sign(JSON.stringify(payload()), "other")],
++    ["別の本文の署名を使った", () => sign("{}")],
++    ["形が違う", () => "sha256=zz"],
++    ["署名が無い", () => null],
++  ])("%s知らせは 401 で、何もしない", async (_label, signature) => {
++    expect((await deliver("push", payload(), signature())).status).toBe(401);
++    expect(github.sent).toEqual([]);
++    expect(await stored()).toEqual([["o/a", '{"repo":"o/a"}']]);
++  });
++
++  it("合言葉が未設定なら、空の鍵の署名も 401", async () => {
++    env.GITHUB_WEBHOOK_SECRET = undefined;
++    expect((await deliver("push", payload(), sign(JSON.stringify(payload()), ""))).status).toBe(401);
++    expect(github.sent).toEqual([]);
++  });
++});
++
++describe("push", () => {
++  beforeEach(async () => {
++    github.install(1, "o/a", "o/b");
++    await cron();
++    change("o/a");
++    change("o/b");
++    github.sent.length = 0;
++  });
++
++  it("atomaton-dashboard への push は、そのリポジトリだけをその場で取り直す", async () => {
++    expect((await push("o/a")).ok).toBe(true);
++
++    expect(github.reads()).toEqual(["o/a"]);
++    expect(await stored()).toEqual([
++      ["o/a", '{"repo":"o/a","v":2}'],
++      ["o/b", '{"repo":"o/b"}'],
++    ]);
++  });
++
++  it("前回の ETag を付けて読み、304 なら内容を保つ", async () => {
++    await push("o/a");
++    github.sent.length = 0;
++
++    await push("o/a");
++
++    const read = github.sent.find((s) => github.target(s.url))!;
++    expect(read.headers.get("if-none-match")).toBe('"o/a-2"');
++    expect((await rows())[0]).toMatchObject({ data: '{"repo":"o/a","v":2}', etag: '"o/a-2"', last_error: null });
++  });
++
++  it.each(["refs/heads/main", "refs/tags/atomaton-dashboard", "refs/heads/atomaton-dashboard-2"])(
++    "%s への push では GitHub を読まない",
++    async (ref) => {
++      expect((await push("o/a", ref)).ok).toBe(true);
++      expect(github.sent).toEqual([]);
++    },
++  );
++
++  it.each(["ping", "issues"])("%s の知らせは受け取るだけ", async (event) => {
++    expect((await deliver(event, { ref: DASHBOARD, repository: repoOf("o/a"), installation: { id: 1 } })).ok).toBe(true);
++    expect(github.sent).toEqual([]);
++  });
++
++  it("まだ発見していないリポジトリの push も、その場で保存する", async () => {
++    github.installations.get(1)!.push({ id: 5000, name: "o/new", data: '{"repo":"new"}', etag: '"n-1"' });
++
++    await push("o/new");
++
++    expect(await stored()).toContainEqual(["o/new", '{"repo":"new"}']);
++  });
++
++  it("ブランチが消えた（404）なら excluded にする", async () => {
++    github.repo("o/a").data = null;
++    await push("o/a");
++    expect((await rows())[0]).toMatchObject({ excluded: 1 });
++  });
++
++  it("取得に失敗しても前回の内容を保ち、last_error に残す", async () => {
++    github.fail = (s) => (github.target(s.url) ? new Response(null, { status: 500 }) : null);
++
++    await push("o/a");
++
++    expect((await rows())[0]).toMatchObject({ data: '{"repo":"o/a"}' });
++    expect((await rows())[0].last_error).toContain("500");
++  });
++});
++
++describe("インストール", () => {
++  const installation = (action: string, repositories = github.installations.get(1)!.map((r) => repoOf(r.name))) =>
++    deliver("installation", { action, installation: { id: 1 }, repositories });
++
++  it("インストールの直後に、Cron を待たずに初回の取得をする", async () => {
++    github.install(1, "o/a", "o/b");
++
++    expect((await installation("created")).ok).toBe(true);
++
++    expect(await stored()).toEqual([
++      ["o/a", '{"repo":"o/a"}'],
++      ["o/b", '{"repo":"o/b"}'],
++    ]);
++  });
++
++  it("追加されたリポジトリだけを、その場で取得する", async () => {
++    github.install(1, "o/a");
++    await cron();
++    github.installations.get(1)!.push({ id: 5000, name: "o/new", data: '{"repo":"new"}', etag: '"n-1"' });
++    github.sent.length = 0;
++
++    await deliver("installation_repositories", {
++      action: "added",
++      installation: { id: 1 },
++      repositories_added: [repoOf("o/new")],
++      repositories_removed: [],
++    });
++
++    expect(github.reads()).toEqual(["o/new"]);
++    expect(await stored()).toContainEqual(["o/new", '{"repo":"new"}']);
++  });
++
++  it("アンインストールの知らせの後、行は遅くとも次の Cron で消える", async () => {
++    github.install(1, "o/a");
++    github.install(2, "p/a");
++    await cron();
++    const repositories = [repoOf("o/a")];
++    github.installations.delete(1);
++
++    expect((await installation("deleted", repositories)).ok).toBe(true);
++    await cron(NOW + CYCLE);
++
++    expect((await rows()).map((r) => r.full_name)).toEqual(["p/a"]);
++  });
++
++  it("リポジトリが多くても 1 回の要求は 50 未満で、残りは Cron が取得する", async () => {
++    const names = Array.from({ length: 60 }, (_, i) => `o/r${String(i).padStart(2, "0")}`);
++    github.install(1, ...names);
++    let queries = 0;
++    env.DB = { prepare: (sql: string) => (queries++, db.prepare(sql)), batch: db.batch.bind(db) } as D1Database;
++
++    await installation("created");
++
++    expect(github.reads().length).toBeGreaterThan(0);
++    expect(github.sent.length + queries).toBeLessThan(50);
++    const complete = async () => (await rows()).filter((r) => r.data !== null).length === names.length;
++    for (let run = 1; run <= 10 && !(await complete()); run++) await cron(NOW + run * CYCLE);
++    expect(await complete()).toBe(true);
++  });
++});
