@@ -13,6 +13,8 @@ let host: HTMLElement;
 
 function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnapshot | null }>, extra: Partial<StoreState> = {}): StoreSource {
   const state: StoreState = {
+    partial: false,
+    user: null,
     lastError: null,
     progress: { done: 0, total: 0 },
     refreshing: false,

@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { completeLogin, githubFetch, logout, startLogin, subscribeAuthState } from "./auth";
+import { completeLogin, logout, startLogin, subscribeAuthState } from "./auth";
 import { getStoreState, refreshNow, start, subscribeStore } from "./data/store";
 import type { AppConfig } from "./model/types";
 import { registerServiceWorker } from "./pwa/register";
@@ -7,12 +7,6 @@ import { App } from "./ui/App";
 import "./ui/style.css";
 
 const source = { subscribe: subscribeStore, getState: getStoreState, refreshNow: () => void refreshNow() };
-
-async function loadUser(): Promise<string | null> {
-  const res = await githubFetch("/user");
-  const login = res.ok ? ((await res.json()) as { login?: unknown }).login : null;
-  return typeof login === "string" ? login : null;
-}
 
 async function loadInstallUrl(): Promise<string | null> {
   const res = await fetch("/api/config");
@@ -29,7 +23,6 @@ async function main() {
     <App
       source={source}
       auth={{ subscribe: subscribeAuthState, login: () => void startLogin(), logout }}
-      loadUser={loadUser}
       loadInstallUrl={loadInstallUrl}
     />,
     document.getElementById("app")!,

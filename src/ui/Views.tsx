@@ -16,6 +16,8 @@ interface Shared {
   onToggle: (key: string) => void;
   onTogglePrs: (key: string) => void;
   follows: Follows | null;
+  /** 本文がまだ届いていないリポ。 */
+  loading: ReadonlySet<string>;
 }
 
 /** 親 Issue とその配下で 1 枚。needs を含めば橙の枠、全部 done なら破線。 */
@@ -52,7 +54,7 @@ export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[
         const counts = countEntries(g.trees);
         return (
           <section key={head.key} class={`repo${counts.needs > 0 ? " hot" : ""}`}>
-            <RepoHead repo={head.repo} counts={counts} item={head} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
+            <RepoHead loading={props.loading.has(head.repo)} repo={head.repo} counts={counts} item={head} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
             {groupRoots(body, 1).map((items) => (
               items.length ? <Group key={items[0].key} {...props} items={items} level={1} /> : null
             ))}
@@ -75,8 +77,8 @@ export function CardView(props: Shared & { groups: RepoGroup[]; overrides: Recor
         const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null, props.prs);
         return (
           <section key={g.repo} class={`card${urgent ? " u" : calm ? " calm-card" : ""}`} aria-label={g.repo}>
-            <RepoHead repo={g.repo} counts={counts} failedAt={props.failedAt.get(g.repo)} now={props.now} />
-            {calm ? (
+            <RepoHead loading={props.loading.has(g.repo)} repo={g.repo} counts={counts} failedAt={props.failedAt.get(g.repo)} now={props.now} />
+            {props.loading.has(g.repo) ? null : calm ? (
               <p class="calm">Nothing needs you · {counts.total} {counts.total === 1 ? "item" : "items"}</p>
             ) : (
               groupRoots(items, 0).map((gi) => <Group key={gi[0].key} {...props} items={gi} level={0} />)
