@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T17:30:39.015Z",
+  "generatedAt": "2026-12-24T17:31:21.666Z",
   "fullReadAt": "2026-12-24T17:05:48.129Z",
-  "runNumber": "119",
+  "runNumber": "286",
   "truncated": [],
   "issues": [
     {
@@ -103,11 +103,13 @@
           "title": "画面を開いた直後に一覧を出す (#142)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/144",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-24T17:29:59Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-24T17:31:03Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
