@@ -1,3 +1,145 @@
+diff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml
+index e8a46881..8c9a793c 100644
+--- a/.github/atomaton/config.yaml
++++ b/.github/atomaton/config.yaml
+@@ -103,6 +103,7 @@ deploy:
+         - HUB_GITHUB_APP_PRIVATE_KEY
+         - VAPID_PUBLIC_KEY
+         - VAPID_PRIVATE_KEY
++        - HUB_GITHUB_WEBHOOK_SECRET
+       commands:
+         - bash scripts/deploy.sh
+   # on_merge:
+diff --git a/README.md b/README.md
+index 1d815956..e730be31 100644
+--- a/README.md
++++ b/README.md
+@@ -8,7 +8,7 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ
+ 
+ - `src/<module>/` — モジュールの境界（auth / data / model / pwa / ui）。各フォルダに README がある
+ - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
+-- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）を扱う
++- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）、GitHub からの知らせを受ける `/api/webhook` を扱う
+ - `migrations/` — D1 のテーブル定義
+ - `public/` — 中身は `dist/` にそのままコピーされる。CSP とキャッシュ指定の `_headers`、PWA の `manifest.webmanifest` と `sw.js`
+ - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
+@@ -21,7 +21,10 @@ GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
+ 1. **Callback URL**: `https://<host>/auth/callback`
+ 2. **Expire user authorization tokens**（ユーザートークンの期限あり / expiring user tokens）を有効にする
+ 3. **Repository permissions**: **Contents: read のみ**。他の権限は付けない
+-4. **Webhook** は無効
++4. **Webhook** を有効（Active）にする
++   - **Webhook URL**: `https://<host>/api/webhook`
++   - **Webhook secret**: 十分に長いランダムな文字列を新しく作る。同じ値を配置用の secret に登録する（値はリポジトリ、Issue、コメントに書かない）
++   - **Subscribe to events**: `Installation`、`Installation repositories`、`Push`（追加の権限は要らない。`Installation` 系は一覧に出ず自動で届く場合がある）
+ 5. **Where can this GitHub App be installed?**: **Any account**（公開 App。他のユーザーが自分のリポジトリにインストールできる）。インストール時に「Only select repositories」でリポジトリ単位の指定ができる
+ 6. 作成後、Client ID と App の slug（URL の `github.com/apps/<slug>`）を控え、Client secret を生成する
+ 
+@@ -34,13 +37,18 @@ GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
+ | `GITHUB_CLIENT_SECRET` | secret | `npx wrangler secret put GITHUB_CLIENT_SECRET`（値をコードやファイルに置かない） |
+ | `HUB_GITHUB_APP_PRIVATE_KEY` | secret | GitHub App の Private key（PKCS#8 の PEM）。未設定なら同期は何もしない |
+ | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | secret | Web Push の鍵。配置のとき `deploy.sh` が置く |
++| `GITHUB_WEBHOOK_SECRET` | secret | GitHub App の Webhook secret。配置のとき `deploy.sh` が `HUB_GITHUB_WEBHOOK_SECRET` から置く。未設定なら知らせをすべて 401 で拒む |
++| `VAPID_SUBJECT` | var | `wrangler.jsonc` の `vars`。Web Push の連絡先で、本番サイトの URL |
+ | `VITE_API_BASE` | ブラウザ側（ビルド時） | 既定 `/api` |
+ 
+ ローカルで secret が要るときは `.dev.vars`（git 管理外）に書く。
+ 
+ ## 同期と保存する内容
+ 
+-Worker の Cron が 30 分ごとに GitHub App として GitHub を読み、D1 に保存する。利用者のサインインは要らない。
++Worker が GitHub App として GitHub を読み、D1 に保存する。利用者のサインインは要らない。
++
++- `POST /api/webhook` が GitHub の知らせを受け、`atomaton-dashboard` ブランチへの push、インストール、対象リポジトリの追加があれば、そのリポジトリだけをすぐ取得する。署名（`X-Hub-Signature-256`）が合わなければ 401。
++- Cron は 30 分ごとに、知らせの取りこぼしを拾う。アンインストールやリポジトリの除外も、ここで反映する。
+ 
+ - 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json` の原文。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
+ - あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。閲覧の認可結果として、利用者トークンの SHA-256 と見えるリポジトリの ID を 10 分間の期限付きで保存する（期限切れの行は、次に誰かの認可を確認したときに削除する）。
+@@ -48,7 +56,7 @@ Worker の Cron が 30 分ごとに GitHub App として GitHub を読み、D1 
+ - 行のキーはアカウント（installation）ごとに分ける。
+ - アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
+ - `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
+-- 無料プランの上限に合わせ、1 回に発見するのは 8 installation まで、取得するのは 20 リポジトリまで。超える分は次の回に回る。
++- 無料プランの上限に合わせ、1 回の実行の外部要求は、D1 の文を 1 つずつ数えて 49 まで。超える発見・取得・通知は次の回に続ける。続きの位置は D1 にある（発見は `sync_state`、取得は `repos.checked_at`、通知は `notify_queue`）。通知が有効な配置では、1 回の Cron で取り直せるのは多くて 10 リポジトリほど。
+ - リポジトリが 1,000 を超える installation は一覧を読み切れないため、新しいリポジトリは追加されず、削除も反映されない。
+ 
+ ## 保存した内容の閲覧
+@@ -75,12 +83,12 @@ npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 に
+ 
+ 配置は人が手でやらない。main へのマージで atomaton の `deploy.on_merge`（`.github/atomaton/config.yaml`）が `scripts/deploy.sh` を実行し、次の順に行う。
+ 
+-1. `VAPID_PUBLIC_KEY` と `VAPID_PRIVATE_KEY` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
++1. `VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`HUB_GITHUB_WEBHOOK_SECRET` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
+ 2. D1 データベース `atomaton-hub` を探し、無ければ作る。その ID を配置先の `wrangler.jsonc` に書く
+ 3. `npm run build`
+ 4. `wrangler d1 migrations apply DB --remote`
+ 5. `wrangler deploy`
+-6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_CLIENT_SECRET` を設定する
++6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_WEBHOOK_SECRET`、`GITHUB_CLIENT_SECRET` を設定する
+ 
+ secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_APP_CLIENT_SECRET` が未登録なら `GITHUB_CLIENT_SECRET` の設定だけを飛ばし、警告を出して配置は成功する。
+ 
+@@ -97,6 +105,7 @@ secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_A
+    | `HUB_GITHUB_APP_PRIVATE_KEY` | GitHub App の秘密鍵（`.pem` の中身全体） | 登録済み。ないと配置が失敗する |
+    | `VAPID_PUBLIC_KEY` | Web Push の公開鍵 | 登録済み。ないと配置が失敗する |
+    | `VAPID_PRIVATE_KEY` | Web Push の秘密鍵 | 登録済み。ないと配置が失敗する |
++   | `HUB_GITHUB_WEBHOOK_SECRET` | GitHub App の Webhook secret | 未登録。ないと配置が失敗する |
+ 
+    GitHub の Secrets は名前が `GITHUB_` で始まれず登録できないため、`GITHUB_APP_CLIENT_SECRET` ではなく `HUB_GITHUB_APP_CLIENT_SECRET` とした。Worker 側の secret 名は `GITHUB_CLIENT_SECRET` のまま。
+ 3. **GitHub App の登録**（上の「GitHub App の登録手順」）。決めるのは次の値。
+diff --git a/migrations/0005_notify_queue.sql b/migrations/0005_notify_queue.sql
+new file mode 100644
+index 00000000..48f5bfa1
+--- /dev/null
++++ b/migrations/0005_notify_queue.sql
+@@ -0,0 +1,15 @@
++-- 送る前の通知。1 回の実行で送りきれない分が次の回に残る。行は送る前に消すので、二度送らない。
++CREATE TABLE notify_queue (
++  id INTEGER PRIMARY KEY AUTOINCREMENT,
++  login TEXT NOT NULL,
++  -- 購読を消すと、その宛先の行も消える。
++  endpoint TEXT NOT NULL REFERENCES push_subscriptions (endpoint) ON DELETE CASCADE,
++  -- アンインストールやリポジトリの除外で行が消えると、通知も消える。
++  installation_id INTEGER NOT NULL,
++  repo_id INTEGER NOT NULL,
++  payload TEXT NOT NULL,
++  created_at INTEGER NOT NULL,
++  FOREIGN KEY (installation_id, repo_id) REFERENCES repos (installation_id, repo_id) ON DELETE CASCADE
++);
++CREATE INDEX notify_queue_endpoint ON notify_queue (endpoint);
++CREATE INDEX notify_queue_repo ON notify_queue (installation_id, repo_id);
+diff --git a/scripts/deploy.sh b/scripts/deploy.sh
+index 6a5cf7b0..cf362e85 100644
+--- a/scripts/deploy.sh
++++ b/scripts/deploy.sh
+@@ -2,13 +2,14 @@
+ # Cloudflare への配置。atomaton の deploy.on_merge から呼ばれる。
+ # 必要な環境変数: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID（wrangler が読む）,
+ #   HUB_GITHUB_APP_PRIVATE_KEY（GitHub App の秘密鍵の PEM）,
+-#   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY（Web Push の鍵）
++#   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY（Web Push の鍵）,
++#   HUB_GITHUB_WEBHOOK_SECRET（GitHub App の Webhook secret）
+ # 任意: HUB_GITHUB_APP_CLIENT_SECRET（未設定なら Worker の secret 設定を飛ばす）
+ set -euo pipefail
+ set +x  # 値を含みうるコマンドをトレースに出さない
+ 
+-# 通知を使えない配置は許さない。
+-for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
++# 通知や即時の同期を使えない配置は許さない。
++for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY HUB_GITHUB_WEBHOOK_SECRET; do
+   if [ -z "${!name:-}" ]; then
+     echo "::error::$name が未登録です（README「人が用意するもの」参照）"
+     exit 1
+@@ -58,6 +59,9 @@ for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
+   printf '%s' "${!name}" | npx wrangler secret put "$name" >/dev/null
+   echo "Worker secret $name を設定しました"
+ done
++# GitHub の Secrets は GITHUB_ で始まる名前を使えないので、Worker 側だけ別の名前になる。
++printf '%s' "$HUB_GITHUB_WEBHOOK_SECRET" | npx wrangler secret put GITHUB_WEBHOOK_SECRET >/dev/null
++echo "Worker secret GITHUB_WEBHOOK_SECRET を設定しました"
+ 
+ if [ -n "${HUB_GITHUB_APP_CLIENT_SECRET:-}" ]; then
+   printf '%s' "$HUB_GITHUB_APP_CLIENT_SECRET" | npx wrangler secret put GITHUB_CLIENT_SECRET >/dev/null
 diff --git a/scripts/deploy.test.ts b/scripts/deploy.test.ts
 index b6b816cf..b7b335f0 100644
 --- a/scripts/deploy.test.ts
@@ -69,6 +211,39 @@ index 68a7402f..fd1fb377 100644
    it("the link lives in the menu and opens installUrl in a new tab; it is absent when unset", async () => {
      await mountWith(demo());
      await click(host.querySelector('button[aria-label="Menu"]'));
+diff --git a/src/ui/Panels.tsx b/src/ui/Panels.tsx
+index c43f389b..7d178169 100644
+--- a/src/ui/Panels.tsx
++++ b/src/ui/Panels.tsx
+@@ -21,7 +21,7 @@ export function NoRepos(props: { installUrl: string | null }) {
+   return (
+     <section class="panel">
+       <h2>No repositories to show</h2>
+-      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here after the next sync, which can take 30 minutes.</p>
++      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here shortly after you install the app or push to that branch.</p>
+       {props.installUrl ? (
+         <p>
+           <a href={props.installUrl} target="_blank" rel="noopener noreferrer">Install the GitHub App or add repositories</a>
+diff --git a/worker/access.ts b/worker/access.ts
+index 79e7631e..29f1250c 100644
+--- a/worker/access.ts
++++ b/worker/access.ts
+@@ -1,5 +1,6 @@
+ // 利用者に見える範囲の確認と、その範囲だけの D1 読み出し。
+ // D1 には全利用者の private リポジトリが入っているので、API が repos を読む経路はここの authorize() だけにする。
++import { Budget } from "./budget";
+ import { Requests } from "./github";
+ 
+ const CACHE_MS = 10 * 60_000;
+@@ -33,7 +34,7 @@ async function sha256(text: string): Promise<string> {
+ }
+ 
+ async function askGitHub(token: string): Promise<[number, number][]> {
+-  const github = new Requests(MAX_REQUESTS, AbortSignal.timeout(DEADLINE_MS));
++  const github = new Requests(new Budget(MAX_REQUESTS), AbortSignal.timeout(DEADLINE_MS));
+   const installations = await github.pages("/user/installations?per_page=100", token, (body) =>
+     (body as { installations: { id: number }[] }).installations.map((i) => i.id),
+   );
 diff --git a/worker/budget.test.ts b/worker/budget.test.ts
 new file mode 100644
 index 00000000..ee1e33bd
@@ -249,6 +424,68 @@ index 00000000..ee1e33bd
 +    expect(delivered()).toHaveLength(repos.length);
 +  }, 120_000);
 +});
+diff --git a/worker/budget.ts b/worker/budget.ts
+new file mode 100644
+index 00000000..f1c71545
+--- /dev/null
++++ b/worker/budget.ts
+@@ -0,0 +1,56 @@
++// Worker の 1 回の実行で使う外部要求の予算。GitHub への要求、Push の送信、D1 の文を同じ数え方で引く。
++// Cloudflare 無料プランは subrequest が 50 まで。D1 は batch が 1 件だが、文を 1 つずつ数えて厳しい側に置く。
++
++export const MAX_SUBREQUESTS = 49;
++
++export class BudgetExhausted extends Error {
++  constructor() {
++    super("request budget exhausted");
++  }
++}
++
++export class Budget {
++  used = 0;
++
++  constructor(private readonly max = MAX_SUBREQUESTS, private readonly parent?: Budget) {}
++
++  get left(): number {
++    return Math.min(this.max - this.used, this.parent?.left ?? Infinity);
++  }
++
++  has(count: number): boolean {
++    return count <= this.left;
++  }
++
++  take(count = 1): void {
++    if (!this.has(count)) throw new BudgetExhausted();
++    this.used += count;
++    this.parent?.take(count);
++  }
++
++  /** この予算の内側で、最大 max まで使える予算。使った分は外側からも引く。 */
++  sub(max: number): Budget {
++    return new Budget(max, this);
++  }
++}
++
++/** 文を実行するたびに予算から引く D1。足りなければ実行せずに BudgetExhausted を投げる。 */
++export function metered(real: D1Database, budget: Budget): D1Database {
++  const originals = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
++  const wrap = (statement: D1PreparedStatement): D1PreparedStatement => {
++    const wrapped = {
++      bind: (...values: unknown[]) => wrap(statement.bind(...values)),
++      run: async () => (budget.take(), statement.run()),
++      all: async () => (budget.take(), statement.all()),
++    } as unknown as D1PreparedStatement;
++    originals.set(wrapped, statement);
++    return wrapped;
++  };
++  return {
++    prepare: (sql: string) => wrap(real.prepare(sql)),
++    batch: async (statements: D1PreparedStatement[]) => {
++      budget.take(statements.length);
++      return real.batch(statements.map((s) => originals.get(s)!));
++    },
++  } as unknown as D1Database;
++}
 diff --git a/worker/fixtures/d1.ts b/worker/fixtures/d1.ts
 new file mode 100644
 index 00000000..283da285
@@ -388,6 +625,493 @@ index 00000000..14c5a5ce
 +    return Response.json(wrap(items.slice((page - 1) * this.pageSize, page * this.pageSize)), { headers });
 +  }
 +}
+diff --git a/worker/follow.test.ts b/worker/follow.test.ts
+index c0067cd1..f1a169b3 100644
+--- a/worker/follow.test.ts
++++ b/worker/follow.test.ts
+@@ -138,6 +138,7 @@ async function call(login: string, method: string, rootKey?: string) {
+       body: rootKey === undefined ? undefined : JSON.stringify({ root_key: rootKey }),
+     }),
+     env,
++    {} as ExecutionContext,
+   );
+   expect(res.status).toBe(200);
+   return res;
+diff --git a/worker/github.ts b/worker/github.ts
+index fdc6e3c5..1b7c3d04 100644
+--- a/worker/github.ts
++++ b/worker/github.ts
+@@ -1,5 +1,7 @@
+ // GitHub App として GitHub を読む。鍵・トークンはエラー文に入れない。
+ 
++import type { Budget } from "./budget";
++
+ const API = "https://api.github.com";
+ const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+ 
+@@ -39,20 +41,14 @@ function rateLimit(res: Response): RateLimited | null {
+   return res.status === 429 ? new RateLimited(res.status, Date.now() + 60_000) : null;
+ }
+ 
+-/** 1 回の実行で送れる要求数を数えながら GitHub を呼ぶ。 */
++/** 要求を予算から引きながら GitHub を呼ぶ。 */
+ export class Requests {
+-  used = 0;
+   /** signal は、この中の全要求に共通の期限。 */
+-  constructor(private readonly max: number, private readonly signal?: AbortSignal) {}
+-
+-  has(count: number): boolean {
+-    return this.used + count <= this.max;
+-  }
++  constructor(private readonly budget: Budget, private readonly signal?: AbortSignal) {}
+ 
+   /** 2xx と 304 以外は投げる。404 は呼び出し側が判断するので返す。 */
+   async send(url: string, token: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}): Promise<Response> {
+-    if (!this.has(1)) throw new Error("request budget exhausted");
+-    this.used++;
++    this.budget.take();
+     const res = await fetch(url.startsWith("/") ? API + url : url, {
+       ...init,
+       signal: this.signal,
+diff --git a/worker/index.test.ts b/worker/index.test.ts
+index afdfe2ac..43a29bd9 100644
+--- a/worker/index.test.ts
++++ b/worker/index.test.ts
+@@ -14,7 +14,7 @@ const call = (path: string, init: RequestInit & { origin?: string | null } = {})
+   const { origin = ORIGIN, ...rest } = init;
+   const headers: Record<string, string> = { "content-type": "application/json" };
+   if (origin !== null) headers.origin = origin;
+-  return worker.fetch(new Request(ORIGIN + path, { ...rest, headers }), env);
++  return worker.fetch(new Request(ORIGIN + path, { ...rest, headers }), env, {} as ExecutionContext);
+ };
+ const post = (path: string, body: unknown, origin: string | null = ORIGIN) =>
+   call(path, { method: "POST", body: JSON.stringify(body), origin });
+diff --git a/worker/index.ts b/worker/index.ts
+index fb2414d8..a5b96e52 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -8,12 +8,14 @@ const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
+ 
+ import type { AppConfig } from "../src/model/types";
+ import { authorize, type VisibleSnapshots } from "./access";
++import { Budget, MAX_SUBREQUESTS } from "./budget";
+ import { GitHubError } from "./github";
+-import { notifyAfterSync } from "./notify";
++import { canNotify, NOTIFY_BUDGET, notifyAfterSync } from "./notify";
+ import { PUSH_ROUTES } from "./push_api";
+-import { sync, type SyncEnv } from "./sync";
++import { sync } from "./sync";
++import { webhook, type WebhookEnv } from "./webhook";
+ 
+-export interface Env extends SyncEnv {
++export interface Env extends WebhookEnv {
+   GITHUB_APP_SLUG: string;
+   GITHUB_CLIENT_SECRET: string; // secret: wrangler secret put
+   VAPID_PUBLIC_KEY?: string; // secret: wrangler secret put
+@@ -135,10 +137,12 @@ async function snapshots(request: Request, env: Env, repo: string | undefined):
+ }
+ 
+ export default {
+-  async fetch(request: Request, env: Env): Promise<Response> {
++  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+     const url = new URL(request.url);
+     const { pathname } = url;
+     if (!pathname.startsWith("/api/")) return new Response("Not Found", { status: 404 });
++    // GitHub は Origin を付けないので、下の同一オリジンの確認より前に置く。本人確認は署名で行う。
++    if (pathname === "/api/webhook" && request.method === "POST") return webhook(request, env, ctx);
+ 
+     const isPost = pathname === "/api/token" || pathname === "/api/refresh";
+     const repo = /^\/api\/snapshots\/([^/]+\/[^/]+)$/.exec(pathname)?.[1];
+@@ -193,7 +197,8 @@ export default {
+   },
+ 
+   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+-    await sync(env);
+-    await notifyAfterSync(env);
++    const budget = new Budget();
++    await sync(env, budget.sub(MAX_SUBREQUESTS - (canNotify(env) ? NOTIFY_BUDGET : 0)));
++    await notifyAfterSync(env, budget);
+   },
+ } satisfies ExportedHandler<Env>;
+diff --git a/worker/notify.test.ts b/worker/notify.test.ts
+index 8cccd514..bb047f95 100644
+--- a/worker/notify.test.ts
++++ b/worker/notify.test.ts
+@@ -412,6 +412,23 @@ describe("repo を見られなくなった人", () => {
+   });
+ });
+ 
++describe("権限を確かめられなかった通知", () => {
++  it("次に確かめられたときに、1 回だけ送る", async () => {
++    vi.spyOn(console, "log").mockImplementation(() => {});
++    await subscribe("alice");
++    await synced({ number: 1, state: "needs" });
++    githubDown = true;
++    await notifyAfterSync(env);
++    expect(send).not.toHaveBeenCalled();
++
++    githubDown = false;
++    await notifyAfterSync(env);
++    await notifyAfterSync(env);
++
++    expect(sent()).toEqual([["alice", "needs:o/a#1"]]);
++  });
++});
++
+ // ---------------------------------------------------------------- 鍵が無い
+ 
+ describe("VAPID の鍵が未設定", () => {
+diff --git a/worker/notify.ts b/worker/notify.ts
+index 979bc050..82faf562 100644
+--- a/worker/notify.ts
++++ b/worker/notify.ts
+@@ -1,15 +1,18 @@
+-// cron の同期の後に、保存した data.json から通知することを見つけて Web Push する。
++// cron の同期の後に、保存した data.json から通知することを見つけて notify_queue に積み、予算の続く限り Web Push する。
+ import { nodeKey, nodeUrl } from "../src/model/derive";
+ import { parseDataJson } from "../src/model/normalize";
+ import type { Node } from "../src/model/types";
++import { Budget, MAX_SUBREQUESTS, metered } from "./budget";
+ import { appJwt, Requests } from "./github";
+ import type { SyncEnv } from "./sync";
+ import { sendWebPush, type PushEnv, type PushSubscriptionJSON } from "./webpush";
+ 
+ /** data.json の各 Issue の `{login, at}`。本体はまだ書かないので、決まった名前と形にここと readComments を合わせる。 */
+ const HUMAN_COMMENT_FIELD = "lastHumanComment";
+-// 無料プランの外部への要求 50 は sync と Push の送信も使う。超える分の確認は次の回に回す。
+-const MAX_PERMISSION_REQUESTS = 20;
++// 通知のために sync が残す予算。
++export const NOTIFY_BUDGET = 18;
++// 権限を確かめられないまま、これより古くなった通知は捨てる。Push の TTL と同じ。
++const EXPIRES_AFTER_MS = 24 * 60 * 60_000;
+ 
+ interface Comment {
+   login: string;
+@@ -43,9 +46,24 @@ type Payload = Parameters<typeof sendWebPush>[1];
+ 
+ interface Notice {
+   login: string;
++  installation_id: number;
++  repo_id: number;
+   payload: Payload;
+ }
+ 
++interface Queued {
++  id: number;
++  login: string;
++  endpoint: string;
++  installation_id: number;
++  repo_id: number;
++  payload: string;
++  created_at: number;
++  /** 宛先の購読が別の人のものになっていれば null。 */
++  p256dh: string | null;
++  auth: string | null;
++}
++
+ /** parseDataJson は知らない項目を落とすので、生の JSON から読む。形は parseDataJson が確かめた後に呼ぶ。 */
+ function readComments(data: string): Map<number, Comment> {
+   const comments = new Map<number, Comment>();
+@@ -82,23 +100,25 @@ function readEntries(repos: Repo[]): Entry[] {
+ }
+ 
+ /**
+- * 購読もフォローも、権限を失った後に行が残る。題名は private リポジトリの内容なので、送る前に確かめる。
++ * 購読もフォローも、権限を失った後に行が残る。題名は private リポジトリの内容なので、送る直前に確かめる。
+  * null は確かめられなかったことを表す。
+  */
+ class Access {
+-  private readonly requests = new Requests(MAX_PERMISSION_REQUESTS);
++  private readonly requests: Requests;
+   private readonly tokens = new Map<number, Promise<string>>();
+   private readonly answers = new Map<string, Promise<boolean | null>>();
+   private jwt?: Promise<string>;
+   failures = 0;
+ 
+-  constructor(private readonly clientId: string, private readonly privateKey: string) {}
++  constructor(budget: Budget, private readonly clientId: string, private readonly privateKey: string) {
++    this.requests = new Requests(budget);
++  }
+ 
+-  canSee(repo: Repo, login: string): Promise<boolean | null> {
+-    const key = `${repo.installation_id}/${repo.repo_id}/${login}`;
++  canSee(row: Queued): Promise<boolean | null> {
++    const key = `${row.installation_id}/${row.repo_id}/${row.login}`;
+     let answer = this.answers.get(key);
+     if (answer === undefined) {
+-      answer = this.ask(repo, login).catch(() => {
++      answer = this.ask(row).catch(() => {
+         this.failures++;
+         return null;
+       });
+@@ -107,11 +127,11 @@ class Access {
+     return answer;
+   }
+ 
+-  private async ask(repo: Repo, login: string): Promise<boolean> {
++  private async ask({ installation_id, repo_id, login }: Queued): Promise<boolean> {
+     // full_name は次の発見まで古いままで、同じ名前の別リポジトリを指しうるので ID で引く。
+     const res = await this.requests.send(
+-      `/repositories/${repo.repo_id}/collaborators/${encodeURIComponent(login)}/permission`,
+-      await this.token(repo.installation_id),
++      `/repositories/${repo_id}/collaborators/${encodeURIComponent(login)}/permission`,
++      await this.token(installation_id),
+     );
+     if (res.status === 404) return false;
+     const { permission } = (await res.json()) as { permission?: string };
+@@ -138,51 +158,107 @@ class Access {
+   }
+ }
+ 
+-async function deliver(db: D1Database, env: PushEnv, sends: [PushSubscriptionJSON, Payload][]): Promise<void> {
++/**
++ * 予算に収まる分を古い順に送る。行は送る前に消す。途中で止まったときは、二度送るより落とす。
++ * 権限を確かめられなかった行は列の後ろに積み直し、他の行の番を塞がないようにする。
++ */
++async function deliver(db: D1Database, budget: Budget, access: Access, env: PushEnv): Promise<void> {
++  // 読み出し、削除、積み直し、購読の削除。
++  if (!budget.has(4)) return;
++  const { results } = await db
++    .prepare(
++      "SELECT q.*, s.p256dh, s.auth FROM notify_queue q " +
++        "LEFT JOIN push_subscriptions s ON s.endpoint = q.endpoint AND s.login = q.login ORDER BY q.id LIMIT ?",
++    )
++    .bind(MAX_SUBREQUESTS)
++    .all<Queued>();
++
++  // 削除、積み直し、購読の削除の 3 文を残して、入る行を数える。
++  const claimed: Queued[] = [];
++  const planned = new Set<string>();
++  const installations = new Set<number>();
++  let cost = 3;
++  for (const row of results) {
++    if (row.p256dh !== null) {
++      const check = `${row.installation_id}/${row.repo_id}/${row.login}`;
++      let next = 1;
++      // 初めての宛先は権限の確認、初めての installation はさらに token の発行。
++      if (!planned.has(check)) next += installations.has(row.installation_id) ? 1 : 2;
++      if (!budget.has(cost + next)) break;
++      cost += next;
++      planned.add(check);
++      installations.add(row.installation_id);
++    }
++    claimed.push(row);
++  }
++  if (claimed.length === 0) return;
++  await db
++    .prepare("DELETE FROM notify_queue WHERE id IN (SELECT value FROM json_each(?))")
++    .bind(JSON.stringify(claimed.map((r) => r.id)))
++    .run();
++
++  const retry: Queued[] = [];
+   const gone: string[] = [];
+   let failed = 0;
+-  for (const [subscription, payload] of sends) {
++  for (const row of claimed) {
++    const { endpoint, p256dh, auth } = row;
++    if (p256dh === null || auth === null) continue;
++    const visible = await access.canSee(row);
++    if (visible === null) retry.push(row);
++    if (!visible) continue;
++    budget.take();
+     try {
+-      const { status } = await sendWebPush(subscription, payload, env);
+-      if (status === 404 || status === 410) gone.push(subscription.endpoint);
++      const { status } = await sendWebPush({ endpoint, keys: { p256dh, auth } }, JSON.parse(row.payload) as Payload, env);
++      if (status === 404 || status === 410) gone.push(endpoint);
+       else if (status >= 300) failed++;
+     } catch {
+       failed++; // 例外の文面には endpoint が入りうるので出さない。
+     }
+   }
++
++  const unexpired = retry.filter((r) => Date.now() - r.created_at < EXPIRES_AFTER_MS);
++  if (unexpired.length > 0) {
++    await db
++      .prepare(
++        "INSERT INTO notify_queue (login, endpoint, installation_id, repo_id, payload, created_at) " +
++          "SELECT value ->> 'login', value ->> 'endpoint', value ->> 'installation_id', value ->> 'repo_id', " +
++          "value ->> 'payload', value ->> 'created_at' FROM json_each(?)",
++      )
++      .bind(JSON.stringify(unexpired))
++      .run();
++  }
+   if (gone.length > 0) {
+     await db
+       .prepare("DELETE FROM push_subscriptions WHERE endpoint IN (SELECT value FROM json_each(?))")
+       .bind(JSON.stringify(gone))
+       .run();
+   }
++  if (access.failures > 0) console.log(`permission check failed: ${access.failures}`);
+   if (failed > 0) console.log(`push failed: ${failed}`);
+ }
+ 
+-export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<void> {
+-  const { DB: db, HUB_GITHUB_APP_PRIVATE_KEY: appKey, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
++/** 通知に要る設定がそろっているか。 */
++export function canNotify(env: SyncEnv & Partial<PushEnv>): env is SyncEnv & PushEnv & { HUB_GITHUB_APP_PRIVATE_KEY: string } {
++  return !!(env.HUB_GITHUB_APP_PRIVATE_KEY && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
++}
++
++export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = new Budget()): Promise<void> {
+   // 送れないうちに「通知した」と記録しない。
+-  if (!appKey || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return;
++  if (!canNotify(env)) return;
++  const { HUB_GITHUB_APP_PRIVATE_KEY: appKey, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
++  const db = metered(env.DB, budget);
+ 
+-  // D1 の問い合わせは 1 回の実行で 50 までで、sync がほとんど使う。件数によらない数でまとめて読み書きする。
++  // 件数によらない文の数でまとめて読み書きする。
+   const all = async <T>(sql: string) => (await db.prepare(sql).all<T>()).results;
+   const repos = await all<Repo>(
+     "SELECT installation_id, repo_id, full_name, data FROM repos WHERE excluded = 0 AND data IS NOT NULL",
+   );
+   const seen = new Map((await all<Seen>("SELECT * FROM notify_seen")).map((s) => [s.issue_key, s]));
+   const follows = await all<{ login: string; root_key: string }>("SELECT login, root_key FROM follows");
+-  const rows = await all<{ login: string; endpoint: string; p256dh: string; auth: string }>(
+-    "SELECT login, endpoint, p256dh, auth FROM push_subscriptions",
+-  );
+ 
+-  const subscriptions = new Map<string, PushSubscriptionJSON[]>();
+-  for (const { login, endpoint, p256dh, auth } of rows) {
+-    subscriptions.set(login, [...(subscriptions.get(login) ?? []), { endpoint, keys: { p256dh, auth } }]);
+-  }
+   const followers = new Map<string, string[]>();
+   for (const { login, root_key } of follows) followers.set(root_key, [...(followers.get(root_key) ?? []), login]);
+ 
+-  const access = new Access(env.GITHUB_CLIENT_ID, appKey);
+   const now = new Date().toISOString();
+   const changed: Seen[] = [];
+   const notices: Notice[] = [];
+@@ -192,7 +268,8 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
+     const needs = node.state === "needs";
+     const following = followers.get(rootKey);
+     let commentedAt = before?.last_human_comment_at ?? null;
+-    const wanted: Notice[] = [];
++    const notify = (login: string, value: Payload) =>
++      notices.push({ login, installation_id: repo.installation_id, repo_id: repo.repo_id, payload: value });
+     const payload = (kind: "needs" | "comment", title: string, body: string): Payload => ({
+       title: `${title}: ${node.title}`,
+       body,
+@@ -203,7 +280,7 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
+     if (needs && !before?.needs_you) {
+       // エージェントが作った子や PR の作成者は bot で購読が無い。根の作成者とフォロワーで人に届ける。
+       for (const login of new Set([node.author, rootAuthor, ...(following ?? [])])) {
+-        if (login !== null) wanted.push({ login, payload: payload("needs", "手が必要", key) });
++        if (login !== null) notify(login, payload("needs", "手が必要", key));
+       }
+     }
+     if (following) {
+@@ -213,19 +290,12 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
+         commentedAt = comment.at;
+         for (const login of following) {
+           if (login !== comment.login) {
+-            wanted.push({ login, payload: payload("comment", "コメント", `${key} — ${comment.login}`) });
++            notify(login, payload("comment", "コメント", `${key} — ${comment.login}`));
+           }
+         }
+       }
+     }
+ 
+-    // 1 人でも権限を確かめられなければ、このノードは記録も送信もせず、次の回にやり直す。
+-    const answers = await Promise.all(
+-      wanted.map((n) => (subscriptions.has(n.login) ? access.canSee(repo, n.login) : false)),
+-    );
+-    if (answers.includes(null)) continue;
+-    notices.push(...wanted.filter((_, i) => answers[i]));
+-
+     const next: Seen = { issue_key: key, needs_you: needs ? 1 : 0, last_human_comment_at: commentedAt };
+     // 行が無いのは「needs でなく、基準も無い」と同じなので、その行は作らない。
+     if (next.needs_you !== (before?.needs_you ?? 0) || next.last_human_comment_at !== (before?.last_human_comment_at ?? null)) {
+@@ -233,21 +303,28 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
+     }
+   }
+ 
+-  // 送る前に記録する。記録に失敗したときに、同じ通知を毎回送らないように。
++  // 「通知した」の記録と列への追加は一緒に行う。片方だけ残ると、通知が落ちるか毎回積まれる。
+   if (changed.length > 0) {
+-    await db
+-      .prepare(
+-        "INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) " +
+-          "SELECT value ->> 'issue_key', value ->> 'needs_you', value ->> 'last_human_comment_at' FROM json_each(?) WHERE true " +
+-          "ON CONFLICT (issue_key) DO UPDATE SET needs_you = excluded.needs_you, last_human_comment_at = excluded.last_human_comment_at",
+-      )
+-      .bind(JSON.stringify(changed))
+-      .run();
++    await db.batch([
++      db
++        .prepare(
++          "INSERT INTO notify_queue (login, endpoint, installation_id, repo_id, payload, created_at) " +
++            "SELECT s.login, s.endpoint, n.value ->> 'installation_id', n.value ->> 'repo_id', n.value ->> 'payload', ?2 " +
++            "FROM json_each(?1) n JOIN push_subscriptions s ON s.login = n.value ->> 'login' ORDER BY n.key",
++        )
++        .bind(JSON.stringify(notices), Date.now()),
++      db
++        .prepare(
++          "INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) " +
++            "SELECT value ->> 'issue_key', value ->> 'needs_you', value ->> 'last_human_comment_at' FROM json_each(?) WHERE true " +
++            "ON CONFLICT (issue_key) DO UPDATE SET needs_you = excluded.needs_you, last_human_comment_at = excluded.last_human_comment_at",
++        )
++        .bind(JSON.stringify(changed)),
++    ]);
+   }
+-  if (access.failures > 0) console.log(`permission check failed: ${access.failures}`);
+-  await deliver(
+-    db,
+-    { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT },
+-    notices.flatMap((n) => (subscriptions.get(n.login) ?? []).map((s): [PushSubscriptionJSON, Payload] => [s, n.payload])),
+-  );
++  await deliver(db, budget, new Access(budget, env.GITHUB_CLIENT_ID, appKey), {
++    VAPID_PUBLIC_KEY,
++    VAPID_PRIVATE_KEY,
++    VAPID_SUBJECT,
++  });
+ }
+diff --git a/worker/push_api.test.ts b/worker/push_api.test.ts
+index a3033c45..c34b909f 100644
+--- a/worker/push_api.test.ts
++++ b/worker/push_api.test.ts
+@@ -101,6 +101,7 @@ function call(path: string, { method = "GET", token = ALICE, origin = ORIGIN, bo
+   return worker.fetch(
+     new Request(ORIGIN + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }),
+     env,
++    {} as ExecutionContext,
+   );
+ }
+ 
+diff --git a/worker/push_api.ts b/worker/push_api.ts
+index 44401849..bb93d2b5 100644
+--- a/worker/push_api.ts
++++ b/worker/push_api.ts
+@@ -1,6 +1,7 @@
+ // Push 購読とツリーのフォローの保存。送信と cron がこの表を読む。
+ import { parseDataJson } from "../src/model/normalize";
+ import { authorize } from "./access";
++import { Budget } from "./budget";
+ import { GitHubError, Requests } from "./github";
+ 
+ const DEADLINE_MS = 10_000;
+@@ -22,7 +23,7 @@ const filled = (value: unknown): value is string => typeof value === "string" &&
+ 
+ /** キャッシュしない。呼ぶのは購読とフォローの操作だけで、失効したトークンをすぐ拒める。 */
+ async function loginOf(token: string): Promise<string> {
+-  const res = await new Requests(1, AbortSignal.timeout(DEADLINE_MS)).send("/user", token);
++  const res = await new Requests(new Budget(1), AbortSignal.timeout(DEADLINE_MS)).send("/user", token);
+   if (!res.ok) throw new GitHubError(res.status);
+   return ((await res.json()) as { login: string }).login;
+ }
+diff --git a/worker/snapshots.test.ts b/worker/snapshots.test.ts
+index 880f23a9..c4c0ae7e 100644
+--- a/worker/snapshots.test.ts
++++ b/worker/snapshots.test.ts
+@@ -150,6 +150,7 @@ const get = (path: string, token: string | null = ALICE, init: { method?: string
+       headers: { ...(token === null ? {} : { authorization: `Bearer ${token}` }), ...init.headers },
+     }),
+     env,
++    {} as ExecutionContext,
+   );
+ 
+ const listed = async (token = ALICE): Promise<string[]> => {
 diff --git a/worker/sync.test.ts b/worker/sync.test.ts
 index cfde571d..aca63e0c 100644
 --- a/worker/sync.test.ts
@@ -534,6 +1258,219 @@ index cfde571d..aca63e0c 100644
    });
  });
  
+diff --git a/worker/sync.ts b/worker/sync.ts
+index 7ca77eba..f7a3fb3b 100644
+--- a/worker/sync.ts
++++ b/worker/sync.ts
+@@ -1,4 +1,6 @@
+-// Cron 1 回分の同期。installations の発見 → 古い順に data.json を条件付きで取得して D1 に置く → 根の作成者を自動でフォローする。
++// GitHub の data.json を D1 に写す。Cron は installations の発見 → 古い順に条件付きで取得 → 根の作成者を自動でフォロー、の順。
++// Webhook は知らせにあるリポジトリだけを同じ取得にかける。
++import { Budget, BudgetExhausted, metered } from "./budget";
+ import { appJwt, GitHubError, RateLimited, Requests } from "./github";
+ 
+ export interface SyncEnv {
+@@ -7,16 +9,10 @@ export interface SyncEnv {
+   HUB_GITHUB_APP_PRIVATE_KEY?: string; // secret。PKCS#8 PEM
+ }
+ 
+-// 無料プランは 1 回の実行につき、外部への要求が 50、D1 の問い合わせが 50、CPU が 10ms。
+-const MAX_REQUESTS = 45;
+-// D1 の問い合わせは batch の中の文も 1 つと数えて、最悪で 5 + 3 * MAX_DISCOVERIES + MAX_REPOS = 49。
+-// どちらかを増やすときは 50 以内か数え直す。
+-const MAX_DISCOVERIES = 8;
+-const MAX_REPOS = 20;
+-// 発見がここまで使ったら次の installation は始めない。取得の分を残すため。
+-const DISCOVERY_REQUESTS = 25;
++// 発見が 1 回の実行で使える予算。残りは取得に使う。収まらなかった installation は次の回の先頭になる。
++const DISCOVERY_BUDGET = 18;
+ // 1 installation のリポジトリ一覧は 100 件 × この数まで。超える installation は発見に失敗する。
+-// 上の値と合わせて発見は最大 35 要求になり、取得の分が必ず残る。
++// 値を増やすときは、token・一覧・D1 の 3 文が DISCOVERY_BUDGET に収まるようにする。
+ const MAX_REPO_PAGES = 10;
+ // Cron の間隔（30 分）より少し短くする。起動の揺れで 1 回おきにならないように。
+ const DISCOVERY_AFTER_MS = 25 * 60_000;
+@@ -28,6 +24,11 @@ interface Installation {
+   lastDiscoveryAt: number;
+ }
+ 
++export interface RepoRef {
++  id: number;
++  full_name: string;
++}
++
+ interface Repo {
+   repo_id: number;
+   installation_id: number;
+@@ -36,16 +37,20 @@ interface Repo {
+ }
+ 
+ class Run {
+-  private readonly requests = new Requests(MAX_REQUESTS);
++  private readonly db: D1Database;
++  private readonly requests: Requests;
+   private readonly tokens = new Map<number, string>();
+   private readonly limited = new Set<number>();
+ 
+-  constructor(private readonly db: D1Database, private readonly jwt: string) {}
++  constructor(private readonly rawDb: D1Database, private readonly jwt: string, private readonly budget: Budget) {
++    this.db = metered(rawDb, budget);
++    this.requests = new Requests(budget);
++  }
+ 
+-  private async token(installationId: number): Promise<string> {
++  private async token(installationId: number, requests = this.requests): Promise<string> {
+     let token = this.tokens.get(installationId);
+     if (token === undefined) {
+-      const res = await this.requests.send(`/app/installations/${installationId}/access_tokens`, this.jwt, {
++      const res = await requests.send(`/app/installations/${installationId}/access_tokens`, this.jwt, {
+         method: "POST",
+         body: JSON.stringify({ permissions: { contents: "read" } }),
+       });
+@@ -94,44 +99,64 @@ class Run {
+       .map((id) => ({ id, lastDiscoveryAt: known.get(id)?.last_discovery_at ?? 0 }))
+       .filter((i) => now - i.lastDiscoveryAt >= DISCOVERY_AFTER_MS)
+       .sort((a, b) => a.lastDiscoveryAt - b.lastDiscoveryAt);
+-    for (const { id } of due.slice(0, MAX_DISCOVERIES)) {
+-      if (this.requests.used >= DISCOVERY_REQUESTS) return;
++    const share = this.budget.sub(DISCOVERY_BUDGET);
++    // 直前と同じ大きさが収まらなければ始めない。途中で切れた分の要求は無駄になり、取得の分が減るため。
++    let previous = 0;
++    for (const { id } of due) {
++      if (!share.has(Math.max(previous, 1))) return;
++      const before = share.used;
+       try {
+-        await this.discoverRepos(id);
++        await this.discoverRepos(id, share);
+       } catch (e) {
++        // 予算切れは印を付けない。次の回に先頭で、予算が丸ごとある状態から始める。
++        if (e instanceof BudgetExhausted) return;
+         // 行は変えない。順番は後ろに回す。失敗し続ける installation が他の番を奪わないように。
+         if (e instanceof RateLimited) await this.limit(id, e.until);
+-        await this.markDiscovery(id).run();
++        // share は使い切っていることがあるので、外側の予算で書く。
++        await this.markDiscovery(this.db, id).run();
+       }
++      previous = share.used - before;
+     }
+   }
+ 
+-  private async discoverRepos(installationId: number): Promise<void> {
+-    const repos = await this.requests.pages("/installation/repositories?per_page=100", await this.token(installationId), (body) =>
+-      (body as { repositories: { id: number; full_name: string }[] }).repositories.map((r) => ({
+-        id: r.id,
+-        name: r.full_name,
+-      })),
++  private async discoverRepos(installationId: number, budget: Budget): Promise<void> {
++    const requests = new Requests(budget);
++    const db = metered(this.rawDb, budget);
++    const repos = await requests.pages(
++      "/installation/repositories?per_page=100",
++      await this.token(installationId, requests),
++      (body) =>
++        (body as { repositories: { id: number; full_name: string }[] }).repositories.map((r) => ({
++          id: r.id,
++          full_name: r.full_name,
++        })),
+       MAX_REPO_PAGES,
+     );
+-    const json = JSON.stringify(repos);
+-    await this.db.batch([
+-      this.db
+-        .prepare(
+-          "INSERT INTO repos (repo_id, installation_id, full_name) " +
+-            "SELECT value ->> 'id', ?1, value ->> 'name' FROM json_each(?2) WHERE true " +
+-            "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name",
+-        )
+-        .bind(installationId, json),
+-      this.db
++    await db.batch([
++      this.upsert(db, installationId, repos),
++      db
+         .prepare("DELETE FROM repos WHERE installation_id = ?1 AND repo_id NOT IN (SELECT value ->> 'id' FROM json_each(?2))")
+-        .bind(installationId, json),
+-      this.markDiscovery(installationId),
++        .bind(installationId, JSON.stringify(repos)),
++      this.markDiscovery(db, installationId),
+     ]);
+   }
+ 
+-  private markDiscovery(installationId: number): D1PreparedStatement {
+-    return this.db
++  private upsert(db: D1Database, installationId: number, repos: RepoRef[]): D1PreparedStatement {
++    return db
++      .prepare(
++        "INSERT INTO repos (repo_id, installation_id, full_name) " +
++          "SELECT value ->> 'id', ?1, value ->> 'full_name' FROM json_each(?2) WHERE true " +
++          "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name",
++      )
++      .bind(installationId, JSON.stringify(repos));
++  }
++
++  async add(installationId: number, repos: RepoRef[]): Promise<void> {
++    await this.upsert(this.db, installationId, repos).run();
++  }
++
++  private markDiscovery(db: D1Database, installationId: number): D1PreparedStatement {
++    return db
+       .prepare(
+         "INSERT INTO sync_state (installation_id, last_discovery_at) VALUES (?1, ?2) " +
+           "ON CONFLICT (installation_id) DO UPDATE SET last_discovery_at = ?2",
+@@ -139,18 +164,22 @@ class Run {
+       .bind(installationId, Date.now());
+   }
+ 
+-  async fetchOldest(): Promise<void> {
++  /** checked_at が古い順に、予算の続く限り取得する。取得できなかった行は古いまま残り、次の回の先頭になる。 */
++  async fetchOldest(only?: { installationId: number; repos: RepoRef[] }): Promise<void> {
+     const { results } = await this.db
+       .prepare(
+         "SELECT r.repo_id, r.installation_id, r.etag, r.content_hash FROM repos r " +
+           "LEFT JOIN sync_state s ON s.installation_id = r.installation_id " +
+-          "WHERE coalesce(s.rate_limited_until, 0) <= ? ORDER BY r.checked_at, r.repo_id LIMIT ?",
++          "WHERE coalesce(s.rate_limited_until, 0) <= ?1 " +
++          "AND (?2 IS NULL OR (r.installation_id = ?2 AND r.repo_id IN (SELECT value ->> 'id' FROM json_each(?3)))) " +
++          "ORDER BY r.checked_at, r.repo_id LIMIT ?4",
+       )
+-      .bind(Date.now(), MAX_REPOS)
++      .bind(Date.now(), only?.installationId ?? null, JSON.stringify(only?.repos ?? []), this.budget.left)
+       .all<Repo>();
+     for (const repo of results) {
+       if (this.limited.has(repo.installation_id)) continue;
+-      if (!this.requests.has(this.tokens.has(repo.installation_id) ? 1 : 2)) return;
++      // token（未発行なら）+ data.json + 結果の書き込み + 後に続く自動フォロー。
++      if (!this.budget.has(this.tokens.has(repo.installation_id) ? 3 : 4)) return;
+       try {
+         await this.fetchDashboard(repo);
+       } catch (e) {
+@@ -222,10 +251,24 @@ class Run {
+   }
+ }
+ 
+-export async function sync(env: SyncEnv): Promise<void> {
+-  if (!env.HUB_GITHUB_APP_PRIVATE_KEY) return;
+-  const run = new Run(env.DB, await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now()));
++async function start(env: SyncEnv, budget: Budget): Promise<Run | null> {
++  if (!env.HUB_GITHUB_APP_PRIVATE_KEY) return null;
++  return new Run(env.DB, await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now()), budget);
++}
++
++export async function sync(env: SyncEnv, budget = new Budget()): Promise<void> {
++  const run = await start(env, budget);
++  if (run === null) return;
+   await run.discover();
+   await run.fetchOldest();
+   await run.followRootAuthors();
+ }
++
++/** 知らせのあったリポジトリをその場で取得する。予算に収まらない分は Cron が先頭から続ける。 */
++export async function syncRepos(env: SyncEnv, installationId: number, repos: RepoRef[]): Promise<void> {
++  const run = await start(env, new Budget());
++  if (run === null || repos.length === 0) return;
++  await run.add(installationId, repos);
++  await run.fetchOldest({ installationId, repos });
++  await run.followRootAuthors();
++}
 diff --git a/worker/webhook.test.ts b/worker/webhook.test.ts
 new file mode 100644
 index 00000000..68afcb0c
@@ -813,3 +1750,79 @@ index 00000000..68afcb0c
 +    expect(await complete()).toBe(true);
 +  });
 +});
+diff --git a/worker/webhook.ts b/worker/webhook.ts
+new file mode 100644
+index 00000000..bd779bfd
+--- /dev/null
++++ b/worker/webhook.ts
+@@ -0,0 +1,55 @@
++// GitHub App の Webhook。知らせは取り直すきっかけにだけ使い、内容は GitHub から読み直す。
++// 取りこぼしと、ここで扱わないアンインストールやリポジトリの除外は、Cron の同期が反映する。
++import { syncRepos, type RepoRef, type SyncEnv } from "./sync";
++
++export interface WebhookEnv extends SyncEnv {
++  GITHUB_WEBHOOK_SECRET?: string; // secret。GitHub App の Webhook secret
++}
++
++const DASHBOARD_REF = "refs/heads/atomaton-dashboard";
++
++/** 比較は crypto.subtle.verify に任せる（定数時間）。合言葉が未設定なら、すべて拒む。 */
++async function signed(secret: string | undefined, header: string | null, body: ArrayBuffer): Promise<boolean> {
++  const hex = /^sha256=([0-9a-f]{64})$/.exec(header ?? "")?.[1];
++  if (!secret || hex === undefined) return false;
++  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
++    "verify",
++  ]);
++  const signature = Uint8Array.from(hex.match(/../g)!, (byte) => parseInt(byte, 16));
++  return crypto.subtle.verify("HMAC", key, signature, body);
++}
++
++interface Payload {
++  action?: string;
++  ref?: string;
++  installation?: { id?: number };
++  repository?: RepoRef;
++  repositories?: RepoRef[];
++  repositories_added?: RepoRef[];
++}
++
++/** この知らせで取り直すリポジトリ。 */
++function targets(event: string | null, payload: Payload): RepoRef[] {
++  if (event === "push") return payload.ref === DASHBOARD_REF && payload.repository ? [payload.repository] : [];
++  if (event === "installation") return payload.action === "created" ? (payload.repositories ?? []) : [];
++  if (event === "installation_repositories") return payload.repositories_added ?? [];
++  return [];
++}
++
++export async function webhook(request: Request, env: WebhookEnv, ctx: ExecutionContext): Promise<Response> {
++  const body = await request.arrayBuffer();
++  if (!(await signed(env.GITHUB_WEBHOOK_SECRET, request.headers.get("x-hub-signature-256"), body))) {
++    return new Response(null, { status: 401 });
++  }
++  let payload: Payload;
++  try {
++    payload = JSON.parse(new TextDecoder().decode(body)) as Payload;
++  } catch {
++    return new Response(null, { status: 400 });
++  }
++  const installationId = payload.installation?.id;
++  const repos = targets(request.headers.get("x-github-event"), payload).map(({ id, full_name }) => ({ id, full_name }));
++  // GitHub は 10 秒で打ち切るので、先に応える。
++  if (installationId !== undefined && repos.length > 0) ctx.waitUntil(syncRepos(env, installationId, repos));
++  return new Response(null, { status: 202 });
++}
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 3113b166..82b3c9ee 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -11,8 +11,8 @@
+   "vars": {
+     "GITHUB_CLIENT_ID": "Iv23liVfOjnYEx1kJ1o8",
+     "GITHUB_APP_SLUG": "atomaton-hub",
+-    // TODO: Web Push の連絡先（VAPID の sub）。仮の値なので、運営者が決めた mailto: に置き換える。
+-    "VAPID_SUBJECT": "mailto:push@example.com"
++    // Web Push の連絡先（VAPID の sub）。
++    "VAPID_SUBJECT": "https://atomaton-hub.yuma-seno.workers.dev"
+   },
+   "d1_databases": [
+     {
