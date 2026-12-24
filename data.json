@@ -1,11 +1,41 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T17:23:55.496Z",
+  "generatedAt": "2026-12-24T17:25:16.356Z",
   "fullReadAt": "2026-12-24T17:05:48.129Z",
-  "runNumber": "285",
+  "runNumber": "18",
   "truncated": [],
   "issues": [
+    {
+      "number": 143,
+      "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/143",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-24T17:25:14Z",
+      "prs": []
+    },
     {
       "number": 142,
       "title": "画面を開いたとき、一覧がすぐ出ない",
@@ -66,35 +96,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-24T17:23:27Z",
-      "prs": []
-    },
-    {
-      "number": 143,
-      "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/143",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-24T17:22:29Z",
       "prs": []
     },
     {
