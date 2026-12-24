@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T03:58:56.275Z",
+  "generatedAt": "2026-12-24T04:03:07.674Z",
   "fullReadAt": "2026-12-24T03:08:02.174Z",
-  "runNumber": "266",
+  "runNumber": "267",
   "truncated": [],
   "issues": [
     {
@@ -916,11 +916,13 @@
           "title": "Webhook で即時に同期し、Cron の外部要求を 50 未満に保つ",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/132",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-24T03:58:35Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-24T04:02:50Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
