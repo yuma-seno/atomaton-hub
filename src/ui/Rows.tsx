@@ -224,12 +224,14 @@ export function RepoHead(props: {
   selected?: boolean;
   /** 取得に失敗して前回のデータを出している。最後に取れた時刻（無ければ null）。 */
   failedAt?: number | null;
+  /** 本文がまだ届いていない。件数の代わりに読み込み中と出す。 */
+  loading: boolean;
   now: number;
   onToggle?: (key: string) => void;
 }) {
   const c = props.counts;
   const { item } = props;
-  const quiet = !!item && c.needs === 0 && !item.expanded;
+  const quiet = !!item && !props.loading && c.needs === 0 && !item.expanded;
   return (
     <div
       class={`rh${props.selected ? " selected" : ""}${item && props.onToggle ? " clickable" : ""}${quiet ? " quiet" : ""}`}
@@ -252,7 +254,7 @@ export function RepoHead(props: {
           <em class="pl warn">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
         ) : null}
       </span>
-      <span class="cnt">{quiet ? "Nothing needs you · " : ""}{c.total} {c.total === 1 ? "item" : "items"}</span>
+      <span class="cnt">{props.loading ? "Loading…" : `${quiet ? "Nothing needs you · " : ""}${c.total} ${c.total === 1 ? "item" : "items"}`}</span>
     </div>
   );
 }

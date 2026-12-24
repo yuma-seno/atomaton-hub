@@ -19,6 +19,8 @@ const snapshots = demoSnapshots(NOW).map((s) =>
 );
 const state: StoreState = {
   lastError: null,
+  partial: false,
+  user: "alice",
   progress: { done: 0, total: 0 },
   refreshing: false,
   fromCache: false,
@@ -30,10 +32,9 @@ const state: StoreState = {
 };
 const source: StoreSource = { subscribe: () => () => {}, getState: () => state, refreshNow: () => {} };
 const auth: AuthPort = { subscribe: (l) => (l("signed-in"), () => {}), login: vi.fn(), logout: vi.fn() };
-const loadUser = async () => "alice";
 
 const mount = async () => {
-  await act(() => void render(<App source={source} auth={auth} clock={() => NOW} loadUser={loadUser} />, host));
+  await act(() => void render(<App source={source} auth={auth} clock={() => NOW} />, host));
   await act(() => void host.querySelector<HTMLElement>('[aria-label="Status"] button')!.click());
 };
 /** 非同期の応答が画面に届くまで待つ。 */
@@ -148,7 +149,7 @@ describe("the notification switch in the menu", () => {
 
 describe("logging out", () => {
   const logOut = async () => {
-    await act(() => void render(<App source={source} auth={{ ...auth, logout }} clock={() => NOW} loadUser={loadUser} />, host));
+    await act(() => void render(<App source={source} auth={{ ...auth, logout }} clock={() => NOW} />, host));
     await click(host.querySelector('button[aria-label="Menu"]'));
     await click([...host.querySelectorAll('[role="menuitem"]')].find((el) => el.textContent === "Log out")!);
   };
@@ -197,7 +198,7 @@ describe("the error banner for notification settings", () => {
     });
     let changeAuth: Parameters<AuthPort["subscribe"]>[0] = () => {};
     const port: AuthPort = { ...auth, subscribe: (l) => ((changeAuth = l), l("signed-in"), () => {}) };
-    await act(() => void render(<App source={source} auth={port} clock={() => NOW} loadUser={loadUser} />, host));
+    await act(() => void render(<App source={source} auth={port} clock={() => NOW} />, host));
     await until(() => expect(worker.sent.map((s) => s.path)).toContain("/api/config"));
 
     await act(() => changeAuth(authState));

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AuthState } from "../auth";
-import { buildTrees, countByState, newIssueUrl } from "../model/derive";
+import { buildTrees, countByState, newIssueUrl, type RepoGroup } from "../model/derive";
 import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
 import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
 import { NewIssueDialog } from "./NewIssueDialog";
@@ -27,7 +27,6 @@ export interface AppProps {
   auth: AuthPort;
   /** 現在時刻。テストで固定する。 */
   clock?: () => number;
-  loadUser?: () => Promise<string | null>;
   loadInstallUrl?: () => Promise<string | null>;
   openUrl?: (url: string) => void;
   notify?: NotifyPort;
@@ -40,7 +39,7 @@ function isTyping(t: EventTarget | null): boolean {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 }
 
-export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, openUrl = defaultOpen, notify = notifications }: AppProps) {
+export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = defaultOpen, notify = notifications }: AppProps) {
   const [authState, setAuthState] = useState<AuthState>("signed-in");
   const [, setVersion] = useState(0);
   const [now, setNow] = useState(clock());
@@ -56,10 +55,8 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   // 親ごとの「PR を出す」上書き。取得 1 周の差し替えでは触らない（手で開閉した状態を保つ）。
   const [prs, setPrs] = useState<Record<string, boolean>>({});
   const [bulk, setBulk] = useState<Bulk | null>(null);
-  const [user, setUser] = useState<string | null>(null);
   const [installUrl, setInstallUrl] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const { follows, push, error } = useNotifySettings(authState === "signed-in", user);
 
   useEffect(() => auth.subscribe(setAuthState), [auth]);
   useEffect(() => source.subscribe(() => setVersion((v) => v + 1)), [source]);
@@ -68,9 +65,6 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
     return () => clearInterval(id);
   }, [clock]);
   useEffect(() => applyTheme(theme), [theme]);
-  useEffect(() => {
-    if (authState === "signed-in") void loadUser?.().then(setUser, () => setUser(null));
-  }, [authState, loadUser]);
   useEffect(() => void loadInstallUrl?.().then(setInstallUrl, () => setInstallUrl(null)), [loadInstallUrl]);
 
   const setFilter = useCallback((f: Filter) => {
@@ -85,6 +79,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   }, []);
 
   const state = source.getState();
+  const { follows, push, error } = useNotifySettings(authState === "signed-in", state.user);
   const entries = Object.entries(state.repos);
   const snapshots = entries.flatMap(([, e]) => (e.snapshot ? [e.snapshot] : []));
   const changed = useMemo(() => new Set(state.changed), [state.changed]);
@@ -94,7 +89,17 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const failedAt = new Map(state.failed.map((r) => [r, state.repos[r]?.lastSuccessAt ?? null]));
 
   // 取得中は state が差し替わるまで同じ並びを保つ（#35）。並びは buildTrees が決める。
-  const allGroups = useMemo(() => buildTrees(snapshots), [state]);
+  // partial の間は名前順で固定し、本文が届いたリポの中身だけを入れる。
+  const allGroups = useMemo(
+    (): RepoGroup[] =>
+      state.partial
+        ? entries
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([repo, e]) => (e.snapshot ? buildTrees([e.snapshot])[0] : { repo, aggregate: "open", trees: [] }))
+        : buildTrees(snapshots),
+    [state],
+  );
+  const loadingRepos = new Set(state.partial ? entries.flatMap(([r, e]) => (e.snapshot === null && e.lastError === null ? [r] : [])) : []);
   const counts = useMemo(() => countByState(snapshots), [state]);
   const statusCounts: Record<StatusFilter, number> = {
     all: countEntries(allGroups.flatMap((g) => g.trees)).total,
@@ -102,7 +107,14 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
     running: counts.running,
   };
   const expandAll = status !== "all" || isFilterActive(filter);
-  const groups = useMemo(() => filterGroups(allGroups, filter, status), [allGroups, filter, status]);
+  const groups = useMemo(() => {
+    const found = filterGroups(allGroups, filter, status);
+    if (!state.partial) return found;
+    // 読み込み中は、状態の絞り込みで中身が空になるリポも見出しを残す（行を動かさない）。
+    return allGroups
+      .filter((g) => !filter.repos.length || filter.repos.includes(g.repo))
+      .map((g) => found.find((f) => f.repo === g.repo) ?? { ...g, trees: [] });
+  }, [allGroups, filter, status]);
   // 見えている行。キー操作の移動先。カードは needs の無いリポを畳む。
   const items: TreeItem[] = useMemo(
     () =>
@@ -229,7 +241,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const signedOut = authState === "signed-out";
   const repoNames = entries.map(([r]) => r).sort();
   const loading = entries.length === 0 && state.refreshing;
-  const shared = { now, selectedKey: selected, changed, opened, failedAt, follows, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
+  const shared = { loading: loadingRepos, now, selectedKey: selected, changed, opened, failedAt, follows, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
 
   return (
     <div class="app">
@@ -240,7 +252,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         stale={stale}
         now={now}
         failedCount={state.failed.length}
-        user={user}
+        user={state.user}
         installUrl={installUrl}
         push={push}
         bell={<Bell store={notify} now={now} onOpen={openEvent} />}
@@ -263,7 +275,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
             <NoRepos installUrl={installUrl} />
           ) : (
             <>
-              <Hero needs={counts.needs} running={counts.running} view={view} onView={setView} />
+              <Hero loading={state.partial} needs={counts.needs} running={counts.running} view={view} onView={setView} />
               <FilterBar filter={filter} status={status} counts={statusCounts} repos={repoNames} onChange={setFilter} onStatus={setStatus} searchRef={searchRef} />
               <Tools bulk={bulk} onBulk={setAll} />
               {groups.length === 0 ? (

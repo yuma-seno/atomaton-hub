@@ -259,11 +259,134 @@ describe("一覧の失敗", () => {
     expect(state().repos).toEqual({});
   });
 
-  it("利用者を確かめられなければ理由を出し、何も読まない", async () => {
+  it("利用者を確かめられなければ理由を出し、何も保存しない", async () => {
+    oneRepo();
     githubMock.mockImplementation(async () => json({}, 403));
     await started();
     expect(state().lastError).toContain("HTTP 403");
-    expect(workerMock).not.toHaveBeenCalled();
+    expect(state().refreshing).toBe(false);
+    expect(localStorage.getItem("hub.cache.v1")).toBeNull();
+  });
+});
+
+/** 応答を止めておき、release で流す。 */
+function gate() {
+  let release!: () => void;
+  const wait = new Promise<void>((r) => (release = r));
+  return { wait, release };
+}
+/** /user の応答だけを止める。 */
+function slowUser() {
+  const g = gate();
+  githubMock.mockImplementation(async () => (await g.wait, json({ login })));
+  return g;
+}
+
+describe("起動直後", () => {
+  it("保存値が無ければ、一覧が届いた時点で全リポの行を持ち、本文は届いた順に入る", async () => {
+    held = { "o/a": { hash: "h1", body: data([1, "open"]) }, "o/b": { hash: "h1", body: data([2, "needs"]) } };
+    const a = gate();
+    const b = gate();
+    override["/snapshots/o/a"] = async () => (await a.wait, new Response(held["o/a"].body));
+    override["/snapshots/o/b"] = async () => (await b.wait, new Response(held["o/b"].body));
+    await started();
+    expect(Object.keys(state().repos).sort()).toEqual(["o/a", "o/b"]);
+    expect(repo("o/a").snapshot).toBeNull();
+    expect(repo("o/b").snapshot).toBeNull();
+    b.release();
+    await flush();
+    expect(repo("o/b").snapshot?.roots[0].number).toBe(2);
+    expect(repo("o/a").snapshot).toBeNull();
+    expect(state().refreshing).toBe(true);
+    a.release();
+    await flush();
+    expect(repo("o/a").snapshot?.roots[0].number).toBe(1);
+    expect(state().refreshing).toBe(false);
+    expect(state().changed).toEqual([]);
+  });
+
+  it("一覧と本文は利用者の確認を待たずに取り、保存は確認の後にする", async () => {
+    oneRepo();
+    const user = slowUser();
+    await started();
+    expect(repo().snapshot?.roots).toHaveLength(1);
+    expect(localStorage.getItem("hub.cache.v1")).toBeNull();
+    user.release();
+    await flush();
+    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).login).toBe("me");
+  });
+
+  it("保存値があれば、利用者の確認を待たずに取り、差し替えと保存は確認の後にする", async () => {
+    oneRepo();
+    await started();
+    await reload();
+    held["o/a"] = { hash: "h2", body: data([1, "needs"]) };
+    const user = slowUser();
+    await started();
+    expect(requests("/snapshots/o/a")).toBe(2);
+    expect(repo().snapshot?.roots[0].state).toBe("open");
+    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).repos["o/a"].contentHash).toBe("h1");
+    user.release();
+    await flush();
+    expect(repo().snapshot?.roots[0].state).toBe("needs");
+    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).repos["o/a"].contentHash).toBe("h2");
+  });
+
+  it("保存値が別の利用者のものなら、確認が後から届いても、その内容を引き継がない", async () => {
+    oneRepo();
+    await started();
+    await reload();
+    // 同じ content_hash でも、別の利用者の保存値は使い回さない。
+    login = "other";
+    held["o/a"] = { hash: "h1", body: data([5, "open"]) };
+    const user = slowUser();
+    await started();
+    user.release();
+    await flush();
+    expect(repo().snapshot?.roots[0].number).toBe(5);
+    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).login).toBe("other");
+  });
+
+  it("保存値があるのに利用者を確かめられなければ、表示も保存値も差し替えない", async () => {
+    oneRepo();
+    await started();
+    await reload();
+    held["o/a"] = { hash: "h2", body: data([1, "needs"]) };
+    const user = gate();
+    githubMock.mockImplementation(async () => (await user.wait, json({}, 403)));
+    await started();
+    // 本文が届いた後に失敗する順にする。
+    user.release();
+    await flush();
+    expect(repo().snapshot?.roots[0].state).toBe("open");
+    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).repos["o/a"].contentHash).toBe("h1");
+    expect(state().lastError).toContain("HTTP 403");
+  });
+
+  it("一覧が先に失敗し、利用者が保存値と違うと後で分かっても、失敗の理由を残す", async () => {
+    oneRepo();
+    await started();
+    await reload();
+    login = "other";
+    override["/snapshots"] = () => json({}, 502);
+    const user = slowUser();
+    await started();
+    user.release();
+    await flush();
+    expect(state().repos).toEqual({});
+    expect(state().lastError).toContain("HTTP 502");
+  });
+
+  it("読み込み中にログアウトしたら、後から届いた本文を表示にも保存値にも入れない", async () => {
+    oneRepo();
+    const body = gate();
+    override["/snapshots/o/a"] = async () => (await body.wait, new Response(held["o/a"].body));
+    await started();
+    authListener!("signed-out");
+    body.release();
+    await flush();
+    expect(state().repos).toEqual({});
+    expect(localStorage.getItem("hub.cache.v1")).toBeNull();
   });
 });
 

@@ -21,8 +21,15 @@ export interface RepoState {
 }
 
 export interface StoreState {
-  /** 表示用。取得 1 周が終わった時にだけ丸ごと差し替わる（途中のリポの到着では変わらない）。 */
+  /** 表示用。取得 1 周が終わった時にだけ丸ごと差し替わる。例外は partial の間。 */
   repos: Record<string, RepoState>;
+  /**
+   * 表示できる内容が無いところからの取得中。repos は一覧の全リポを持ち、本文が届いた順に埋まる。
+   * snapshot も lastError も null のリポは読み込み中。画面はこの間、行を並べ替えない。
+   */
+  partial: boolean;
+  /** 確かめた利用者のログイン名。確認前は null。 */
+  user: string | null;
   /** 利用者の確認か一覧の取得に失敗した理由。このとき repos は前回の内容のまま。 */
   lastError: string | null;
   /** 取得 1 周の進み。done は取得を終えた数（成功・失敗）、total は一覧の数。 */
@@ -66,6 +73,8 @@ if (cache) owner = cache.login;
 function emptyState(): StoreState {
   return {
     repos: {},
+    partial: false,
+    user: null,
     lastError: null,
     progress: { done: 0, total: 0 },
     refreshing: false,
@@ -125,6 +134,7 @@ function commit(repos: Record<string, RepoState>, staleAfterMs: number | null) {
   const after = snaps(repos);
   setState({
     repos,
+    partial: false,
     lastError: null,
     fromCache: false,
     lastSyncAt,
@@ -139,7 +149,7 @@ function commit(repos: Record<string, RepoState>, staleAfterMs: number | null) {
 /** 一覧まで読めなかった周。内容は残し、どのリポも古いかもしれないことを示す。 */
 function fail(reason: string) {
   const repos = Object.fromEntries(Object.entries(state.repos).map(([n, v]) => [n, { ...v, lastError: reason }]));
-  setState({ repos, lastError: reason, failed: failedOf(repos) });
+  setState({ repos, partial: false, lastError: reason, failed: failedOf(repos) });
 }
 
 const reasonOf = (e: unknown) => (e instanceof Error ? e.message : "fetch failed");
@@ -157,15 +167,21 @@ async function ok(response: Promise<Response>): Promise<Response> {
 
 const read = (path: string) => ok(workerFetch(path, { cache: "no-store" }));
 
-/** 今のトークンのユーザーを確かめる。保存値が別人のものなら捨てる。 */
-async function verifyUser() {
-  if (verified) return;
+/** 今のトークンのユーザーを確かめる。保存値が別人のものなら捨てて true を返す。 */
+async function verifyUser(): Promise<boolean> {
+  if (verified) return false;
+  const mine = epoch;
   const res = await ok(githubFetch("/user", { headers: { accept: "application/vnd.github+json" }, cache: "no-store" }));
   const { login } = (await res.json()) as { login?: unknown };
   if (typeof login !== "string") throw new Error("invalid response");
-  if (owner !== null && owner !== login) reset();
+  // 待つ間にログアウトしていたら、消した後へ書き戻さない。
+  if (mine !== epoch) return false;
+  const switched = owner !== null && owner !== login;
+  if (switched) reset();
   owner = login;
   verified = true;
+  setState({ user: login });
+  return switched;
 }
 
 async function readList(): Promise<{ list: Listed[]; staleAfterMs: number | null }> {
@@ -203,17 +219,30 @@ async function readRepo(item: Listed, prev: RepoState | undefined): Promise<Repo
   return { snapshot, contentHash, lastSuccessAt, checkedAt: item.checked_at, lastError: last_error };
 }
 
+/** 本文がまだ届いていないリポ。 */
+const pending = (item: Listed): RepoState => ({ snapshot: null, contentHash: null, lastSuccessAt: null, checkedAt: item.checked_at, lastError: null });
+
 /** 一覧の全リポを読む。途中で止められた（非表示・ログアウト）なら null。 */
 async function readRepos(list: Listed[], mine: number): Promise<Record<string, RepoState> | null> {
+  if (mine !== epoch) return null;
   const queue = [...list];
   const repos: Record<string, RepoState> = {};
   let done = 0;
-  setState({ progress: { done, total: list.length } });
+  // 出せる内容が無ければ、本文を待たずに一覧のリポを出し、届いた順に埋める。
+  const partial = list.length > 0 && (state.partial || Object.keys(state.repos).length === 0);
+  setState({
+    progress: { done, total: list.length },
+    ...(partial && { partial, repos: Object.fromEntries(list.map((i) => [i.repo, state.repos[i.repo] ?? pending(i)])) }),
+  });
   const worker = async () => {
     for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
       if (!active() || mine !== epoch) return;
-      repos[item.repo] = await readRepo(item, state.repos[item.repo]);
-      setState({ progress: { done: ++done, total: list.length } });
+      const read = await readRepo(item, state.repos[item.repo]);
+      // 待つ間にログアウトしていたら、表示へ書き戻さない。
+      if (mine !== epoch) return;
+      repos[item.repo] = read;
+      const shown = partial ? { ...state.repos, [item.repo]: read } : null;
+      setState({ progress: { done: ++done, total: list.length }, ...(shown && { repos: shown, failed: failedOf(shown) }) });
     }
   };
   await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, list.length) }, worker));
@@ -222,14 +251,29 @@ async function readRepos(list: Listed[], mine: number): Promise<Record<string, R
 
 // ---------------------------------------------------------------- 周期
 
+/** 1 周読む。利用者が保存値と違うと分かって読み直しが要るなら true。 */
+async function readOnce(): Promise<boolean> {
+  const mine = epoch;
+  // 利用者の確認は一覧と並べて進め、差し替えと保存の前に待つ。
+  const checking = verifyUser();
+  // 一覧が先に失敗しても、未処理の失敗にしない。
+  checking.catch(() => {});
+  const { list, staleAfterMs } = await readList().catch(async (e) => {
+    // 利用者の入れ替わりは、理由を出す前に片付ける。後で捨てると理由ごと消える。
+    if (await checking.catch(() => false)) return { list: null, staleAfterMs: null };
+    throw e;
+  });
+  if (list === null) return true;
+  const repos = await readRepos(list, mine);
+  if (await checking) return true;
+  if (repos && mine === epoch) commit(repos, staleAfterMs);
+  return false;
+}
+
 async function runCycle() {
   setState({ refreshing: true });
   try {
-    await verifyUser();
-    const mine = epoch;
-    const { list, staleAfterMs } = await readList();
-    const repos = await readRepos(list, mine);
-    if (repos) commit(repos, staleAfterMs);
+    while (await readOnce()) setState({ refreshing: true });
   } catch (e) {
     // ログアウトや再ログイン待ちで落ちた要求は、取得の失敗として出さない。
     if (active()) fail(reasonOf(e));

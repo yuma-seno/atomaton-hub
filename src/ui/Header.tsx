@@ -90,14 +90,14 @@ export function Header(p: HeaderProps) {
 }
 
 /** 見出し「N items need your turn」と、リスト / カードの切り替え。 */
-export function Hero(props: { needs: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
+export function Hero(props: { loading: boolean; needs: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
   const n = props.needs;
   return (
     <div class="hero">
       <div>
         <h1>
           {n === 0 ? (
-            "Nothing needs your turn"
+            props.loading ? "Checking what needs you…" : "Nothing needs your turn"
           ) : (
             <>
               <span>{n}</span> {n === 1 ? "item needs" : "items need"} your turn
