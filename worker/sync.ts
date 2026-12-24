@@ -12,8 +12,10 @@ export interface SyncEnv {
 // 発見が 1 回の実行で使える予算。残りは取得に使う。収まらなかった installation は次の回の先頭になる。
 const DISCOVERY_BUDGET = 18;
 // 1 installation のリポジトリ一覧は 100 件 × この数まで。超える installation は発見に失敗する。
-// 値を増やすときは、token・一覧・D1 の 3 文が DISCOVERY_BUDGET に収まるようにする。
+// 値を増やすときは、token・一覧・D1 の 3 文と、失敗の記録の 2 文が DISCOVERY_BUDGET に収まるようにする。
 const MAX_REPO_PAGES = 10;
+// 発見の失敗の記録（rate limit と順番）に残す文の数。
+const FAILURE_RECORD = 2;
 // Cron の間隔（30 分）より少し短くする。起動の揺れで 1 回おきにならないように。
 const DISCOVERY_AFTER_MS = 25 * 60_000;
 // D1 の行の上限は 2,000,000 バイト。他の列の分を空ける。
@@ -61,9 +63,9 @@ class Run {
     return token;
   }
 
-  private async limit(installationId: number, until: number): Promise<void> {
+  private async limit(installationId: number, until: number, db = this.db): Promise<void> {
     this.limited.add(installationId);
-    await this.db
+    await db
       .prepare(
         "INSERT INTO sync_state (installation_id, rate_limited_until) VALUES (?1, ?2) " +
           "ON CONFLICT (installation_id) DO UPDATE SET rate_limited_until = ?2",
@@ -103,17 +105,18 @@ class Run {
     // 直前と同じ大きさが収まらなければ始めない。途中で切れた分の要求は無駄になり、取得の分が減るため。
     let previous = 0;
     for (const { id } of due) {
-      if (!share.has(Math.max(previous, 1))) return;
+      if (!share.has(Math.max(previous, 1) + FAILURE_RECORD)) return;
       const before = share.used;
       try {
-        await this.discoverRepos(id, share);
+        await this.discoverRepos(id, share.sub(share.left - FAILURE_RECORD));
       } catch (e) {
         // 予算切れは印を付けない。次の回に先頭で、予算が丸ごとある状態から始める。
         if (e instanceof BudgetExhausted) return;
         // 行は変えない。順番は後ろに回す。失敗し続ける installation が他の番を奪わないように。
-        if (e instanceof RateLimited) await this.limit(id, e.until);
-        // share は使い切っていることがあるので、外側の予算で書く。
-        await this.markDiscovery(this.db, id).run();
+        // 記録も発見の枠から引く。失敗が続いても、取得と通知の分を使わないように。
+        const db = metered(this.rawDb, share);
+        if (e instanceof RateLimited) await this.limit(id, e.until, db);
+        await this.markDiscovery(db, id).run();
       }
       previous = share.used - before;
     }

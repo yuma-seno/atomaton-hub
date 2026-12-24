@@ -162,6 +162,12 @@ describe("表示する時刻は Worker が GitHub を確認した時刻", () => 
     expect(repo("o/b").checkedAt).toBe(2_000_000);
   });
 
+  it("停滞とみなす時間は Worker の値を使う", async () => {
+    override["/snapshots"] = () => json({ snapshots: [], stale_after_ms: 12_345 });
+    await started();
+    expect(state().staleAfterMs).toBe(12_345);
+  });
+
   it("読み込み直した直後も、保存した checked_at を使う", async () => {
     oneRepo();
     await started();

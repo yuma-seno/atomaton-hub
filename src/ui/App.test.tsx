@@ -18,6 +18,7 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
     refreshing: false,
     fromCache: false,
     lastSyncAt: NOW - 42_000,
+    staleAfterMs: 90 * 60_000,
     failed: [],
     changed: [],
     ...extra,
@@ -475,6 +476,12 @@ describe("header and loading", () => {
   it("does not flag a repository the sync checked within the usual interval", async () => {
     const [a] = demoSnapshots(NOW);
     await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 60 * 60_000 } }));
+    expect(host.querySelector("header .stale")).toBeNull();
+  });
+
+  it("waits as long as the Worker says one round over all repositories takes", async () => {
+    const [a] = demoSnapshots(NOW);
+    await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 3 * 3_600_000 } }, { staleAfterMs: 4 * 3_600_000 }));
     expect(host.querySelector("header .stale")).toBeNull();
   });
 

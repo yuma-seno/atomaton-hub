@@ -153,6 +153,42 @@ describe("Cron 1 回の外部要求は 50 未満", () => {
     expect(kept()).toHaveLength(repos.length);
   }, 60_000);
 
+  it("発見に失敗し続ける installation が多くても、残りの取得と通知は進む", async () => {
+    for (let id = 1; id <= 20; id++) github.install(id, `broken${id}/a`);
+    const repos = ["u21/a", "u22/a", "u23/a"];
+    repos.forEach((name, i) => {
+      github.install(21 + i, name);
+      github.repo(name).data = needs(1);
+    });
+    github.fail = (s) => {
+      if (s.url.pathname.endsWith("/permission")) return Response.json({ permission: "read" });
+      const id = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(s.url.pathname)?.[1];
+      return Number(id) <= 20 ? new Response(null, { status: 403 }) : null;
+    };
+    await subscribe("https://push.example.com/1");
+
+    await runUntil(() => send.mock.calls.length >= repos.length, 10);
+
+    expect(new Set(delivered()).size).toBe(repos.length);
+  }, 60_000);
+
+  // 画面の「not synced」のしきい値は、この下限を前提にする（worker/access.ts の CHECKED_PER_RUN）。
+  it("発見が予算を使い切り、通知がある回でも、2 件は確認する", async () => {
+    const names = Array.from({ length: 12 }, (_, i) => `u${i + 1}/a`);
+    names.forEach((name, i) => {
+      github.install(i + 1, name);
+      github.repo(name).data = needs(1);
+    });
+    await subscribe("https://push.example.com/1");
+    for (let run = 0; run < 8; run++) await cron(run);
+
+    for (let run = 8; run < 14; run++) {
+      const before = github.reads().length;
+      await cron(run);
+      expect(github.reads().length - before).toBeGreaterThanOrEqual(2);
+    }
+  }, 60_000);
+
   it("一覧が何ページもあっても超えず、最後まで取得して通知する", async () => {
     // リポジトリの一覧が 10 ページ（今の上限いっぱい）になる installation を並べる。
     github.pageSize = 3;

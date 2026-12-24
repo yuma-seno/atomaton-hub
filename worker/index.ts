@@ -131,7 +131,7 @@ async function snapshots(request: Request, env: Env, repo: string | undefined): 
   } catch (e) {
     return unverified(e);
   }
-  if (repo === undefined) return json({ snapshots: await visible.list() });
+  if (repo === undefined) return json({ snapshots: await visible.list(), stale_after_ms: await visible.staleAfterMs() });
   const data = await visible.data(repo);
   return data === null ? fail(404, "not_found") : raw(data);
 }

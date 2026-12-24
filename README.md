@@ -56,14 +56,14 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用�
 - 行のキーはアカウント（installation）ごとに分ける。
 - アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
 - `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
-- 無料プランの上限に合わせ、1 回の実行の外部要求は、D1 の文を 1 つずつ数えて 49 まで。超える発見・取得・通知は次の回に続ける。続きの位置は D1 にある（発見は `sync_state`、取得は `repos.checked_at`、通知は `notify_queue`）。通知が有効な配置では、1 回の Cron で取り直せるのは多くて 10 リポジトリほど。
+- 無料プランの上限に合わせ、1 回の実行の外部要求は、D1 の文を 1 つずつ数えて 49 まで。超える発見・取得・通知は次の回に続ける。続きの位置は D1 にある（発見は `sync_state`、取得は `repos.checked_at`、通知は `notify_queue`）。通知が有効な配置では、1 回の Cron で取り直すのは 2〜10 リポジトリほど。
 - リポジトリが 1,000 を超える installation は一覧を読み切れないため、新しいリポジトリは追加されず、削除も反映されない。
 
 ## 保存した内容の閲覧
 
 `Authorization: Bearer <利用者トークン>` が必要。返すのは、そのトークンで GitHub の `/user/installations` 配下に見えるリポジトリだけ。
 
-- `GET /api/snapshots` — `{ "snapshots": [{ repo, content_hash, changed_at, checked_at, last_error }] }`。時刻は epoch ミリ秒
+- `GET /api/snapshots` — `{ "snapshots": [{ repo, content_hash, changed_at, checked_at, last_error }], "stale_after_ms": N }`。時刻は epoch ミリ秒。`stale_after_ms` は画面が「not synced」を出すしきい値で、保存している全リポジトリを 1 回 2 件ずつ一巡する時間に 1 回分を足したもの（最短 90 分）
 - `GET /api/snapshots/{owner}/{repo}` — 保存した `data.json` の原文。権限が無い場合も存在しない場合も同じ 404
 
 確認結果は 10 分使い回すので、権限を外してもその間は読める。GitHub がトークンを拒めば 401、ほかの理由で確認できなければ 502。1 回の確認で GitHub に送る要求は 45 件までで、超える利用者は 502 になる。
