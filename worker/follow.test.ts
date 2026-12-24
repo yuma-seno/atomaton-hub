@@ -207,8 +207,10 @@ describe("外したフォロー", () => {
   it("リポジトリの名前が変わっても戻らない", async () => {
     repos[0].name = "o/renamed";
     await sync();
+    // 改名だけでは data.json は 304 のままなので、読み直させてから確かめる。
+    publish(repos[0], dataJson([issue(1, human("alice")), issue(2, human("alice"))]));
     await sync();
-    expect(await follows("alice")).toEqual([]);
+    expect(await follows("alice")).toEqual(["o/renamed#2"]);
   });
 
   it("リポジトリがいったん一覧から消えて戻っても、戻らない", async () => {
