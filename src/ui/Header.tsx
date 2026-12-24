@@ -2,6 +2,7 @@ import type { ComponentChildren, Ref } from "preact";
 import { useState } from "preact/hooks";
 import { type Filter, isFilterActive, toggle } from "./filter";
 import { ago } from "./format";
+import type { PushSwitch } from "./notifySettings";
 import type { ThemeChoice, ViewChoice } from "./settings";
 import { STATE_WORD } from "./states";
 import type { StatusFilter } from "./tree";
@@ -12,16 +13,19 @@ export interface HeaderProps {
   refreshing: boolean;
   progress: { done: number; total: number };
   lastSyncAt: number | null;
+  /** 同期が止まっているリポ。 */
+  stale: string[];
   now: number;
   failedCount: number;
   user: string | null;
   installUrl: string | null;
+  push: PushSwitch | null;
   /** 通知ベル（更新状態とテーマの間）。 */
   bell: ComponentChildren;
   theme: ThemeChoice;
   onTheme: () => void;
+  onNewIssue: () => void;
   onRefresh: () => void;
-  onSettings: () => void;
   onStatus: () => void;
   onHelp: () => void;
   onLogout: (() => void) | null;
@@ -51,10 +55,16 @@ export function Header(p: HeaderProps) {
           `Last updated ${ago(p.now - p.lastSyncAt)}`
         )}
       </span>
+      {p.stale.length ? (
+        <button type="button" class="btn stale" onClick={p.onStatus} title={p.stale.join(", ")} aria-label={`Not synced: ${p.stale.join(", ")}`}>
+          ⚠ {p.stale.length} not synced
+        </button>
+      ) : null}
       {p.bell}
       <button type="button" class="btn" onClick={p.onTheme} title="Theme (t)" aria-label={`Theme: ${THEME_LABEL[p.theme]}`}>
         {THEME_LABEL[p.theme]}
       </button>
+      <button type="button" class="btn" aria-haspopup="dialog" onClick={p.onNewIssue}>New Issue</button>
       <div class="menu">
         <button type="button" class="btn" aria-label="Menu" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
         {menu ? (
@@ -62,7 +72,11 @@ export function Header(p: HeaderProps) {
             {p.user ? <span class="user">@{p.user}</span> : null}
             <button type="button" role="menuitem" onClick={item(p.onRefresh)}>Refresh now</button>
             <button type="button" role="menuitem" onClick={item(p.onStatus)}>Fetch status{p.failedCount ? ` (${p.failedCount} failed)` : ""}</button>
-            <button type="button" role="menuitem" onClick={item(p.onSettings)}>Settings</button>
+            {p.push ? (
+              <button type="button" role="menuitemcheckbox" aria-checked={p.push.on} onClick={item(p.push.toggle)}>
+                Receive notifications: {p.push.on ? "On" : "Off"}
+              </button>
+            ) : null}
             <button type="button" role="menuitem" onClick={item(p.onHelp)}>Keyboard shortcuts</button>
             {p.installUrl ? (
               <a class="install-link" role="menuitem" href={p.installUrl} target="_blank" rel="noopener noreferrer">Add or change repositories</a>
@@ -76,7 +90,7 @@ export function Header(p: HeaderProps) {
 }
 
 /** 見出し「N items need your turn」と、リスト / カードの切り替え。 */
-export function Hero(props: { needs: number; stale: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
+export function Hero(props: { needs: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
   const n = props.needs;
   return (
     <div class="hero">
@@ -90,7 +104,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
             </>
           )}
         </h1>
-        <p>{props.stale} stalled · {props.running} in progress</p>
+        <p>{props.running} in progress</p>
       </div>
       <div class="seg" role="group" aria-label="View">
         {(["list", "card"] as const).map((v) => (
@@ -103,7 +117,7 @@ export function Hero(props: { needs: number; stale: number; running: number; vie
   );
 }
 
-const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "stale", "running"];
+const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "running"];
 
 /** 絞り込みは状態・リポジトリ・検索。 */
 export function FilterBar(props: {

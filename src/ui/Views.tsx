@@ -1,16 +1,21 @@
+import { Fragment } from "preact";
 import type { RepoGroup } from "../model/derive";
-import { RepoHead, Row } from "./Rows";
+import type { Follows } from "./notifySettings";
+import { Details, RepoHead, Row } from "./Rows";
 import { countEntries, flattenEntries, groupRoots, repoKey, type TreeItem } from "./tree";
 
 interface Shared {
   now: number;
   selectedKey: string | null;
   changed: ReadonlySet<string>;
+  /** 詳細を開いている行。 */
+  opened: ReadonlySet<string>;
   /** 取得に失敗したリポ → 最後に取れた時刻。 */
   failedAt: ReadonlyMap<string, number | null>;
-  onOpen: (key: string) => void;
+  onActivate: (key: string) => void;
   onToggle: (key: string) => void;
   onTogglePrs: (key: string) => void;
+  follows: Follows | null;
 }
 
 /** 親 Issue とその配下で 1 枚。needs を含めば橙の枠、全部 done なら破線。 */
@@ -19,9 +24,15 @@ function Group(props: Shared & { items: TreeItem[]; level: number }) {
   const cls = root.aggregate === "needs" ? " hot" : root.aggregate === "done" ? " dn" : "";
   return (
     <div class={`group${cls}`}>
-      {props.items.map((it) => (
-        <Row key={it.key} item={it} level={it.depth - props.level} now={props.now} selected={props.selectedKey === it.key} changed={props.changed} onOpen={props.onOpen} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} />
-      ))}
+      {props.items.map((it) => {
+        const open = props.opened.has(it.key);
+        return (
+          <Fragment key={it.key}>
+            <Row item={it} level={it.depth - props.level} now={props.now} selected={props.selectedKey === it.key} open={open} changed={props.changed} onActivate={props.onActivate} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} follows={props.follows} />
+            {open ? <Details itemKey={it.key} entry={it.entry!} now={props.now} /> : null}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
@@ -40,7 +51,7 @@ export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[
         const g = groups.get(head.key)!;
         const counts = countEntries(g.trees);
         return (
-          <section key={head.key} class={`repo${counts.needs + counts.stale > 0 ? " hot" : ""}`}>
+          <section key={head.key} class={`repo${counts.needs > 0 ? " hot" : ""}`}>
             <RepoHead repo={head.repo} counts={counts} item={head} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
             {groupRoots(body, 1).map((items) => (
               items.length ? <Group key={items[0].key} {...props} items={items} level={1} /> : null
@@ -52,13 +63,13 @@ export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[
   );
 }
 
-/** カード表示: リポ 1 つにつき 1 枚。needs か stalled があれば橙の枠、無ければ小さな灰色のカード。 */
+/** カード表示: リポ 1 つにつき 1 枚。needs があれば橙の枠、無ければ小さな灰色のカード。 */
 export function CardView(props: Shared & { groups: RepoGroup[]; overrides: Record<string, boolean>; prs: Record<string, boolean>; expandAll: boolean }) {
   return (
     <div class="cards">
       {props.groups.map((g) => {
         const counts = countEntries(g.trees);
-        const urgent = counts.needs + counts.stale > 0;
+        const urgent = counts.needs > 0;
         // 「Expand all」はリポの上書きで開くので、それも畳まない理由にする。
         const calm = !urgent && !props.expandAll && props.overrides[repoKey(g.repo)] !== true;
         const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null, props.prs);

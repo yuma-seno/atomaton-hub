@@ -10,6 +10,18 @@
   },
   "vars": {
     "GITHUB_CLIENT_ID": "Iv23liVfOjnYEx1kJ1o8",
-    "GITHUB_APP_SLUG": "atomaton-hub"
-  }
+    "GITHUB_APP_SLUG": "atomaton-hub",
+    // TODO: Web Push の連絡先（VAPID の sub）。仮の値なので、運営者が決めた mailto: に置き換える。
+    "VAPID_SUBJECT": "mailto:push@example.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "atomaton-hub",
+      // 仮の値のままでよい。配置のとき scripts/deploy.sh が実際の ID を書く。
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": { "crons": ["*/30 * * * *"] }
 }

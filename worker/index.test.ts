@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "./index";
 
 const env: Env = {
+  DB: {} as D1Database,
   GITHUB_CLIENT_ID: "cid",
   GITHUB_APP_SLUG: "my-app",
   GITHUB_CLIENT_SECRET: "s3cret-value",
@@ -50,10 +51,11 @@ describe("/api/config", () => {
   it("returns clientId and appSlug", async () => {
     const res = await call("/api/config");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ clientId: "cid", appSlug: "my-app" });
+    expect(await res.json()).toEqual({ clientId: "cid", appSlug: "my-app", vapidPublicKey: null });
     expect(await (await call("/api/config", { origin: null })).json()).toEqual({
       clientId: "cid",
       appSlug: "my-app",
+      vapidPublicKey: null,
     });
   });
   it("rejects a foreign Origin with 403", async () => {

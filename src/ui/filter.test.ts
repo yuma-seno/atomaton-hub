@@ -23,10 +23,10 @@ describe("hash の往復", () => {
 });
 
 describe("キューの並びと件数", () => {
-  it("needs、stale、running、open の順で、done は出ない", () => {
-    const rows = buildQueue(snaps, NOW);
-    const order = rows.map((r) => r.display);
-    const rank = { needs: 0, stale: 1, running: 2, open: 3 } as const;
+  it("needs、running、open の順で、done は出ない", () => {
+    const rows = buildQueue(snaps);
+    const order = rows.map((r) => r.node.state);
+    const rank = { needs: 0, running: 1, open: 2 } as const;
     expect(order).toEqual([...order].sort((a, b) => rank[a as keyof typeof rank] - rank[b as keyof typeof rank]));
     expect(order).not.toContain("done");
     expect(order[0]).toBe("needs");
@@ -34,7 +34,7 @@ describe("キューの並びと件数", () => {
 });
 
 describe("検索", () => {
-  const row = buildQueue(snaps, NOW).find((r) => r.node.number === 9)!;
+  const row = buildQueue(snaps).find((r) => r.node.number === 9)!;
   const m = (q: string) => matchesFilter(row, { ...EMPTY_FILTER, q });
   it("タイトル・#番号・リポ名・エージェント・作成者に当たる", () => {
     expect(m("threshold")).toBe(true);
@@ -51,7 +51,7 @@ describe("検索", () => {
 });
 
 describe("ツリー", () => {
-  const groups = buildTrees(snaps, NOW);
+  const groups = buildTrees(snaps);
   it("needs を含む枝だけ開き、done の部分木と done だけのリポは畳まれる", () => {
     const items = flattenTree(groups, {});
     expect(items.some((i) => i.key === "acme/legacy#issue7")).toBe(false);
@@ -82,7 +82,7 @@ describe("ツリー", () => {
     expect(keys).not.toContain("acme/legacy#issue7");
   });
   it("状態の絞り込みはその状態のノードと祖先を残す", () => {
-    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, "stale"), {}, true).map((i) => i.key);
-    expect(keys).toEqual(["repo:acme/widgets", "acme/widgets#issue1", "acme/widgets#issue4", "acme/widgets#issue40"]);
+    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, "running"), {}, true).map((i) => i.key);
+    expect(keys).toEqual(["repo:acme/api-gateway-service", "acme/api-gateway-service#issue12", "repo:acme/widgets", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
   });
 });

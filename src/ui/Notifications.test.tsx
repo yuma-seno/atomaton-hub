@@ -93,12 +93,12 @@ describe("panel", () => {
   });
 
   it("lists newest first with kind, repo#number, title and relative time", async () => {
-    await mountBell(fakeStore([ev(1), ev(2, { kind: "stale" })]));
+    await mountBell(fakeStore([ev(1), ev(2)]));
     await click(bell());
     expect(ids()).toEqual(["acme/x#1:needs:1", "acme/x#2:needs:2"]);
     const rows = [...host.querySelectorAll(".nr")].map((r) => [...r.children].map(compact).filter(Boolean).join(" "));
     expect(rows[0]).toBe("Unread. Needs your turn 1m ago acme/x#1 Title 1");
-    expect(rows[1]).toBe("Unread. Stalled 2m ago acme/x#2 Title 2");
+    expect(rows[1]).toBe("Unread. Needs your turn 2m ago acme/x#2 Title 2");
   });
 
   it("shows the empty state, with Mark all as read disabled", async () => {
@@ -143,14 +143,14 @@ describe("panel", () => {
 
 describe("App integration", () => {
   const state = (): StoreState => ({
-    discovering: false, rateLimitedUntil: null, progress: { done: 0, total: 0 }, refreshing: false, fromCache: false,
+    lastError: null, progress: { done: 0, total: 0 }, refreshing: false, fromCache: false,
     lastSyncAt: NOW - 42_000, failed: [], changed: [],
-    repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 42_000, lastError: null, excluded: false }])),
+    repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 42_000, checkedAt: NOW - 42_000, contentHash: null, lastError: null }])),
   });
   const src: StoreSource = { subscribe: () => () => {}, getState: state, refreshNow: vi.fn() };
   const auth: AuthPort = { subscribe: (l) => (l("signed-in" as AuthState), () => {}), login: vi.fn(), logout: vi.fn() };
 
-  it("opens the issue dialog for a row whose item is in the data, else its GitHub URL", async () => {
+  it("opens the GitHub URL of a row, whether or not its item is in the data", async () => {
     const snap = demoSnapshots(NOW)[0];
     const node = snap.roots[0];
     const store = fakeStore([ev(999_999, { repo: "acme/gone" }), ev(node.number, { repo: snap.repo, title: node.title })]);
@@ -160,10 +160,10 @@ describe("App integration", () => {
 
     await click(bell());
     await click(host.querySelector(`.nr[data-id="${ev(node.number, { repo: snap.repo }).id}"]`));
-    expect(host.querySelector('.dlg[role="dialog"]')).not.toBeNull();
+    expect(openUrl).toHaveBeenCalledWith(`https://github.com/${snap.repo}/issues/${node.number}`);
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
     expect(document.title).toBe("(1) atomaton hub");
 
-    await act(() => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     await click(bell());
     await click(host.querySelector('.nr[data-id="acme/x#999999:needs:999999"]'));
     expect(openUrl).toHaveBeenCalledWith("https://github.com/acme/gone/issues/999999");

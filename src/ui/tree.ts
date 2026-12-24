@@ -3,17 +3,19 @@ import type { State } from "../model/types";
 import { type Filter, isFilterActive, matchesFilter } from "./filter";
 
 export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
+/** フォローの単位。根 Issue の "owner/repo#番号"（Worker の root_key と同じ形）。 */
+export const rootKey = (repo: string, n: { number: number }) => `${repo}#${n.number}`;
 export const repoKey = (repo: string) => `repo:${repo}`;
 
 /** 状態の絞り込み。all は絞らない。 */
-export type StatusFilter = "all" | "needs" | "stale" | "running";
+export type StatusFilter = "all" | "needs" | "running";
 
 /** 絞り込みに合うノードとその祖先だけを残す。リポの絞り込みもここで行う。 */
 export function filterGroups(groups: RepoGroup[], f: Filter, status: StatusFilter = "all"): RepoGroup[] {
   if (!isFilterActive(f) && status === "all") return groups;
   const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
     const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
-    const hit = (status === "all" || e.display === status) && matchesFilter({ repo, node: e.node }, f);
+    const hit = (status === "all" || e.node.state === status) && matchesFilter({ repo, node: e.node }, f);
     return children.length || hit ? { ...e, children } : null;
   };
   return groups
@@ -24,17 +26,17 @@ export function filterGroups(groups: RepoGroup[], f: Filter, status: StatusFilte
 
 export interface Counts {
   needs: number;
-  stale: number;
   running: number;
   total: number;
 }
 
 /** 部分木に含まれるノード（Issue と PR）の件数。 */
 export function countEntries(trees: TreeEntry[]): Counts {
-  const c: Counts = { needs: 0, stale: 0, running: 0, total: 0 };
+  const c: Counts = { needs: 0, running: 0, total: 0 };
   const visit = (e: TreeEntry) => {
     c.total += 1;
-    if (e.display === "needs" || e.display === "stale" || e.display === "running") c[e.display] += 1;
+    const { state } = e.node;
+    if (state === "needs" || state === "running") c[state] += 1;
     e.children.forEach(visit);
   };
   trees.forEach(visit);
@@ -96,14 +98,13 @@ export function flattenEntries(
   depth: number,
   parentKey: string | null,
   prs: Record<string, boolean> = {},
-  prsOpen = expandAll,
 ): TreeItem[] {
   const out: TreeItem[] = [];
   const walk = (e: TreeEntry, d: number, parent: string | null) => {
     const key = nodeKey(repo, e.node);
     const hasChildren = e.children.length > 0;
     const expanded = hasChildren && isOpen(key, e.aggregate, overrides, expandAll);
-    const shown = e.children.filter((c) => c.node.kind !== "pr" || showsPr(key, c, prs, prsOpen));
+    const shown = e.children.filter((c) => c.node.kind !== "pr" || showsPr(key, c, prs, expandAll));
     const prCount = childCounts(e).prs;
     out.push({ key, parentKey: parent, depth: d, repo, entry: e, aggregate: e.aggregate, hasChildren, expanded, prs: prCount, hiddenPrs: prCount - shown.filter((c) => c.node.kind === "pr").length });
     if (expanded) for (const c of shown) walk(c, d + 1, key);
