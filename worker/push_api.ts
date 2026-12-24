@@ -1,6 +1,7 @@
 // Push 購読とツリーのフォローの保存。送信と cron がこの表を読む。
 import { parseDataJson } from "../src/model/normalize";
 import { authorize } from "./access";
+import { Budget } from "./budget";
 import { GitHubError, Requests } from "./github";
 
 const DEADLINE_MS = 10_000;
@@ -22,7 +23,7 @@ const filled = (value: unknown): value is string => typeof value === "string" &&
 
 /** キャッシュしない。呼ぶのは購読とフォローの操作だけで、失効したトークンをすぐ拒める。 */
 async function loginOf(token: string): Promise<string> {
-  const res = await new Requests(1, AbortSignal.timeout(DEADLINE_MS)).send("/user", token);
+  const res = await new Requests(new Budget(1), AbortSignal.timeout(DEADLINE_MS)).send("/user", token);
   if (!res.ok) throw new GitHubError(res.status);
   return ((await res.json()) as { login: string }).login;
 }

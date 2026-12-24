@@ -103,6 +103,7 @@ deploy:
         - HUB_GITHUB_APP_PRIVATE_KEY
         - VAPID_PUBLIC_KEY
         - VAPID_PRIVATE_KEY
+        - HUB_GITHUB_WEBHOOK_SECRET
       commands:
         - bash scripts/deploy.sh
   # on_merge:

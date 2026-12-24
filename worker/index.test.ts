@@ -14,7 +14,7 @@ const call = (path: string, init: RequestInit & { origin?: string | null } = {})
   const { origin = ORIGIN, ...rest } = init;
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (origin !== null) headers.origin = origin;
-  return worker.fetch(new Request(ORIGIN + path, { ...rest, headers }), env);
+  return worker.fetch(new Request(ORIGIN + path, { ...rest, headers }), env, {} as ExecutionContext);
 };
 const post = (path: string, body: unknown, origin: string | null = ORIGIN) =>
   call(path, { method: "POST", body: JSON.stringify(body), origin });

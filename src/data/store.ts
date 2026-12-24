@@ -32,6 +32,8 @@ export interface StoreState {
   fromCache: boolean;
   /** repos のうち最も古い checkedAt。ブラウザが読んだ時刻ではない（同期の停滞が隠れるため）。 */
   lastSyncAt: number | null;
+  /** checkedAt がこれより古ければ同期が止まっている。Worker が全体のリポジトリ数から決める。未取得は null。 */
+  staleAfterMs: number | null;
   /** repos のうち直近の取得に失敗したリポ（前回の内容は repos に残る）。 */
   failed: string[];
   /** 直近の差し替えで新規になった・状態が変わったノードの nodeKey（derive.ts）。 */
@@ -69,6 +71,7 @@ function emptyState(): StoreState {
     refreshing: false,
     fromCache: false,
     lastSyncAt: null,
+    staleAfterMs: null,
     failed: [],
     changed: [],
   };
@@ -114,7 +117,7 @@ function reset() {
 }
 
 /** 取得 1 周の結果を表示用へ 1 回だけ入れる。 */
-function commit(repos: Record<string, RepoState>) {
+function commit(repos: Record<string, RepoState>, staleAfterMs: number | null) {
   const snaps = (r: Record<string, RepoState>) => Object.fromEntries(Object.entries(r).map(([n, v]) => [n, v.snapshot]));
   const checked = Object.values(repos).flatMap((r) => r.checkedAt ?? []);
   const lastSyncAt = checked.length ? Math.min(...checked) : null;
@@ -125,6 +128,7 @@ function commit(repos: Record<string, RepoState>) {
     lastError: null,
     fromCache: false,
     lastSyncAt,
+    staleAfterMs,
     failed: failedOf(repos),
     changed: changedNodeKeys(before, after),
   });
@@ -164,10 +168,11 @@ async function verifyUser() {
   verified = true;
 }
 
-async function readList(): Promise<Listed[]> {
-  const body = (await (await read("/snapshots")).json()) as { snapshots?: unknown };
+async function readList(): Promise<{ list: Listed[]; staleAfterMs: number | null }> {
+  const body = (await (await read("/snapshots")).json()) as { snapshots?: unknown; stale_after_ms?: unknown };
   if (!Array.isArray(body?.snapshots)) throw new Error("invalid response");
-  return body.snapshots as Listed[];
+  const staleAfterMs = typeof body.stale_after_ms === "number" ? body.stale_after_ms : null;
+  return { list: body.snapshots as Listed[], staleAfterMs };
 }
 
 async function readRepo(item: Listed, prev: RepoState | undefined): Promise<RepoState> {
@@ -222,8 +227,9 @@ async function runCycle() {
   try {
     await verifyUser();
     const mine = epoch;
-    const repos = await readRepos(await readList(), mine);
-    if (repos) commit(repos);
+    const { list, staleAfterMs } = await readList();
+    const repos = await readRepos(list, mine);
+    if (repos) commit(repos, staleAfterMs);
   } catch (e) {
     // ログアウトや再ログイン待ちで落ちた要求は、取得の失敗として出さない。
     if (active()) fail(reasonOf(e));

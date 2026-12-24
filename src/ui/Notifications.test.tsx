@@ -144,7 +144,7 @@ describe("panel", () => {
 describe("App integration", () => {
   const state = (): StoreState => ({
     lastError: null, progress: { done: 0, total: 0 }, refreshing: false, fromCache: false,
-    lastSyncAt: NOW - 42_000, failed: [], changed: [],
+    lastSyncAt: NOW - 42_000, staleAfterMs: null, failed: [], changed: [],
     repos: Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 42_000, checkedAt: NOW - 42_000, contentHash: null, lastError: null }])),
   });
   const src: StoreSource = { subscribe: () => () => {}, getState: state, refreshNow: vi.fn() };

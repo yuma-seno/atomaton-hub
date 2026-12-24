@@ -1,5 +1,6 @@
 // 利用者に見える範囲の確認と、その範囲だけの D1 読み出し。
 // D1 には全利用者の private リポジトリが入っているので、API が repos を読む経路はここの authorize() だけにする。
+import { Budget } from "./budget";
 import { Requests } from "./github";
 
 const CACHE_MS = 10 * 60_000;
@@ -7,6 +8,9 @@ const CACHE_MS = 10 * 60_000;
 const DEADLINE_MS = 10_000;
 // 無料プランは 1 回の実行につき外部への要求が 50 まで。超える利用者は、一部だけ返さずに失敗する。
 const MAX_REQUESTS = 45;
+// Cron 1 回で必ず確認できるリポジトリ数の下限。発見が予算を使い切り、通知が有効な回の値（worker/budget.test.ts）。
+const CHECKED_PER_RUN = 2;
+const RUN_MS = 30 * 60_000;
 
 // ?1 は許可済みの組。installation_id も突き合わせる（移管前のアカウントの行を拾わないように）。
 const PERMITTED =
@@ -23,6 +27,8 @@ export interface SnapshotSummary {
 
 export interface VisibleSnapshots {
   list(): Promise<SnapshotSummary[]>;
+  /** checked_at がこれより古ければ、同期が止まっている。 */
+  staleAfterMs(): Promise<number>;
   /** data.json の原文。見えない・無い・本文が無いは区別せず null。 */
   data(fullName: string): Promise<string | null>;
 }
@@ -33,7 +39,7 @@ async function sha256(text: string): Promise<string> {
 }
 
 async function askGitHub(token: string): Promise<[number, number][]> {
-  const github = new Requests(MAX_REQUESTS, AbortSignal.timeout(DEADLINE_MS));
+  const github = new Requests(new Budget(MAX_REQUESTS), AbortSignal.timeout(DEADLINE_MS));
   const installations = await github.pages("/user/installations?per_page=100", token, (body) =>
     (body as { installations: { id: number }[] }).installations.map((i) => i.id),
   );
@@ -70,6 +76,12 @@ async function permitted(db: D1Database, token: string): Promise<string> {
 export async function authorize(db: D1Database, token: string): Promise<VisibleSnapshots> {
   const pairs = await permitted(db, token);
   return {
+    async staleAfterMs() {
+      // 順番は全利用者の全リポジトリで回るので、この利用者に見えない行や除外した行も数える。
+      const row = await db.prepare("SELECT count(*) AS repos FROM repos").first<{ repos: number }>();
+      // 一巡に、起動の遅れの 1 回分を足す。最短は 3 回分。
+      return Math.max(3, Math.ceil((row?.repos ?? 0) / CHECKED_PER_RUN) + 1) * RUN_MS;
+    },
     async list() {
       const { results } = await db
         .prepare(

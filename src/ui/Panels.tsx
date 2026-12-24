@@ -21,7 +21,7 @@ export function NoRepos(props: { installUrl: string | null }) {
   return (
     <section class="panel">
       <h2>No repositories to show</h2>
-      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here after the next sync, which can take 30 minutes.</p>
+      <p>Install the GitHub App first and choose the repositories the hub may read. Repositories with an `atomaton-dashboard` branch appear here shortly after you install the app or push to that branch.</p>
       {props.installUrl ? (
         <p>
           <a href={props.installUrl} target="_blank" rel="noopener noreferrer">Install the GitHub App or add repositories</a>

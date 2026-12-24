@@ -18,7 +18,8 @@ const dbId = "11111111-2222-4333-8444-555555555555";
 const otherDb = { uuid: "99999999-9999-4999-8999-999999999999", name: "atomaton-hub-staging" };
 const hubDb = { uuid: dbId, name: "atomaton-hub" };
 const vapid = { VAPID_PUBLIC_KEY: "vapid-publ1c", VAPID_PRIVATE_KEY: "vapid-pr1vate" };
-const required = { HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, ...vapid };
+const webhookSecret = "webhook-s3cret";
+const required = { HUB_GITHUB_APP_PRIVATE_KEY: pkcs1, ...vapid, HUB_GITHUB_WEBHOOK_SECRET: webhookSecret };
 
 let dir: string;
 
@@ -79,6 +80,8 @@ describe("scripts/deploy.sh", () => {
     ["VAPID_PUBLIC_KEY", ""],
     ["VAPID_PRIVATE_KEY", undefined],
     ["VAPID_PRIVATE_KEY", ""],
+    ["HUB_GITHUB_WEBHOOK_SECRET", undefined],
+    ["HUB_GITHUB_WEBHOOK_SECRET", ""],
   ])("%s が欠けていれば（値: %s）、::error:: を出して何も実行しない", (name, value) => {
     const env: Record<string, string> = { ...required };
     if (value === undefined) delete env[name];
@@ -99,6 +102,7 @@ describe("scripts/deploy.sh", () => {
       "npx wrangler secret put HUB_GITHUB_APP_PRIVATE_KEY",
       "npx wrangler secret put VAPID_PUBLIC_KEY",
       "npx wrangler secret put VAPID_PRIVATE_KEY",
+      "npx wrangler secret put GITHUB_WEBHOOK_SECRET",
     ]);
   });
 
@@ -166,12 +170,22 @@ describe("scripts/deploy.sh", () => {
     expect(read("stdin-VAPID_PRIVATE_KEY")).toBe(vapid.VAPID_PRIVATE_KEY);
   });
 
+  it("Webhook の合言葉を、標準入力で Worker の GITHUB_WEBHOOK_SECRET に登録する", () => {
+    deploy(required);
+    expect(read("stdin-GITHUB_WEBHOOK_SECRET")).toBe(webhookSecret);
+  });
+
+  it("Web Push の連絡先は、本番サイトの https の URL", () => {
+    expect(wranglerConfig).toMatch(/"VAPID_SUBJECT": "https:\/\/atomaton-hub\.yuma-seno\.workers\.dev"/);
+  });
+
   it("secret の値を出力や引数に出さない", () => {
     const { output } = deploy({ ...required, HUB_GITHUB_APP_CLIENT_SECRET: "client-s3cret" });
     const visible = output + read("calls");
     expect(visible).not.toContain("client-s3cret");
     expect(visible).not.toContain("PRIVATE KEY-----");
     expect(visible).not.toContain(keyBody);
+    expect(visible).not.toContain(webhookSecret);
     for (const value of Object.values(vapid)) expect(visible).not.toContain(value);
   });
 });

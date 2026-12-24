@@ -150,6 +150,7 @@ const get = (path: string, token: string | null = ALICE, init: { method?: string
       headers: { ...(token === null ? {} : { authorization: `Bearer ${token}` }), ...init.headers },
     }),
     env,
+    {} as ExecutionContext,
   );
 
 const listed = async (token = ALICE): Promise<string[]> => {
@@ -276,6 +277,7 @@ describe("GET /api/snapshots", () => {
         { repo: "o/a", content_hash: "hash-o/a", changed_at: 1000, checked_at: 2000, last_error: null },
         { repo: "q/c", content_hash: null, changed_at: null, checked_at: 3000, last_error: "HTTP 500" },
       ],
+      stale_after_ms: 90 * 60_000,
     });
   });
 
@@ -305,6 +307,21 @@ describe("GET /api/snapshots", () => {
     github.users.set(ALICE, { 1: [10, 11], 2: [20] });
     github.pageSize = 1;
     expect(await listed()).toEqual(["o/a", "o/b", "p/c"]);
+  });
+
+  it("停滞とみなす時間は、見えない分も含む全リポジトリを 1 回 2 件ずつ一巡する時間に 1 回分を足す", async () => {
+    const staleAfter = async () =>
+      ((await (await get("/api/snapshots", ALICE)).json()) as { stale_after_ms: number }).stale_after_ms;
+    github.users.set(ALICE, {});
+    expect(await staleAfter()).toBe(90 * 60_000);
+    await db
+      .prepare(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 40) " +
+          "INSERT INTO repos (installation_id, repo_id, full_name) SELECT 999, i, 'x/' || i FROM n",
+      )
+      .run();
+    const total = (await db.prepare("SELECT count(*) AS n FROM repos").first<{ n: number }>())!.n;
+    expect(await staleAfter()).toBe((Math.ceil(total / 2) + 1) * 30 * 60_000);
   });
 
   it("見えるリポジトリが無ければ空の一覧", async () => {

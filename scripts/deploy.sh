@@ -2,13 +2,14 @@
 # Cloudflare への配置。atomaton の deploy.on_merge から呼ばれる。
 # 必要な環境変数: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID（wrangler が読む）,
 #   HUB_GITHUB_APP_PRIVATE_KEY（GitHub App の秘密鍵の PEM）,
-#   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY（Web Push の鍵）
+#   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY（Web Push の鍵）,
+#   HUB_GITHUB_WEBHOOK_SECRET（GitHub App の Webhook secret）
 # 任意: HUB_GITHUB_APP_CLIENT_SECRET（未設定なら Worker の secret 設定を飛ばす）
 set -euo pipefail
 set +x  # 値を含みうるコマンドをトレースに出さない
 
-# 通知を使えない配置は許さない。
-for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
+# 通知や即時の同期を使えない配置は許さない。
+for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY HUB_GITHUB_WEBHOOK_SECRET; do
   if [ -z "${!name:-}" ]; then
     echo "::error::$name が未登録です（README「人が用意するもの」参照）"
     exit 1
@@ -58,6 +59,9 @@ for name in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
   printf '%s' "${!name}" | npx wrangler secret put "$name" >/dev/null
   echo "Worker secret $name を設定しました"
 done
+# GitHub の Secrets は GITHUB_ で始まる名前を使えないので、Worker 側だけ別の名前になる。
+printf '%s' "$HUB_GITHUB_WEBHOOK_SECRET" | npx wrangler secret put GITHUB_WEBHOOK_SECRET >/dev/null
+echo "Worker secret GITHUB_WEBHOOK_SECRET を設定しました"
 
 if [ -n "${HUB_GITHUB_APP_CLIENT_SECRET:-}" ]; then
   printf '%s' "$HUB_GITHUB_APP_CLIENT_SECRET" | npx wrangler secret put GITHUB_CLIENT_SECRET >/dev/null

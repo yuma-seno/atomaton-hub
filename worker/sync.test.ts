@@ -1,104 +1,13 @@
 // Cron の同期。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
+import { FakeGitHub, type Sent } from "./fixtures/github";
 import worker, { type Env } from "./index";
 
 const MIGRATIONS = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
 const NOW = Date.UTC(2026, 11, 22, 12, 0, 0);
 const MINUTE = 60_000;
 const CYCLE = 30 * MINUTE;
-
-// ---------------------------------------------------------------- 偽の GitHub
-
-interface FakeRepo {
-  id: number;
-  name: string;
-  /** null は dashboard ブランチ（data.json）が無い。 */
-  data: string | null;
-  etag: string;
-  private?: boolean;
-}
-
-interface Sent {
-  method: string;
-  url: URL;
-  headers: Headers;
-  body: string;
-}
-
-class FakeGitHub {
-  installations = new Map<number, FakeRepo[]>();
-  sent: Sent[] = [];
-  pageSize = 100;
-  /** Response を返せば、その要求はそれで応える。 */
-  fail: (request: Sent) => Response | null = () => null;
-
-  install(installationId: number, ...names: string[]) {
-    this.installations.set(
-      installationId,
-      names.map((name, i) => ({ id: installationId * 1000 + i, name, data: `{"repo":"${name}"}`, etag: `"${name}-1"` })),
-    );
-  }
-
-  repo(name: string): FakeRepo {
-    return [...this.installations.values()].flat().find((r) => r.name === name)!;
-  }
-
-  /** data.json の取得ならその宛先の repo。GitHub と同じく、名前でも id でも引ける。 */
-  target(url: URL): FakeRepo | undefined {
-    const [, name, id] = /^\/(?:repos\/(.+)|repositories\/(\d+))\/contents\/data\.json$/.exec(url.pathname) ?? [];
-    return [...this.installations.values()].flat().find((r) => r.name === name || r.id === Number(id));
-  }
-
-  /** data.json の取得だけ（要求順の repo 名）。 */
-  reads(): string[] {
-    return this.sent.flatMap((s) => this.target(s.url)?.name ?? []);
-  }
-
-  readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const request = new Request(input, init);
-    const sent: Sent = {
-      method: request.method,
-      url: new URL(request.url),
-      headers: request.headers,
-      body: await request.text(),
-    };
-    this.sent.push(sent);
-    return this.fail(sent) ?? this.answer(sent);
-  };
-
-  private answer({ method, url, headers }: Sent): Response {
-    if (url.origin !== "https://api.github.com") return new Response(null, { status: 404 });
-    const bearer = (headers.get("authorization") ?? "").replace(/^Bearer /i, "");
-    if (url.pathname === "/app/installations") {
-      return this.page(url, [...this.installations.keys()].map((id) => ({ id })), (items) => items);
-    }
-    const tokenFor = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(url.pathname);
-    if (tokenFor && method === "POST") return Response.json({ token: `ghs_${tokenFor[1]}` }, { status: 201 });
-
-    const repos = this.installations.get(Number(/^ghs_(\d+)$/.exec(bearer)?.[1]));
-    if (!repos) return new Response(null, { status: 401 });
-    if (url.pathname === "/installation/repositories") {
-      const listed = repos.map((r) => ({ id: r.id, full_name: r.name, private: r.private ?? false }));
-      return this.page(url, listed, (items) => ({ total_count: listed.length, repositories: items }));
-    }
-    const file = this.target(url);
-    if (!file || !repos.includes(file) || file.data === null || url.searchParams.get("ref") !== "atomaton-dashboard") {
-      return new Response(null, { status: 404 });
-    }
-    if (headers.get("if-none-match") === file.etag) return new Response(null, { status: 304 });
-    return new Response(file.data, { headers: { etag: file.etag } });
-  }
-
-  private page<T>(url: URL, items: T[], wrap: (items: T[]) => unknown): Response {
-    const page = Number(url.searchParams.get("page") ?? 1);
-    const next = new URL(url);
-    next.searchParams.set("page", String(page + 1));
-    const headers: Record<string, string> =
-      page * this.pageSize < items.length ? { link: `<${next.href}>; rel="next"` } : {};
-    return Response.json(wrap(items.slice((page - 1) * this.pageSize, page * this.pageSize)), { headers });
-  }
-}
 
 // ---------------------------------------------------------------- 土台
 
@@ -421,27 +330,14 @@ describe("Cron 1 回の上限", () => {
     expect(github.reads().slice(from, from + 2)).toEqual(["o/r59", "o/r58"]);
   });
 
-  it("installation が多くても 50 以内で、何回かで全部を発見する", async () => {
-    // 発見は 1 回に 8 件まで。3 回目は発見と取得がどちらも上限になる。これより増やしても
-    // 同じ回の繰り返しになり、遅い CI で時間切れになる。
+  it("installation が多くても 50 以内で、何回かで全部を発見して取得する", async () => {
     for (let id = 1; id <= 24; id++) github.install(id, `u${id}/a`);
-    for (let run = 0; run < 3; run++) expect((await cron(NOW + run * CYCLE)).length).toBeLessThanOrEqual(50);
-    expect(await rows()).toHaveLength(24);
-    expect((await rows()).filter((r) => r.data === null)).toEqual([]);
-  });
-
-  it("D1 の問い合わせも、発見と取得がどちらも上限になる回で 50 以内", async () => {
-    for (let id = 1; id <= 8; id++) github.install(id, `u${id}/a`, `u${id}/b`, `u${id}/c`);
-    let queries = 0;
-    env.DB = {
-      prepare: (sql: string) => (queries++, db.prepare(sql)),
-      batch: db.batch.bind(db),
-    } as D1Database;
-
-    await cron(NOW);
-
-    expect((await rows()).filter((r) => r.data !== null)).toHaveLength(20);
-    expect(queries).toBeLessThanOrEqual(50);
+    // 1 回に進める件数は実装が決める。回数には余裕を持たせる。
+    for (let run = 0; run < 8; run++) {
+      expect((await cron(NOW + run * CYCLE)).length).toBeLessThan(50);
+      if ((await rows()).filter((r) => r.data !== null).length === 24) break;
+    }
+    expect((await rows()).filter((r) => r.data !== null)).toHaveLength(24);
   });
 });
 

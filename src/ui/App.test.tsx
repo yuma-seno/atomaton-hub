@@ -18,6 +18,7 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
     refreshing: false,
     fromCache: false,
     lastSyncAt: NOW - 42_000,
+    staleAfterMs: 90 * 60_000,
     failed: [],
     changed: [],
     ...extra,
@@ -478,6 +479,12 @@ describe("header and loading", () => {
     expect(host.querySelector("header .stale")).toBeNull();
   });
 
+  it("waits as long as the Worker says one round over all repositories takes", async () => {
+    const [a] = demoSnapshots(NOW);
+    await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 3 * 3_600_000 } }, { staleAfterMs: 4 * 3_600_000 }));
+    expect(host.querySelector("header .stale")).toBeNull();
+  });
+
   it("shows progress while refreshing, and keeps the cached rows on screen", async () => {
     await mount(demo({ fromCache: true, refreshing: true, progress: { done: 3, total: 7 } }));
     expect(upd()).toBe("Updating 3/7");
@@ -606,6 +613,12 @@ describe("adding and changing repositories", () => {
       render(<App source={src} auth={auth()} clock={() => NOW} openUrl={() => {}} loadInstallUrl={() => Promise.resolve(installUrl)} />, host);
     });
   };
+
+  it("the empty panel does not tell a new user to wait 30 minutes", async () => {
+    await mountWith(source({}));
+    expect(compact(host)).toContain("No repositories to show");
+    expect(compact(host)).not.toContain("30 minutes");
+  });
 
   it("the link lives in the menu and opens installUrl in a new tab; it is absent when unset", async () => {
     await mountWith(demo());

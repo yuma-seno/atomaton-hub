@@ -23,6 +23,7 @@ const state: StoreState = {
   refreshing: false,
   fromCache: false,
   lastSyncAt: NOW,
+  staleAfterMs: null,
   failed: [],
   changed: [],
   repos: Object.fromEntries(snapshots.map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW, checkedAt: NOW, contentHash: null, lastError: null }])),

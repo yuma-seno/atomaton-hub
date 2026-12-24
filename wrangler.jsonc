@@ -11,8 +11,8 @@
   "vars": {
     "GITHUB_CLIENT_ID": "Iv23liVfOjnYEx1kJ1o8",
     "GITHUB_APP_SLUG": "atomaton-hub",
-    // TODO: Web Push の連絡先（VAPID の sub）。仮の値なので、運営者が決めた mailto: に置き換える。
-    "VAPID_SUBJECT": "mailto:push@example.com"
+    // Web Push の連絡先（VAPID の sub）。
+    "VAPID_SUBJECT": "https://atomaton-hub.yuma-seno.workers.dev"
   },
   "d1_databases": [
     {
