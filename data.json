@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T02:01:39.615Z",
+  "generatedAt": "2026-12-24T02:04:38.046Z",
   "fullReadAt": "2026-12-24T01:07:28.700Z",
-  "runNumber": "105",
+  "runNumber": "254",
   "truncated": [],
   "issues": [
     {
@@ -122,14 +122,35 @@
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
+          "agent": "engineer",
           "parent": 80,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-24T02:01:31Z",
-          "prs": []
+          "updatedAt": "2026-12-24T02:04:20Z",
+          "prs": [
+            {
+              "number": 130,
+              "title": "ツリーの作成者を自動でフォローし、外せるようにする（#129）",
+              "url": "https://github.com/yuma-seno/atomaton-hub/pull/130",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "NONE",
+              "labels": [],
+              "updatedAt": "2026-12-24T02:04:17Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "issues": [
+                129
+              ]
+            }
+          ]
         },
         {
           "number": 105,
