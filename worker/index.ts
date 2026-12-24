@@ -8,12 +8,14 @@ const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
 import type { AppConfig } from "../src/model/types";
 import { authorize, type VisibleSnapshots } from "./access";
+import { Budget, MAX_SUBREQUESTS } from "./budget";
 import { GitHubError } from "./github";
-import { notifyAfterSync } from "./notify";
+import { canNotify, NOTIFY_BUDGET, notifyAfterSync } from "./notify";
 import { PUSH_ROUTES } from "./push_api";
-import { sync, type SyncEnv } from "./sync";
+import { sync } from "./sync";
+import { webhook, type WebhookEnv } from "./webhook";
 
-export interface Env extends SyncEnv {
+export interface Env extends WebhookEnv {
   GITHUB_APP_SLUG: string;
   GITHUB_CLIENT_SECRET: string; // secret: wrangler secret put
   VAPID_PUBLIC_KEY?: string; // secret: wrangler secret put
@@ -135,10 +137,12 @@ async function snapshots(request: Request, env: Env, repo: string | undefined): 
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
     if (!pathname.startsWith("/api/")) return new Response("Not Found", { status: 404 });
+    // GitHub は Origin を付けないので、下の同一オリジンの確認より前に置く。本人確認は署名で行う。
+    if (pathname === "/api/webhook" && request.method === "POST") return webhook(request, env, ctx);
 
     const isPost = pathname === "/api/token" || pathname === "/api/refresh";
     const repo = /^\/api\/snapshots\/([^/]+\/[^/]+)$/.exec(pathname)?.[1];
@@ -193,7 +197,8 @@ export default {
   },
 
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    await sync(env);
-    await notifyAfterSync(env);
+    const budget = new Budget();
+    await sync(env, budget.sub(MAX_SUBREQUESTS - (canNotify(env) ? NOTIFY_BUDGET : 0)));
+    await notifyAfterSync(env, budget);
   },
 } satisfies ExportedHandler<Env>;

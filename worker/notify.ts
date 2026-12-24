@@ -1,15 +1,18 @@
-// cron の同期の後に、保存した data.json から通知することを見つけて Web Push する。
+// cron の同期の後に、保存した data.json から通知することを見つけて notify_queue に積み、予算の続く限り Web Push する。
 import { nodeKey, nodeUrl } from "../src/model/derive";
 import { parseDataJson } from "../src/model/normalize";
 import type { Node } from "../src/model/types";
+import { Budget, MAX_SUBREQUESTS, metered } from "./budget";
 import { appJwt, Requests } from "./github";
 import type { SyncEnv } from "./sync";
 import { sendWebPush, type PushEnv, type PushSubscriptionJSON } from "./webpush";
 
 /** data.json の各 Issue の `{login, at}`。本体はまだ書かないので、決まった名前と形にここと readComments を合わせる。 */
 const HUMAN_COMMENT_FIELD = "lastHumanComment";
-// 無料プランの外部への要求 50 は sync と Push の送信も使う。超える分の確認は次の回に回す。
-const MAX_PERMISSION_REQUESTS = 20;
+// 通知のために sync が残す予算。
+export const NOTIFY_BUDGET = 18;
+// 権限を確かめられないまま、これより古くなった通知は捨てる。Push の TTL と同じ。
+const EXPIRES_AFTER_MS = 24 * 60 * 60_000;
 
 interface Comment {
   login: string;
@@ -43,7 +46,22 @@ type Payload = Parameters<typeof sendWebPush>[1];
 
 interface Notice {
   login: string;
+  installation_id: number;
+  repo_id: number;
   payload: Payload;
+}
+
+interface Queued {
+  id: number;
+  login: string;
+  endpoint: string;
+  installation_id: number;
+  repo_id: number;
+  payload: string;
+  created_at: number;
+  /** 宛先の購読が別の人のものになっていれば null。 */
+  p256dh: string | null;
+  auth: string | null;
 }
 
 /** parseDataJson は知らない項目を落とすので、生の JSON から読む。形は parseDataJson が確かめた後に呼ぶ。 */
@@ -82,23 +100,25 @@ function readEntries(repos: Repo[]): Entry[] {
 }
 
 /**
- * 購読もフォローも、権限を失った後に行が残る。題名は private リポジトリの内容なので、送る前に確かめる。
+ * 購読もフォローも、権限を失った後に行が残る。題名は private リポジトリの内容なので、送る直前に確かめる。
  * null は確かめられなかったことを表す。
  */
 class Access {
-  private readonly requests = new Requests(MAX_PERMISSION_REQUESTS);
+  private readonly requests: Requests;
   private readonly tokens = new Map<number, Promise<string>>();
   private readonly answers = new Map<string, Promise<boolean | null>>();
   private jwt?: Promise<string>;
   failures = 0;
 
-  constructor(private readonly clientId: string, private readonly privateKey: string) {}
+  constructor(budget: Budget, private readonly clientId: string, private readonly privateKey: string) {
+    this.requests = new Requests(budget);
+  }
 
-  canSee(repo: Repo, login: string): Promise<boolean | null> {
-    const key = `${repo.installation_id}/${repo.repo_id}/${login}`;
+  canSee(row: Queued): Promise<boolean | null> {
+    const key = `${row.installation_id}/${row.repo_id}/${row.login}`;
     let answer = this.answers.get(key);
     if (answer === undefined) {
-      answer = this.ask(repo, login).catch(() => {
+      answer = this.ask(row).catch(() => {
         this.failures++;
         return null;
       });
@@ -107,11 +127,11 @@ class Access {
     return answer;
   }
 
-  private async ask(repo: Repo, login: string): Promise<boolean> {
+  private async ask({ installation_id, repo_id, login }: Queued): Promise<boolean> {
     // full_name は次の発見まで古いままで、同じ名前の別リポジトリを指しうるので ID で引く。
     const res = await this.requests.send(
-      `/repositories/${repo.repo_id}/collaborators/${encodeURIComponent(login)}/permission`,
-      await this.token(repo.installation_id),
+      `/repositories/${repo_id}/collaborators/${encodeURIComponent(login)}/permission`,
+      await this.token(installation_id),
     );
     if (res.status === 404) return false;
     const { permission } = (await res.json()) as { permission?: string };
@@ -138,17 +158,74 @@ class Access {
   }
 }
 
-async function deliver(db: D1Database, env: PushEnv, sends: [PushSubscriptionJSON, Payload][]): Promise<void> {
+/**
+ * 予算に収まる分を古い順に送る。行は送る前に消す。途中で止まったときは、二度送るより落とす。
+ * 権限を確かめられなかった行は列の後ろに積み直し、他の行の番を塞がないようにする。
+ */
+async function deliver(db: D1Database, budget: Budget, access: Access, env: PushEnv): Promise<void> {
+  // 読み出し、削除、積み直し、購読の削除。
+  if (!budget.has(4)) return;
+  const { results } = await db
+    .prepare(
+      "SELECT q.*, s.p256dh, s.auth FROM notify_queue q " +
+        "LEFT JOIN push_subscriptions s ON s.endpoint = q.endpoint AND s.login = q.login ORDER BY q.id LIMIT ?",
+    )
+    .bind(MAX_SUBREQUESTS)
+    .all<Queued>();
+
+  // 削除、積み直し、購読の削除の 3 文を残して、入る行を数える。
+  const claimed: Queued[] = [];
+  const planned = new Set<string>();
+  const installations = new Set<number>();
+  let cost = 3;
+  for (const row of results) {
+    if (row.p256dh !== null) {
+      const check = `${row.installation_id}/${row.repo_id}/${row.login}`;
+      let next = 1;
+      // 初めての宛先は権限の確認、初めての installation はさらに token の発行。
+      if (!planned.has(check)) next += installations.has(row.installation_id) ? 1 : 2;
+      if (!budget.has(cost + next)) break;
+      cost += next;
+      planned.add(check);
+      installations.add(row.installation_id);
+    }
+    claimed.push(row);
+  }
+  if (claimed.length === 0) return;
+  await db
+    .prepare("DELETE FROM notify_queue WHERE id IN (SELECT value FROM json_each(?))")
+    .bind(JSON.stringify(claimed.map((r) => r.id)))
+    .run();
+
+  const retry: Queued[] = [];
   const gone: string[] = [];
   let failed = 0;
-  for (const [subscription, payload] of sends) {
+  for (const row of claimed) {
+    const { endpoint, p256dh, auth } = row;
+    if (p256dh === null || auth === null) continue;
+    const visible = await access.canSee(row);
+    if (visible === null) retry.push(row);
+    if (!visible) continue;
+    budget.take();
     try {
-      const { status } = await sendWebPush(subscription, payload, env);
-      if (status === 404 || status === 410) gone.push(subscription.endpoint);
+      const { status } = await sendWebPush({ endpoint, keys: { p256dh, auth } }, JSON.parse(row.payload) as Payload, env);
+      if (status === 404 || status === 410) gone.push(endpoint);
       else if (status >= 300) failed++;
     } catch {
       failed++; // 例外の文面には endpoint が入りうるので出さない。
     }
+  }
+
+  const unexpired = retry.filter((r) => Date.now() - r.created_at < EXPIRES_AFTER_MS);
+  if (unexpired.length > 0) {
+    await db
+      .prepare(
+        "INSERT INTO notify_queue (login, endpoint, installation_id, repo_id, payload, created_at) " +
+          "SELECT value ->> 'login', value ->> 'endpoint', value ->> 'installation_id', value ->> 'repo_id', " +
+          "value ->> 'payload', value ->> 'created_at' FROM json_each(?)",
+      )
+      .bind(JSON.stringify(unexpired))
+      .run();
   }
   if (gone.length > 0) {
     await db
@@ -156,33 +233,32 @@ async function deliver(db: D1Database, env: PushEnv, sends: [PushSubscriptionJSO
       .bind(JSON.stringify(gone))
       .run();
   }
+  if (access.failures > 0) console.log(`permission check failed: ${access.failures}`);
   if (failed > 0) console.log(`push failed: ${failed}`);
 }
 
-export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<void> {
-  const { DB: db, HUB_GITHUB_APP_PRIVATE_KEY: appKey, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
-  // 送れないうちに「通知した」と記録しない。
-  if (!appKey || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return;
+/** 通知に要る設定がそろっているか。 */
+export function canNotify(env: SyncEnv & Partial<PushEnv>): env is SyncEnv & PushEnv & { HUB_GITHUB_APP_PRIVATE_KEY: string } {
+  return !!(env.HUB_GITHUB_APP_PRIVATE_KEY && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
+}
 
-  // D1 の問い合わせは 1 回の実行で 50 までで、sync がほとんど使う。件数によらない数でまとめて読み書きする。
+export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = new Budget()): Promise<void> {
+  // 送れないうちに「通知した」と記録しない。
+  if (!canNotify(env)) return;
+  const { HUB_GITHUB_APP_PRIVATE_KEY: appKey, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
+  const db = metered(env.DB, budget);
+
+  // 件数によらない文の数でまとめて読み書きする。
   const all = async <T>(sql: string) => (await db.prepare(sql).all<T>()).results;
   const repos = await all<Repo>(
     "SELECT installation_id, repo_id, full_name, data FROM repos WHERE excluded = 0 AND data IS NOT NULL",
   );
   const seen = new Map((await all<Seen>("SELECT * FROM notify_seen")).map((s) => [s.issue_key, s]));
   const follows = await all<{ login: string; root_key: string }>("SELECT login, root_key FROM follows");
-  const rows = await all<{ login: string; endpoint: string; p256dh: string; auth: string }>(
-    "SELECT login, endpoint, p256dh, auth FROM push_subscriptions",
-  );
 
-  const subscriptions = new Map<string, PushSubscriptionJSON[]>();
-  for (const { login, endpoint, p256dh, auth } of rows) {
-    subscriptions.set(login, [...(subscriptions.get(login) ?? []), { endpoint, keys: { p256dh, auth } }]);
-  }
   const followers = new Map<string, string[]>();
   for (const { login, root_key } of follows) followers.set(root_key, [...(followers.get(root_key) ?? []), login]);
 
-  const access = new Access(env.GITHUB_CLIENT_ID, appKey);
   const now = new Date().toISOString();
   const changed: Seen[] = [];
   const notices: Notice[] = [];
@@ -192,7 +268,8 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
     const needs = node.state === "needs";
     const following = followers.get(rootKey);
     let commentedAt = before?.last_human_comment_at ?? null;
-    const wanted: Notice[] = [];
+    const notify = (login: string, value: Payload) =>
+      notices.push({ login, installation_id: repo.installation_id, repo_id: repo.repo_id, payload: value });
     const payload = (kind: "needs" | "comment", title: string, body: string): Payload => ({
       title: `${title}: ${node.title}`,
       body,
@@ -203,7 +280,7 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
     if (needs && !before?.needs_you) {
       // エージェントが作った子や PR の作成者は bot で購読が無い。根の作成者とフォロワーで人に届ける。
       for (const login of new Set([node.author, rootAuthor, ...(following ?? [])])) {
-        if (login !== null) wanted.push({ login, payload: payload("needs", "手が必要", key) });
+        if (login !== null) notify(login, payload("needs", "手が必要", key));
       }
     }
     if (following) {
@@ -213,18 +290,11 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
         commentedAt = comment.at;
         for (const login of following) {
           if (login !== comment.login) {
-            wanted.push({ login, payload: payload("comment", "コメント", `${key} — ${comment.login}`) });
+            notify(login, payload("comment", "コメント", `${key} — ${comment.login}`));
           }
         }
       }
     }
-
-    // 1 人でも権限を確かめられなければ、このノードは記録も送信もせず、次の回にやり直す。
-    const answers = await Promise.all(
-      wanted.map((n) => (subscriptions.has(n.login) ? access.canSee(repo, n.login) : false)),
-    );
-    if (answers.includes(null)) continue;
-    notices.push(...wanted.filter((_, i) => answers[i]));
 
     const next: Seen = { issue_key: key, needs_you: needs ? 1 : 0, last_human_comment_at: commentedAt };
     // 行が無いのは「needs でなく、基準も無い」と同じなので、その行は作らない。
@@ -233,21 +303,28 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
     }
   }
 
-  // 送る前に記録する。記録に失敗したときに、同じ通知を毎回送らないように。
+  // 「通知した」の記録と列への追加は一緒に行う。片方だけ残ると、通知が落ちるか毎回積まれる。
   if (changed.length > 0) {
-    await db
-      .prepare(
-        "INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) " +
-          "SELECT value ->> 'issue_key', value ->> 'needs_you', value ->> 'last_human_comment_at' FROM json_each(?) WHERE true " +
-          "ON CONFLICT (issue_key) DO UPDATE SET needs_you = excluded.needs_you, last_human_comment_at = excluded.last_human_comment_at",
-      )
-      .bind(JSON.stringify(changed))
-      .run();
+    await db.batch([
+      db
+        .prepare(
+          "INSERT INTO notify_queue (login, endpoint, installation_id, repo_id, payload, created_at) " +
+            "SELECT s.login, s.endpoint, n.value ->> 'installation_id', n.value ->> 'repo_id', n.value ->> 'payload', ?2 " +
+            "FROM json_each(?1) n JOIN push_subscriptions s ON s.login = n.value ->> 'login' ORDER BY n.key",
+        )
+        .bind(JSON.stringify(notices), Date.now()),
+      db
+        .prepare(
+          "INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) " +
+            "SELECT value ->> 'issue_key', value ->> 'needs_you', value ->> 'last_human_comment_at' FROM json_each(?) WHERE true " +
+            "ON CONFLICT (issue_key) DO UPDATE SET needs_you = excluded.needs_you, last_human_comment_at = excluded.last_human_comment_at",
+        )
+        .bind(JSON.stringify(changed)),
+    ]);
   }
-  if (access.failures > 0) console.log(`permission check failed: ${access.failures}`);
-  await deliver(
-    db,
-    { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT },
-    notices.flatMap((n) => (subscriptions.get(n.login) ?? []).map((s): [PushSubscriptionJSON, Payload] => [s, n.payload])),
-  );
+  await deliver(db, budget, new Access(budget, env.GITHUB_CLIENT_ID, appKey), {
+    VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY,
+    VAPID_SUBJECT,
+  });
 }

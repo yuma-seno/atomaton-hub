@@ -8,7 +8,7 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ�
 
 - `src/<module>/` — モジュールの境界（auth / data / model / pwa / ui）。各フォルダに README がある
 - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
-- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）を扱う
+- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）、GitHub からの知らせを受ける `/api/webhook` を扱う
 - `migrations/` — D1 のテーブル定義
 - `public/` — 中身は `dist/` にそのままコピーされる。CSP とキャッシュ指定の `_headers`、PWA の `manifest.webmanifest` と `sw.js`
 - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
@@ -21,7 +21,10 @@ GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
 1. **Callback URL**: `https://<host>/auth/callback`
 2. **Expire user authorization tokens**（ユーザートークンの期限あり / expiring user tokens）を有効にする
 3. **Repository permissions**: **Contents: read のみ**。他の権限は付けない
-4. **Webhook** は無効
+4. **Webhook** を有効（Active）にする
+   - **Webhook URL**: `https://<host>/api/webhook`
+   - **Webhook secret**: 十分に長いランダムな文字列を新しく作る。同じ値を配置用の secret に登録する（値はリポジトリ、Issue、コメントに書かない）
+   - **Subscribe to events**: `Installation`、`Installation repositories`、`Push`（追加の権限は要らない。`Installation` 系は一覧に出ず自動で届く場合がある）
 5. **Where can this GitHub App be installed?**: **Any account**（公開 App。他のユーザーが自分のリポジトリにインストールできる）。インストール時に「Only select repositories」でリポジトリ単位の指定ができる
 6. 作成後、Client ID と App の slug（URL の `github.com/apps/<slug>`）を控え、Client secret を生成する
 
@@ -34,13 +37,18 @@ GitHub の Settings → Developer settings → GitHub Apps → New GitHub App。
 | `GITHUB_CLIENT_SECRET` | secret | `npx wrangler secret put GITHUB_CLIENT_SECRET`（値をコードやファイルに置かない） |
 | `HUB_GITHUB_APP_PRIVATE_KEY` | secret | GitHub App の Private key（PKCS#8 の PEM）。未設定なら同期は何もしない |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | secret | Web Push の鍵。配置のとき `deploy.sh` が置く |
+| `GITHUB_WEBHOOK_SECRET` | secret | GitHub App の Webhook secret。配置のとき `deploy.sh` が `HUB_GITHUB_WEBHOOK_SECRET` から置く。未設定なら知らせをすべて 401 で拒む |
+| `VAPID_SUBJECT` | var | `wrangler.jsonc` の `vars`。Web Push の連絡先で、本番サイトの URL |
 | `VITE_API_BASE` | ブラウザ側（ビルド時） | 既定 `/api` |
 
 ローカルで secret が要るときは `.dev.vars`（git 管理外）に書く。
 
 ## 同期と保存する内容
 
-Worker の Cron が 30 分ごとに GitHub App として GitHub を読み、D1 に保存する。利用者のサインインは要らない。
+Worker が GitHub App として GitHub を読み、D1 に保存する。利用者のサインインは要らない。
+
+- `POST /api/webhook` が GitHub の知らせを受け、`atomaton-dashboard` ブランチへの push、インストール、対象リポジトリの追加があれば、そのリポジトリだけをすぐ取得する。署名（`X-Hub-Signature-256`）が合わなければ 401。
+- Cron は 30 分ごとに、知らせの取りこぼしを拾う。アンインストールやリポジトリの除外も、ここで反映する。
 
 - 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json` の原文。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
 - あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。閲覧の認可結果として、利用者トークンの SHA-256 と見えるリポジトリの ID を 10 分間の期限付きで保存する（期限切れの行は、次に誰かの認可を確認したときに削除する）。
@@ -48,7 +56,7 @@ Worker の Cron が 30 分ごとに GitHub App として GitHub を読み、D1 �
 - 行のキーはアカウント（installation）ごとに分ける。
 - アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
 - `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
-- 無料プランの上限に合わせ、1 回に発見するのは 8 installation まで、取得するのは 20 リポジトリまで。超える分は次の回に回る。
+- 無料プランの上限に合わせ、1 回の実行の外部要求は、D1 の文を 1 つずつ数えて 49 まで。超える発見・取得・通知は次の回に続ける。続きの位置は D1 にある（発見は `sync_state`、取得は `repos.checked_at`、通知は `notify_queue`）。通知が有効な配置では、1 回の Cron で取り直せるのは多くて 10 リポジトリほど。
 - リポジトリが 1,000 を超える installation は一覧を読み切れないため、新しいリポジトリは追加されず、削除も反映されない。
 
 ## 保存した内容の閲覧
@@ -75,12 +83,12 @@ npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 に�
 
 配置は人が手でやらない。main へのマージで atomaton の `deploy.on_merge`（`.github/atomaton/config.yaml`）が `scripts/deploy.sh` を実行し、次の順に行う。
 
-1. `VAPID_PUBLIC_KEY` と `VAPID_PRIVATE_KEY` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
+1. `VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`HUB_GITHUB_WEBHOOK_SECRET` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
 2. D1 データベース `atomaton-hub` を探し、無ければ作る。その ID を配置先の `wrangler.jsonc` に書く
 3. `npm run build`
 4. `wrangler d1 migrations apply DB --remote`
 5. `wrangler deploy`
-6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_CLIENT_SECRET` を設定する
+6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_WEBHOOK_SECRET`、`GITHUB_CLIENT_SECRET` を設定する
 
 secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_APP_CLIENT_SECRET` が未登録なら `GITHUB_CLIENT_SECRET` の設定だけを飛ばし、警告を出して配置は成功する。
 
@@ -97,6 +105,7 @@ secret の値は標準入力で渡し、ログには出さない。`HUB_GITHUB_A
    | `HUB_GITHUB_APP_PRIVATE_KEY` | GitHub App の秘密鍵（`.pem` の中身全体） | 登録済み。ないと配置が失敗する |
    | `VAPID_PUBLIC_KEY` | Web Push の公開鍵 | 登録済み。ないと配置が失敗する |
    | `VAPID_PRIVATE_KEY` | Web Push の秘密鍵 | 登録済み。ないと配置が失敗する |
+   | `HUB_GITHUB_WEBHOOK_SECRET` | GitHub App の Webhook secret | 未登録。ないと配置が失敗する |
 
    GitHub の Secrets は名前が `GITHUB_` で始まれず登録できないため、`GITHUB_APP_CLIENT_SECRET` ではなく `HUB_GITHUB_APP_CLIENT_SECRET` とした。Worker 側の secret 名は `GITHUB_CLIENT_SECRET` のまま。
 3. **GitHub App の登録**（上の「GitHub App の登録手順」）。決めるのは次の値。

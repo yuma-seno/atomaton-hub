@@ -101,6 +101,7 @@ function call(path: string, { method = "GET", token = ALICE, origin = ORIGIN, bo
   return worker.fetch(
     new Request(ORIGIN + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }),
     env,
+    {} as ExecutionContext,
   );
 }
 

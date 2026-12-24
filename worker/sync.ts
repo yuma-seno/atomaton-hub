@@ -1,4 +1,6 @@
-// Cron 1 回分の同期。installations の発見 → 古い順に data.json を条件付きで取得して D1 に置く → 根の作成者を自動でフォローする。
+// GitHub の data.json を D1 に写す。Cron は installations の発見 → 古い順に条件付きで取得 → 根の作成者を自動でフォロー、の順。
+// Webhook は知らせにあるリポジトリだけを同じ取得にかける。
+import { Budget, BudgetExhausted, metered } from "./budget";
 import { appJwt, GitHubError, RateLimited, Requests } from "./github";
 
 export interface SyncEnv {
@@ -7,16 +9,10 @@ export interface SyncEnv {
   HUB_GITHUB_APP_PRIVATE_KEY?: string; // secret。PKCS#8 PEM
 }
 
-// 無料プランは 1 回の実行につき、外部への要求が 50、D1 の問い合わせが 50、CPU が 10ms。
-const MAX_REQUESTS = 45;
-// D1 の問い合わせは batch の中の文も 1 つと数えて、最悪で 5 + 3 * MAX_DISCOVERIES + MAX_REPOS = 49。
-// どちらかを増やすときは 50 以内か数え直す。
-const MAX_DISCOVERIES = 8;
-const MAX_REPOS = 20;
-// 発見がここまで使ったら次の installation は始めない。取得の分を残すため。
-const DISCOVERY_REQUESTS = 25;
+// 発見が 1 回の実行で使える予算。残りは取得に使う。収まらなかった installation は次の回の先頭になる。
+const DISCOVERY_BUDGET = 18;
 // 1 installation のリポジトリ一覧は 100 件 × この数まで。超える installation は発見に失敗する。
-// 上の値と合わせて発見は最大 35 要求になり、取得の分が必ず残る。
+// 値を増やすときは、token・一覧・D1 の 3 文が DISCOVERY_BUDGET に収まるようにする。
 const MAX_REPO_PAGES = 10;
 // Cron の間隔（30 分）より少し短くする。起動の揺れで 1 回おきにならないように。
 const DISCOVERY_AFTER_MS = 25 * 60_000;
@@ -28,6 +24,11 @@ interface Installation {
   lastDiscoveryAt: number;
 }
 
+export interface RepoRef {
+  id: number;
+  full_name: string;
+}
+
 interface Repo {
   repo_id: number;
   installation_id: number;
@@ -36,16 +37,20 @@ interface Repo {
 }
 
 class Run {
-  private readonly requests = new Requests(MAX_REQUESTS);
+  private readonly db: D1Database;
+  private readonly requests: Requests;
   private readonly tokens = new Map<number, string>();
   private readonly limited = new Set<number>();
 
-  constructor(private readonly db: D1Database, private readonly jwt: string) {}
+  constructor(private readonly rawDb: D1Database, private readonly jwt: string, private readonly budget: Budget) {
+    this.db = metered(rawDb, budget);
+    this.requests = new Requests(budget);
+  }
 
-  private async token(installationId: number): Promise<string> {
+  private async token(installationId: number, requests = this.requests): Promise<string> {
     let token = this.tokens.get(installationId);
     if (token === undefined) {
-      const res = await this.requests.send(`/app/installations/${installationId}/access_tokens`, this.jwt, {
+      const res = await requests.send(`/app/installations/${installationId}/access_tokens`, this.jwt, {
         method: "POST",
         body: JSON.stringify({ permissions: { contents: "read" } }),
       });
@@ -94,44 +99,64 @@ class Run {
       .map((id) => ({ id, lastDiscoveryAt: known.get(id)?.last_discovery_at ?? 0 }))
       .filter((i) => now - i.lastDiscoveryAt >= DISCOVERY_AFTER_MS)
       .sort((a, b) => a.lastDiscoveryAt - b.lastDiscoveryAt);
-    for (const { id } of due.slice(0, MAX_DISCOVERIES)) {
-      if (this.requests.used >= DISCOVERY_REQUESTS) return;
+    const share = this.budget.sub(DISCOVERY_BUDGET);
+    // 直前と同じ大きさが収まらなければ始めない。途中で切れた分の要求は無駄になり、取得の分が減るため。
+    let previous = 0;
+    for (const { id } of due) {
+      if (!share.has(Math.max(previous, 1))) return;
+      const before = share.used;
       try {
-        await this.discoverRepos(id);
+        await this.discoverRepos(id, share);
       } catch (e) {
+        // 予算切れは印を付けない。次の回に先頭で、予算が丸ごとある状態から始める。
+        if (e instanceof BudgetExhausted) return;
         // 行は変えない。順番は後ろに回す。失敗し続ける installation が他の番を奪わないように。
         if (e instanceof RateLimited) await this.limit(id, e.until);
-        await this.markDiscovery(id).run();
+        // share は使い切っていることがあるので、外側の予算で書く。
+        await this.markDiscovery(this.db, id).run();
       }
+      previous = share.used - before;
     }
   }
 
-  private async discoverRepos(installationId: number): Promise<void> {
-    const repos = await this.requests.pages("/installation/repositories?per_page=100", await this.token(installationId), (body) =>
-      (body as { repositories: { id: number; full_name: string }[] }).repositories.map((r) => ({
-        id: r.id,
-        name: r.full_name,
-      })),
+  private async discoverRepos(installationId: number, budget: Budget): Promise<void> {
+    const requests = new Requests(budget);
+    const db = metered(this.rawDb, budget);
+    const repos = await requests.pages(
+      "/installation/repositories?per_page=100",
+      await this.token(installationId, requests),
+      (body) =>
+        (body as { repositories: { id: number; full_name: string }[] }).repositories.map((r) => ({
+          id: r.id,
+          full_name: r.full_name,
+        })),
       MAX_REPO_PAGES,
     );
-    const json = JSON.stringify(repos);
-    await this.db.batch([
-      this.db
-        .prepare(
-          "INSERT INTO repos (repo_id, installation_id, full_name) " +
-            "SELECT value ->> 'id', ?1, value ->> 'name' FROM json_each(?2) WHERE true " +
-            "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name",
-        )
-        .bind(installationId, json),
-      this.db
+    await db.batch([
+      this.upsert(db, installationId, repos),
+      db
         .prepare("DELETE FROM repos WHERE installation_id = ?1 AND repo_id NOT IN (SELECT value ->> 'id' FROM json_each(?2))")
-        .bind(installationId, json),
-      this.markDiscovery(installationId),
+        .bind(installationId, JSON.stringify(repos)),
+      this.markDiscovery(db, installationId),
     ]);
   }
 
-  private markDiscovery(installationId: number): D1PreparedStatement {
-    return this.db
+  private upsert(db: D1Database, installationId: number, repos: RepoRef[]): D1PreparedStatement {
+    return db
+      .prepare(
+        "INSERT INTO repos (repo_id, installation_id, full_name) " +
+          "SELECT value ->> 'id', ?1, value ->> 'full_name' FROM json_each(?2) WHERE true " +
+          "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name",
+      )
+      .bind(installationId, JSON.stringify(repos));
+  }
+
+  async add(installationId: number, repos: RepoRef[]): Promise<void> {
+    await this.upsert(this.db, installationId, repos).run();
+  }
+
+  private markDiscovery(db: D1Database, installationId: number): D1PreparedStatement {
+    return db
       .prepare(
         "INSERT INTO sync_state (installation_id, last_discovery_at) VALUES (?1, ?2) " +
           "ON CONFLICT (installation_id) DO UPDATE SET last_discovery_at = ?2",
@@ -139,18 +164,22 @@ class Run {
       .bind(installationId, Date.now());
   }
 
-  async fetchOldest(): Promise<void> {
+  /** checked_at が古い順に、予算の続く限り取得する。取得できなかった行は古いまま残り、次の回の先頭になる。 */
+  async fetchOldest(only?: { installationId: number; repos: RepoRef[] }): Promise<void> {
     const { results } = await this.db
       .prepare(
         "SELECT r.repo_id, r.installation_id, r.etag, r.content_hash FROM repos r " +
           "LEFT JOIN sync_state s ON s.installation_id = r.installation_id " +
-          "WHERE coalesce(s.rate_limited_until, 0) <= ? ORDER BY r.checked_at, r.repo_id LIMIT ?",
+          "WHERE coalesce(s.rate_limited_until, 0) <= ?1 " +
+          "AND (?2 IS NULL OR (r.installation_id = ?2 AND r.repo_id IN (SELECT value ->> 'id' FROM json_each(?3)))) " +
+          "ORDER BY r.checked_at, r.repo_id LIMIT ?4",
       )
-      .bind(Date.now(), MAX_REPOS)
+      .bind(Date.now(), only?.installationId ?? null, JSON.stringify(only?.repos ?? []), this.budget.left)
       .all<Repo>();
     for (const repo of results) {
       if (this.limited.has(repo.installation_id)) continue;
-      if (!this.requests.has(this.tokens.has(repo.installation_id) ? 1 : 2)) return;
+      // token（未発行なら）+ data.json + 結果の書き込み + 後に続く自動フォロー。
+      if (!this.budget.has(this.tokens.has(repo.installation_id) ? 3 : 4)) return;
       try {
         await this.fetchDashboard(repo);
       } catch (e) {
@@ -222,10 +251,24 @@ class Run {
   }
 }
 
-export async function sync(env: SyncEnv): Promise<void> {
-  if (!env.HUB_GITHUB_APP_PRIVATE_KEY) return;
-  const run = new Run(env.DB, await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now()));
+async function start(env: SyncEnv, budget: Budget): Promise<Run | null> {
+  if (!env.HUB_GITHUB_APP_PRIVATE_KEY) return null;
+  return new Run(env.DB, await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now()), budget);
+}
+
+export async function sync(env: SyncEnv, budget = new Budget()): Promise<void> {
+  const run = await start(env, budget);
+  if (run === null) return;
   await run.discover();
   await run.fetchOldest();
+  await run.followRootAuthors();
+}
+
+/** 知らせのあったリポジトリをその場で取得する。予算に収まらない分は Cron が先頭から続ける。 */
+export async function syncRepos(env: SyncEnv, installationId: number, repos: RepoRef[]): Promise<void> {
+  const run = await start(env, new Budget());
+  if (run === null || repos.length === 0) return;
+  await run.add(installationId, repos);
+  await run.fetchOldest({ installationId, repos });
   await run.followRootAuthors();
 }

@@ -150,6 +150,7 @@ const get = (path: string, token: string | null = ALICE, init: { method?: string
       headers: { ...(token === null ? {} : { authorization: `Bearer ${token}` }), ...init.headers },
     }),
     env,
+    {} as ExecutionContext,
   );
 
 const listed = async (token = ALICE): Promise<string[]> => {

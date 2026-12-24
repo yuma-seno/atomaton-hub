@@ -1,5 +1,7 @@
 // GitHub App として GitHub を読む。鍵・トークンはエラー文に入れない。
 
+import type { Budget } from "./budget";
+
 const API = "https://api.github.com";
 const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
 
@@ -39,20 +41,14 @@ function rateLimit(res: Response): RateLimited | null {
   return res.status === 429 ? new RateLimited(res.status, Date.now() + 60_000) : null;
 }
 
-/** 1 回の実行で送れる要求数を数えながら GitHub を呼ぶ。 */
+/** 要求を予算から引きながら GitHub を呼ぶ。 */
 export class Requests {
-  used = 0;
   /** signal は、この中の全要求に共通の期限。 */
-  constructor(private readonly max: number, private readonly signal?: AbortSignal) {}
-
-  has(count: number): boolean {
-    return this.used + count <= this.max;
-  }
+  constructor(private readonly budget: Budget, private readonly signal?: AbortSignal) {}
 
   /** 2xx と 304 以外は投げる。404 は呼び出し側が判断するので返す。 */
   async send(url: string, token: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}): Promise<Response> {
-    if (!this.has(1)) throw new Error("request budget exhausted");
-    this.used++;
+    this.budget.take();
     const res = await fetch(url.startsWith("/") ? API + url : url, {
       ...init,
       signal: this.signal,

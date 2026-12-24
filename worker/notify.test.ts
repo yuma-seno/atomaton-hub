@@ -412,6 +412,23 @@ describe("repo を見られなくなった人", () => {
   });
 });
 
+describe("権限を確かめられなかった通知", () => {
+  it("次に確かめられたときに、1 回だけ送る", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    await subscribe("alice");
+    await synced({ number: 1, state: "needs" });
+    githubDown = true;
+    await notifyAfterSync(env);
+    expect(send).not.toHaveBeenCalled();
+
+    githubDown = false;
+    await notifyAfterSync(env);
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([["alice", "needs:o/a#1"]]);
+  });
+});
+
 // ---------------------------------------------------------------- 鍵が無い
 
 describe("VAPID の鍵が未設定", () => {

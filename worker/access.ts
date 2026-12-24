@@ -1,5 +1,6 @@
 // 利用者に見える範囲の確認と、その範囲だけの D1 読み出し。
 // D1 には全利用者の private リポジトリが入っているので、API が repos を読む経路はここの authorize() だけにする。
+import { Budget } from "./budget";
 import { Requests } from "./github";
 
 const CACHE_MS = 10 * 60_000;
@@ -33,7 +34,7 @@ async function sha256(text: string): Promise<string> {
 }
 
 async function askGitHub(token: string): Promise<[number, number][]> {
-  const github = new Requests(MAX_REQUESTS, AbortSignal.timeout(DEADLINE_MS));
+  const github = new Requests(new Budget(MAX_REQUESTS), AbortSignal.timeout(DEADLINE_MS));
   const installations = await github.pages("/user/installations?per_page=100", token, (body) =>
     (body as { installations: { id: number }[] }).installations.map((i) => i.id),
   );

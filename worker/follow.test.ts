@@ -138,6 +138,7 @@ async function call(login: string, method: string, rootKey?: string) {
       body: rootKey === undefined ? undefined : JSON.stringify({ root_key: rootKey }),
     }),
     env,
+    {} as ExecutionContext,
   );
   expect(res.status).toBe(200);
   return res;
