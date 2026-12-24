@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T10:34:14.380Z",
+  "generatedAt": "2026-12-24T10:36:23.100Z",
   "fullReadAt": "2026-12-24T10:06:36.459Z",
   "runNumber": "280",
   "truncated": [],
@@ -2471,13 +2471,13 @@
       "title": "定義の複製を配布版 v0.45.36 にそろえる（6 ファイル）",
       "url": "https://github.com/yuma-seno/atomaton-hub/pull/136",
       "state": "OPEN",
-      "turnState": "running",
+      "turnState": "needs",
       "draft": false,
       "checks": "SUCCESS",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
-      "updatedAt": "2026-12-24T10:34:12Z",
+      "updatedAt": "2026-12-24T10:36:20Z",
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -2488,6 +2488,7 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
+      "agent": "reviewer",
       "issues": []
     },
     {
