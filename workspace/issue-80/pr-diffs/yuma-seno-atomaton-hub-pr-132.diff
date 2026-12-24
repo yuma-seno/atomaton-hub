@@ -71,14 +71,15 @@ index 68a7402f..fd1fb377 100644
      await click(host.querySelector('button[aria-label="Menu"]'));
 diff --git a/worker/budget.test.ts b/worker/budget.test.ts
 new file mode 100644
-index 00000000..4355e2ef
+index 00000000..ee1e33bd
 --- /dev/null
 +++ b/worker/budget.test.ts
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,174 @@
 +// Cron 1 回の外部要求の上限（Cloudflare 無料プランは 50）。GitHub への要求、Push の送信、D1 の文を合わせて数える。
 +// D1 は batch を 1 件と数えるが、ここでは文を 1 つずつ数えて厳しい側に置く。
 +import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 +import { getPlatformProxy } from "wrangler";
++import { countingD1 } from "./fixtures/d1";
 +import { FakeGitHub } from "./fixtures/github";
 +import worker, { type Env } from "./index";
 +import { sendWebPush } from "./webpush";
@@ -94,7 +95,7 @@ index 00000000..4355e2ef
 +let dispose: () => Promise<void>;
 +let github: FakeGitHub;
 +let privateKey: string;
-+let queries: number;
++let d1: ReturnType<typeof countingD1>;
 +let env: Env & { VAPID_PRIVATE_KEY: string; VAPID_SUBJECT: string };
 +
 +beforeAll(async () => {
@@ -128,9 +129,9 @@ index 00000000..4355e2ef
 +  vi.spyOn(console, "log").mockImplementation(() => {});
 +  send.mockReset();
 +  send.mockResolvedValue({ status: 201 });
-+  queries = 0;
++  d1 = countingD1(db);
 +  env = {
-+    DB: { prepare: (sql: string) => (queries++, db.prepare(sql)), batch: (s: D1PreparedStatement[]) => db.batch(s) } as D1Database,
++    DB: d1.db,
 +    GITHUB_CLIENT_ID: "cid",
 +    GITHUB_APP_SLUG: "my-app",
 +    GITHUB_CLIENT_SECRET: "s3cret-value",
@@ -155,8 +156,8 @@ index 00000000..4355e2ef
 +async function cron(run: number): Promise<number> {
 +  const at = NOW + run * CYCLE;
 +  vi.setSystemTime(at);
-+  const before = github.sent.length + send.mock.calls.length;
-+  queries = 0;
++  const count = () => github.sent.length + send.mock.calls.length + d1.executed();
++  const before = count();
 +  const pending: Promise<unknown>[] = [];
 +  await (worker as ExportedHandler<Env>).scheduled!(
 +    { scheduledTime: at, cron: "*/30 * * * *", noRetry: () => {} },
@@ -164,7 +165,7 @@ index 00000000..4355e2ef
 +    { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException: () => {} } as unknown as ExecutionContext,
 +  );
 +  await Promise.all(pending);
-+  return github.sent.length + send.mock.calls.length - before + queries;
++  return count() - before;
 +}
 +
 +/** number 番から count 件の「手が必要」な Issue を持つ data.json。 */
@@ -228,7 +229,68 @@ index 00000000..4355e2ef
 +    expect(new Set(kept()).size).toBe(repos.length);
 +    expect(kept()).toHaveLength(repos.length);
 +  }, 60_000);
++
++  it("一覧が何ページもあっても超えず、最後まで取得して通知する", async () => {
++    // リポジトリの一覧が 10 ページ（今の上限いっぱい）になる installation を並べる。
++    github.pageSize = 3;
++    const repos: string[] = [];
++    for (let id = 1; id <= 3; id++) {
++      const names = Array.from({ length: 30 }, (_, i) => `u${id}/r${String(i).padStart(2, "0")}`);
++      github.install(id, ...names);
++      names.forEach((n) => (github.repo(n).data = needs(1)));
++      repos.push(...names);
++    }
++    await subscribe("https://push.example.com/1");
++
++    await runUntil(() => send.mock.calls.length >= repos.length, 40);
++
++    expect(github.reads()).toEqual(expect.arrayContaining(repos));
++    expect(new Set(delivered()).size).toBe(repos.length);
++    expect(delivered()).toHaveLength(repos.length);
++  }, 120_000);
 +});
+diff --git a/worker/fixtures/d1.ts b/worker/fixtures/d1.ts
+new file mode 100644
+index 00000000..283da285
+--- /dev/null
++++ b/worker/fixtures/d1.ts
+@@ -0,0 +1,36 @@
++// 本物の D1 を包み、実行した文を数える。prepare の回数では、1 つの文を bind し直して batch に並べる実装を 1 件と数えてしまう。
++
++export function countingD1(real: D1Database) {
++  const originals = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
++  let executed = 0;
++
++  const wrap = (statement: D1PreparedStatement): D1PreparedStatement => {
++    const run =
++      (method: "run" | "all" | "first" | "raw") =>
++      (...args: unknown[]) => {
++        executed++;
++        return (statement[method] as (...a: unknown[]) => unknown).apply(statement, args);
++      };
++    const wrapped = {
++      bind: (...values: unknown[]) => wrap(statement.bind(...values)),
++      run: run("run"),
++      all: run("all"),
++      first: run("first"),
++      raw: run("raw"),
++    } as unknown as D1PreparedStatement;
++    originals.set(wrapped, statement);
++    return wrapped;
++  };
++
++  return {
++    // exec などは渡さない。数えずに実行できる経路を作らないため。
++    db: {
++      prepare: (sql: string) => wrap(real.prepare(sql)),
++      batch: (statements: D1PreparedStatement[]) => {
++        executed += statements.length;
++        return real.batch(statements.map((s) => originals.get(s)!));
++      },
++    } as unknown as D1Database,
++    executed: () => executed,
++  };
++}
 diff --git a/worker/fixtures/github.ts b/worker/fixtures/github.ts
 new file mode 100644
 index 00000000..14c5a5ce
@@ -474,15 +536,16 @@ index cfde571d..aca63e0c 100644
  
 diff --git a/worker/webhook.test.ts b/worker/webhook.test.ts
 new file mode 100644
-index 00000000..418e83c1
+index 00000000..68afcb0c
 --- /dev/null
 +++ b/worker/webhook.test.ts
-@@ -0,0 +1,272 @@
+@@ -0,0 +1,273 @@
 +// GitHub App の Webhook。POST /api/webhook に署名付きの知らせを送り、D1 と GitHub への要求で確かめる。
 +// D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
 +import { createHmac } from "node:crypto";
 +import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 +import { getPlatformProxy } from "wrangler";
++import { countingD1 } from "./fixtures/d1";
 +import { FakeGitHub } from "./fixtures/github";
 +import worker, { type Env } from "./index";
 +
@@ -738,13 +801,13 @@ index 00000000..418e83c1
 +  it("リポジトリが多くても 1 回の要求は 50 未満で、残りは Cron が取得する", async () => {
 +    const names = Array.from({ length: 60 }, (_, i) => `o/r${String(i).padStart(2, "0")}`);
 +    github.install(1, ...names);
-+    let queries = 0;
-+    env.DB = { prepare: (sql: string) => (queries++, db.prepare(sql)), batch: db.batch.bind(db) } as D1Database;
++    const d1 = countingD1(db);
++    env.DB = d1.db;
 +
 +    await installation("created");
 +
 +    expect(github.reads().length).toBeGreaterThan(0);
-+    expect(github.sent.length + queries).toBeLessThan(50);
++    expect(github.sent.length + d1.executed()).toBeLessThan(50);
 +    const complete = async () => (await rows()).filter((r) => r.data !== null).length === names.length;
 +    for (let run = 1; run <= 10 && !(await complete()); run++) await cron(NOW + run * CYCLE);
 +    expect(await complete()).toBe(true);
