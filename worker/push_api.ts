@@ -75,17 +75,36 @@ const follow: Handler = async (db, token, { root_key }) => {
   const mine =
     result.ok && result.snapshot.roots.some((n) => n.kind === "issue" && n.number === Number(number) && n.author === login);
   if (!mine) return forbidden;
-  await db
-    .prepare("INSERT OR IGNORE INTO follows (login, root_key, created_at) VALUES (?, ?, ?)")
-    .bind(login, rootKey, new Date().toISOString())
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        "DELETE FROM follow_opt_outs WHERE login = ? AND number = ? " +
+          "AND repo_id IN (SELECT repo_id FROM repos WHERE full_name = ?)",
+      )
+      .bind(login, Number(number), repo),
+    db
+      .prepare("INSERT OR IGNORE INTO follows (login, root_key, created_at) VALUES (?, ?, ?)")
+      .bind(login, rootKey, new Date().toISOString()),
+  ]);
   return ok();
 };
 
 const unfollow: Handler = async (db, token, { root_key }) => {
-  if (!filled(root_key) || !ROOT_KEY.test(root_key)) return invalid;
+  const parsed = filled(root_key) ? ROOT_KEY.exec(root_key) : null;
+  if (parsed === null) return invalid;
+  const [rootKey, repo, number] = parsed;
   const login = await loginOf(token);
-  await db.prepare("DELETE FROM follows WHERE login = ? AND root_key = ?").bind(login, root_key).run();
+  await db.batch([
+    // 印はフォローしていた行からだけ作る。任意の root_key を送って行を増やせないように。
+    db
+      .prepare(
+        "INSERT OR IGNORE INTO follow_opt_outs (login, repo_id, number) " +
+          "SELECT f.login, r.repo_id, ?3 FROM follows f JOIN repos r ON r.full_name = ?4 " +
+          "WHERE f.login = ?1 AND f.root_key = ?2",
+      )
+      .bind(login, rootKey, Number(number), repo),
+    db.prepare("DELETE FROM follows WHERE login = ? AND root_key = ?").bind(login, rootKey),
+  ]);
   return ok();
 };
 

@@ -114,12 +114,15 @@ function Note(props: { item: TreeItem; onTogglePrs?: (key: string) => void }) {
 }
 
 function FollowButton(props: { follows: Follows; rootKey: string; number: number }) {
-  const label = props.follows.keys.has(props.rootKey) ? "Unfollow" : "Follow";
+  const following = props.follows.keys.has(props.rootKey);
+  const label = following ? "Following" : "Follow";
   return (
     <button
       type="button"
       class="follow"
       aria-label={`${label} #${props.number}`}
+      aria-pressed={following}
+      title={following ? "Unfollow" : undefined}
       onClick={(ev) => {
         ev.stopPropagation();
         props.follows.toggle(props.rootKey);
