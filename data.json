@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T02:26:51.729Z",
-  "fullReadAt": "2026-12-24T02:09:28.218Z",
-  "runNumber": "260",
+  "generatedAt": "2026-12-24T03:08:02.174Z",
+  "fullReadAt": "2026-12-24T03:08:02.174Z",
   "truncated": [],
   "issues": [
     {
@@ -58,13 +57,13 @@
               "title": "ツリーの作成者を自動でフォローし、外せるようにする（#129）",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/130",
               "state": "OPEN",
-              "turnState": "running",
+              "turnState": "needs",
               "draft": false,
-              "checks": "PENDING",
+              "checks": "SUCCESS",
               "labels": [
-                "atomaton/in-progress"
+                "atomaton/waiting-for-person"
               ],
-              "updatedAt": "2026-12-24T02:26:14Z",
+              "updatedAt": "2026-12-24T02:34:47Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
