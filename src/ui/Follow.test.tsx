@@ -81,7 +81,8 @@ describe("following a tree", () => {
     await mount();
     await until(() => expect(followButton(rootRow)).not.toBeNull());
     await click(followButton(rootRow));
-    await until(() => expect(followButton(rootRow)!.textContent).toBe("Unfollow"));
+    await until(() => expect(followButton(rootRow)!.textContent).toBe("Following"));
+    expect(followButton(rootRow)!.getAttribute("aria-pressed")).toBe("true");
     await click(followButton(rootRow));
     await until(() => expect(followButton(rootRow)!.textContent).toBe("Follow"));
     expect(worker.writes()).toEqual([
@@ -91,10 +92,10 @@ describe("following a tree", () => {
     expect(host.querySelector(".det")).toBeNull();
   });
 
-  it("starts from the saved follows", async () => {
+  it("shows a saved follow as the current state", async () => {
     fakeWorker({ follows: [ROOT] });
     await mount();
-    await until(() => expect(followButton(rootRow)?.textContent).toBe("Unfollow"));
+    await until(() => expect(followButton(rootRow)?.textContent).toBe("Following"));
   });
 
   it("shows a refused follow in a banner and keeps the button as it was", async () => {
