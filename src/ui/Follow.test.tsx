@@ -183,13 +183,24 @@ describe("the error banner for notification settings", () => {
 
   it.each(["signed-out", "reauth-required"] as const)("stays quiet while %s", async (authState) => {
     fakePushBrowser();
-    // サインイン中なら必ずバナーが出る失敗を仕込む。
     const worker = fakeWorker({ status: { "GET /api/config": 500 } });
-    const away: AuthPort = { ...auth, subscribe: (l) => (l(authState), () => {}) };
-    await act(() => void render(<App source={source} auth={away} clock={() => NOW} loadUser={loadUser} />, host));
+    // /api/config の失敗は、認証状態が変わった後で届ける。
+    const respond = fetch;
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+      const res = await respond(input, init);
+      if (input === "/api/config") await held;
+      return res;
+    });
+    let changeAuth: Parameters<AuthPort["subscribe"]>[0] = () => {};
+    const port: AuthPort = { ...auth, subscribe: (l) => ((changeAuth = l), l("signed-in"), () => {}) };
+    await act(() => void render(<App source={source} auth={port} clock={() => NOW} loadUser={loadUser} />, host));
+    await until(() => expect(worker.sent.map((s) => s.path)).toContain("/api/config"));
+
+    await act(() => changeAuth(authState));
+    release();
     await settle();
-    // 認証状態が届くまではログイン中とみなされ、1 回は読みに行って失敗する。起きた失敗を出さないことを確かめる。
-    expect(worker.sent.map((s) => s.path)).toContain("/api/config");
     expect(banners()).not.toContain("notification settings");
   });
 
