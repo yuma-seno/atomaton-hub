@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T03:44:42.387Z",
+  "generatedAt": "2026-12-24T03:47:10.353Z",
   "fullReadAt": "2026-12-24T03:08:02.174Z",
   "runNumber": "264",
   "truncated": [],
@@ -110,10 +110,9 @@
           "number": 129,
           "title": "ツリーの作成者を自動でフォローし、外せるようにする（外したものは再び足さない）",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/129",
-          "state": "running",
-          "subtreeState": "running",
+          "state": "done",
+          "subtreeState": "done",
           "labels": [
-            "atomaton/in-progress",
             "atomaton/sub-issue",
             "atomaton/launched"
           ],
@@ -129,7 +128,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-24T03:44:31Z",
+          "updatedAt": "2026-12-24T03:47:08Z",
           "prs": [
             {
               "number": 130,
@@ -907,10 +906,10 @@
         }
       ],
       "progress": {
-        "done": 5,
+        "done": 6,
         "total": 6
       },
-      "updatedAt": "2026-12-24T02:00:49Z",
+      "updatedAt": "2026-12-24T03:46:07Z",
       "prs": [
         {
           "number": 128,
