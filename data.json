@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T10:36:23.100Z",
+  "generatedAt": "2026-12-24T10:46:19.851Z",
   "fullReadAt": "2026-12-24T10:06:36.459Z",
-  "runNumber": "280",
   "truncated": [],
   "issues": [
     {
@@ -902,17 +901,23 @@
       "number": 121,
       "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
-      "commenters": [],
-      "lastHumanComment": null,
+      "commenters": [
+        {
+          "login": "yuma-seno",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-24T10:45:31Z"
+      },
       "agent": "atomaton",
       "parent": null,
       "children": [],
@@ -920,7 +925,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-23T21:40:57Z",
+      "updatedAt": "2026-12-24T10:46:04Z",
       "prs": []
     },
     {
@@ -2470,14 +2475,12 @@
       "number": 136,
       "title": "定義の複製を配布版 v0.45.36 にそろえる（6 ファイル）",
       "url": "https://github.com/yuma-seno/atomaton-hub/pull/136",
-      "state": "OPEN",
-      "turnState": "needs",
+      "state": "MERGED",
+      "turnState": "done",
       "draft": false,
       "checks": "SUCCESS",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "updatedAt": "2026-12-24T10:36:20Z",
+      "labels": [],
+      "updatedAt": "2026-12-24T10:45:01Z",
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
