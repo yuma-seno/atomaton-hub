@@ -5,6 +5,8 @@ import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter"
 import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
 import { NewIssueDialog } from "./NewIssueDialog";
 import { Bell, type NotifyPort, useUnread } from "./Notifications";
+import { useNotifySettings } from "./notifySettings";
+import { forgetPush } from "../notify/push";
 import { notifications } from "../notify/store";
 import type { NotifyEvent } from "../notify/store";
 import { Banners, HelpDialog, LoginPanel, NoRepos, Skeleton, StatusDialog } from "./Panels";
@@ -60,6 +62,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const [user, setUser] = useState<string | null>(null);
   const [installUrl, setInstallUrl] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const { follows, push, error } = useNotifySettings(authState === "signed-in", user);
 
   useEffect(() => auth.subscribe(setAuthState), [auth]);
   useEffect(() => source.subscribe(() => setVersion((v) => v + 1)), [source]);
@@ -227,7 +230,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
   const signedOut = authState === "signed-out";
   const repoNames = entries.map(([r]) => r).sort();
   const loading = entries.length === 0 && state.refreshing;
-  const shared = { now, selectedKey: selected, changed, opened, failedAt, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
+  const shared = { now, selectedKey: selected, changed, opened, failedAt, follows, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
 
   return (
     <div class="app">
@@ -240,6 +243,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         failedCount={state.failed.length}
         user={user}
         installUrl={installUrl}
+        push={push}
         bell={<Bell store={notify} now={now} onOpen={openEvent} />}
         theme={theme}
         onTheme={cycleTheme}
@@ -247,9 +251,9 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl, 
         onRefresh={() => source.refreshNow()}
         onStatus={() => setOverlay("status")}
         onHelp={() => setOverlay("help")}
-        onLogout={signedOut ? null : auth.logout}
+        onLogout={signedOut ? null : () => void forgetPush().catch(() => {}).finally(() => auth.logout())}
       />
-      <Banners auth={authState} onLogin={auth.login} lastError={state.lastError} />
+      <Banners auth={authState} onLogin={auth.login} lastError={state.lastError} actionError={error} />
       {signedOut ? (
         <LoginPanel onLogin={auth.login} installUrl={installUrl} />
       ) : (

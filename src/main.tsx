@@ -2,6 +2,7 @@ import { render } from "preact";
 import { completeLogin, githubFetch, logout, startLogin, subscribeAuthState } from "./auth";
 import { getStoreState, refreshNow, start, subscribeStore } from "./data/store";
 import type { AppConfig } from "./model/types";
+import { registerServiceWorker } from "./pwa/register";
 import { App } from "./ui/App";
 import "./ui/style.css";
 
@@ -23,6 +24,7 @@ async function main() {
   // 失敗しても画面は出す。未ログインとして見え、ログインをやり直せる。
   if (location.pathname === "/auth/callback") await completeLogin().catch(() => {});
   start();
+  registerServiceWorker();
   render(
     <App
       source={source}

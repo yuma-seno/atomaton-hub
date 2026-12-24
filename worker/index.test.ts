@@ -51,10 +51,11 @@ describe("/api/config", () => {
   it("returns clientId and appSlug", async () => {
     const res = await call("/api/config");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ clientId: "cid", appSlug: "my-app" });
+    expect(await res.json()).toEqual({ clientId: "cid", appSlug: "my-app", vapidPublicKey: null });
     expect(await (await call("/api/config", { origin: null })).json()).toEqual({
       clientId: "cid",
       appSlug: "my-app",
+      vapidPublicKey: null,
     });
   });
   it("rejects a foreign Origin with 403", async () => {

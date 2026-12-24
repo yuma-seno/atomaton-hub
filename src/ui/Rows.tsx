@@ -2,8 +2,9 @@ import type { ComponentChildren } from "preact";
 import { isOutdated, nodeKey as changedKey, newIssueUrl, nodeUrl, type TreeEntry } from "../model/derive";
 import type { State } from "../model/types";
 import { ago, repoShort, shortAge } from "./format";
+import type { Follows } from "./notifySettings";
 import { STATE_WORD } from "./states";
-import { childCounts, countEntries, issueLabel, prLabel, type Counts, type TreeItem } from "./tree";
+import { childCounts, countEntries, issueLabel, prLabel, rootKey, type Counts, type TreeItem } from "./tree";
 
 /** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先は repo/kind/number から作った URL だけ。 */
 export function ExtLink(props: { href: string; class?: string; title?: string; onClick?: (e: MouseEvent) => void; children: ComponentChildren }) {
@@ -112,6 +113,23 @@ function Note(props: { item: TreeItem; onTogglePrs?: (key: string) => void }) {
   );
 }
 
+function FollowButton(props: { follows: Follows; rootKey: string; number: number }) {
+  const label = props.follows.keys.has(props.rootKey) ? "Unfollow" : "Follow";
+  return (
+    <button
+      type="button"
+      class="follow"
+      aria-label={`${label} #${props.number}`}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        props.follows.toggle(props.rootKey);
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
 export function Row(props: {
   item: TreeItem;
   /** 行を左へ寄せる段数（リスト表示ではリポ行の下が 1 段目なので 1 を引く）。 */
@@ -124,10 +142,13 @@ export function Row(props: {
   onActivate: (key: string) => void;
   onToggle: (key: string) => void;
   onTogglePrs: (key: string) => void;
+  follows: Follows | null;
 }) {
   const { item } = props;
   const e = item.entry!;
   const n = e.node;
+  const { follows } = props;
+  const ownRoot = props.level === 0 && n.kind === "issue" && follows?.author === n.author;
   return (
     <div
       class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}`}
@@ -156,6 +177,7 @@ export function Row(props: {
         <ExtLink class="t" title={n.title} href={nodeUrl(item.repo, n)} onClick={(ev) => ev.stopPropagation()}>{n.title}</ExtLink>
       </span>
       <span class="rt">
+        {follows && ownRoot ? <FollowButton follows={follows} rootKey={rootKey(item.repo, n)} number={n.number} /> : null}
         <span class="st">{STATE_WORD[n.state]}</span>
         <span class="nt"><Note item={item} onTogglePrs={props.onTogglePrs} /></span>
         <span class={`ag${isOutdated(n, props.now) ? " old" : ""}`}>{shortAge(props.now - n.updatedAt)}</span>
