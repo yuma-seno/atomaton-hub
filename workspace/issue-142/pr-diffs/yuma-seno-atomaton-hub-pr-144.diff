@@ -17,10 +17,10 @@ index 1cdd0159..055939ab 100644
 +
 +画面は利用者のログイン名を `user` から読み、`/user` を自分で呼ばない。
 diff --git a/src/data/store.test.ts b/src/data/store.test.ts
-index c85ff8ee..3fb77acf 100644
+index c85ff8ee..4650856b 100644
 --- a/src/data/store.test.ts
 +++ b/src/data/store.test.ts
-@@ -259,11 +259,108 @@ describe("一覧の失敗", () => {
+@@ -259,11 +259,134 @@ describe("一覧の失敗", () => {
      expect(state().repos).toEqual({});
    });
  
@@ -128,11 +128,37 @@ index c85ff8ee..3fb77acf 100644
 +    expect(repo().snapshot?.roots[0].state).toBe("open");
 +    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).repos["o/a"].contentHash).toBe("h1");
 +    expect(state().lastError).toContain("HTTP 403");
++  });
++
++  it("一覧が先に失敗し、利用者が保存値と違うと後で分かっても、失敗の理由を残す", async () => {
++    oneRepo();
++    await started();
++    await reload();
++    login = "other";
++    override["/snapshots"] = () => json({}, 502);
++    const user = slowUser();
++    await started();
++    user.release();
++    await flush();
++    expect(state().repos).toEqual({});
++    expect(state().lastError).toContain("HTTP 502");
++  });
++
++  it("読み込み中にログアウトしたら、後から届いた本文を表示にも保存値にも入れない", async () => {
++    oneRepo();
++    const body = gate();
++    override["/snapshots/o/a"] = async () => (await body.wait, new Response(held["o/a"].body));
++    await started();
++    authListener!("signed-out");
++    body.release();
++    await flush();
++    expect(state().repos).toEqual({});
++    expect(localStorage.getItem("hub.cache.v1")).toBeNull();
    });
  });
  
 diff --git a/src/data/store.ts b/src/data/store.ts
-index f5ce855a..9912456b 100644
+index f5ce855a..ad37a52a 100644
 --- a/src/data/store.ts
 +++ b/src/data/store.ts
 @@ -21,8 +21,15 @@ export interface RepoState {
@@ -238,7 +264,7 @@ index f5ce855a..9912456b 100644
      }
    };
    await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, list.length) }, worker));
-@@ -222,14 +251,24 @@ async function readRepos(list: Listed[], mine: number): Promise<Record<string, R
+@@ -222,14 +251,29 @@ async function readRepos(list: Listed[], mine: number): Promise<Record<string, R
  
  // ---------------------------------------------------------------- 周期
  
@@ -249,7 +275,12 @@ index f5ce855a..9912456b 100644
 +  const checking = verifyUser();
 +  // 一覧が先に失敗しても、未処理の失敗にしない。
 +  checking.catch(() => {});
-+  const { list, staleAfterMs } = await readList();
++  const { list, staleAfterMs } = await readList().catch(async (e) => {
++    // 利用者の入れ替わりは、理由を出す前に片付ける。後で捨てると理由ごと消える。
++    if (await checking.catch(() => false)) return { list: null, staleAfterMs: null };
++    throw e;
++  });
++  if (list === null) return true;
 +  const repos = await readRepos(list, mine);
 +  if (await checking) return true;
 +  if (repos && mine === epoch) commit(repos, staleAfterMs);
