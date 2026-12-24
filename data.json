@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T00:38:30.761Z",
+  "generatedAt": "2026-12-24T00:40:43.102Z",
   "fullReadAt": "2026-12-24T00:15:12.066Z",
   "runNumber": "248",
   "truncated": [],
@@ -103,6 +103,7 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
+      "agent": "atomaton",
       "parent": null,
       "children": [
         {
@@ -862,8 +863,28 @@
         "done": 5,
         "total": 5
       },
-      "updatedAt": "2026-12-24T00:38:29Z",
-      "prs": []
+      "updatedAt": "2026-12-24T00:40:41Z",
+      "prs": [
+        {
+          "number": 128,
+          "title": "githubとの同期を Worker 側へ移し、UX・New Issue・PWA 通知を入れる（#80）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/128",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2026-12-24T00:39:57Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "issues": [
+            80
+          ]
+        }
+      ]
     },
     {
       "number": 92,
