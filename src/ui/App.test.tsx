@@ -607,6 +607,12 @@ describe("adding and changing repositories", () => {
     });
   };
 
+  it("the empty panel does not tell a new user to wait 30 minutes", async () => {
+    await mountWith(source({}));
+    expect(compact(host)).toContain("No repositories to show");
+    expect(compact(host)).not.toContain("30 minutes");
+  });
+
   it("the link lives in the menu and opens installUrl in a new tab; it is absent when unset", async () => {
     await mountWith(demo());
     await click(host.querySelector('button[aria-label="Menu"]'));
