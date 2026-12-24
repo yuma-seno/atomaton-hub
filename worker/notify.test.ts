@@ -99,9 +99,22 @@ interface Issue {
   /** 本体がまだ書かない項目。形は notify.ts が読むもの。 */
   lastHumanComment?: { login?: string; at: string };
   children?: Issue[];
+  prs?: Pr[];
 }
 
-const issueJson = ({ number, state = "open", author = "alice", lastHumanComment, children = [] }: Issue): object => ({
+type Pr = Pick<Issue, "number" | "state" | "author">;
+
+const prJson = ({ number, state = "open", author = "alice" }: Pr): object => ({
+  number,
+  title: `pr ${number}`,
+  turnState: state,
+  updatedAt: at(NOW),
+  author: { login: author },
+  agent: null,
+  commenters: [],
+});
+
+const issueJson = ({ number, state = "open", author = "alice", lastHumanComment, children = [], prs = [] }: Issue): object => ({
   number,
   title: `issue ${number}`,
   state,
@@ -109,7 +122,7 @@ const issueJson = ({ number, state = "open", author = "alice", lastHumanComment,
   author: { login: author },
   agent: null,
   commenters: [],
-  prs: [],
+  prs: prs.map(prJson),
   children: children.map(issueJson),
   ...(lastHumanComment ? { lastHumanComment } : {}),
 });
@@ -186,6 +199,69 @@ describe("「手が必要」の通知", () => {
     await notifyAfterSync(env);
 
     expect(sent()).toEqual([["alice", "needs:o/a#2"]]);
+  });
+
+  const BOT = "github-actions[bot]";
+
+  it("bot が作った子は、根の作成者とツリーのフォロワーに届く", async () => {
+    for (const login of ["alice", "carol", "dave"]) await subscribe(login);
+    await follow("carol", "o/a#1");
+    await follow("dave", "o/a#9");
+    await synced({ number: 1, author: "alice", children: [{ number: 2, author: BOT, children: [{ number: 3, author: BOT, state: "needs" }] }] });
+
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([
+      ["alice", "needs:o/a#3"],
+      ["carol", "needs:o/a#3"],
+    ]);
+  });
+
+  it("根も bot が作った場合は、フォロワーに届く", async () => {
+    await subscribe("alice");
+    await subscribe("carol");
+    await follow("carol", "o/a#1");
+    await synced({ number: 1, author: BOT, children: [{ number: 2, author: BOT, state: "needs" }] });
+
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([["carol", "needs:o/a#2"]]);
+  });
+
+  it("作成者・根の作成者・フォロワーが同じ人なら、1 回だけ送る", async () => {
+    await subscribe("alice");
+    await follow("alice", "o/a#1");
+    await synced({ number: 1, children: [{ number: 2, state: "needs" }] });
+
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([["alice", "needs:o/a#2"]]);
+  });
+
+  it("PR は親 Issue が needs でなくても、PR の URL で 1 回だけ送る", async () => {
+    await subscribe("alice");
+    await subscribe("carol");
+    await follow("carol", "o/a#1");
+    await synced({ number: 1, author: "alice", prs: [{ number: 5, state: "needs", author: BOT }] });
+
+    await notifyAfterSync(env);
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([
+      ["alice", "needs:o/a#5"],
+      ["carol", "needs:o/a#5"],
+    ]);
+    expect(send.mock.calls[0][1]).toMatchObject({ title: "手が必要: pr 5", url: "https://github.com/o/a/pull/5" });
+  });
+
+  it("Issue に紐づかない PR は、その作成者に送る", async () => {
+    await subscribe("alice");
+    dashboard = JSON.stringify({ schemaVersion: 2, issues: [], unlinkedPrs: [prJson({ number: 7, state: "needs" })] });
+    await db.prepare("INSERT INTO repos (installation_id, repo_id, full_name, data, checked_at) VALUES (1, 10, 'o/a', ?, 0)").bind(dashboard).run();
+
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([["alice", "needs:o/a#7"]]);
   });
 });
 

@@ -23,9 +23,11 @@ interface Repo {
   data: string;
 }
 
-interface Issue {
+/** Issue か PR。 */
+interface Entry {
   key: string;
   rootKey: string;
+  rootAuthor: string | null;
   repo: Repo;
   node: Node;
   comment: Comment | undefined;
@@ -61,21 +63,22 @@ function readComments(data: string): Map<number, Comment> {
   return comments;
 }
 
-function readIssues(repos: Repo[]): Issue[] {
-  const issues = new Map<string, Issue>();
+function readEntries(repos: Repo[]): Entry[] {
+  const entries = new Map<string, Entry>();
   for (const repo of repos) {
     const parsed = parseDataJson(repo.data, { repo: repo.full_name, fetchedAt: 0 });
     if (!parsed.ok) continue;
     const comments = readComments(repo.data);
-    const visit = (node: Node, rootKey: string) => {
-      if (node.kind !== "issue") return;
+    const visit = (node: Node, root: Node) => {
       const key = nodeKey(repo.full_name, node);
-      issues.set(key, { key, rootKey, repo, node, comment: comments.get(node.number) });
-      for (const child of node.children) visit(child, rootKey);
+      const rootKey = nodeKey(repo.full_name, root);
+      // comments は Issue の番号で引くので、番号を共有しない PR には付かない。
+      entries.set(key, { key, rootKey, rootAuthor: root.author, repo, node, comment: comments.get(node.number) });
+      for (const child of node.children) visit(child, root);
     };
-    for (const root of parsed.snapshot.roots) visit(root, nodeKey(repo.full_name, root));
+    for (const root of parsed.snapshot.roots) visit(root, root);
   }
-  return [...issues.values()];
+  return [...entries.values()];
 }
 
 /**
@@ -184,7 +187,7 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
   const changed: Seen[] = [];
   const notices: Notice[] = [];
 
-  for (const { key, rootKey, repo, node, comment } of readIssues(repos)) {
+  for (const { key, rootKey, rootAuthor, repo, node, comment } of readEntries(repos)) {
     const before = seen.get(key);
     const needs = node.state === "needs";
     const following = followers.get(rootKey);
@@ -197,8 +200,11 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
       tag: `${kind}:${key}`,
     });
 
-    if (needs && !before?.needs_you && node.author !== null) {
-      wanted.push({ login: node.author, payload: payload("needs", "手が必要", key) });
+    if (needs && !before?.needs_you) {
+      // エージェントが作った子や PR の作成者は bot で購読が無い。根の作成者とフォロワーで人に届ける。
+      for (const login of new Set([node.author, rootAuthor, ...(following ?? [])])) {
+        if (login !== null) wanted.push({ login, payload: payload("needs", "手が必要", key) });
+      }
     }
     if (following) {
       // 初めて見る Issue は今を基準にするだけで、過去のコメントは通知しない。
@@ -213,7 +219,7 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>): Promise<
       }
     }
 
-    // 1 人でも権限を確かめられなければ、この Issue は記録も送信もせず、次の回にやり直す。
+    // 1 人でも権限を確かめられなければ、このノードは記録も送信もせず、次の回にやり直す。
     const answers = await Promise.all(
       wanted.map((n) => (subscriptions.has(n.login) ? access.canSee(repo, n.login) : false)),
     );
