@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T16:37:55.229Z",
+  "generatedAt": "2026-12-24T16:41:58.041Z",
   "fullReadAt": "2026-12-24T16:06:51.918Z",
-  "runNumber": "115",
+  "runNumber": "281",
   "truncated": [],
   "issues": [
     {
@@ -914,11 +914,13 @@
           "title": "PR の会話欄の人のコメントも通知する",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/140",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-24T16:37:24Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-24T16:41:38Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
