@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T01:59:26.881Z",
+  "generatedAt": "2026-12-24T02:01:32.529Z",
   "fullReadAt": "2026-12-24T01:07:28.700Z",
-  "runNumber": "105",
+  "runNumber": "254",
   "truncated": [],
   "issues": [
     {
@@ -106,6 +106,31 @@
       "agent": "atomaton",
       "parent": null,
       "children": [
+        {
+          "number": 129,
+          "title": "ツリーの作成者を自動でフォローし、外せるようにする（外したものは再び足さない）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/129",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "parent": 80,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-24T02:01:31Z",
+          "prs": []
+        },
         {
           "number": 105,
           "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
@@ -861,9 +886,9 @@
       ],
       "progress": {
         "done": 5,
-        "total": 5
+        "total": 6
       },
-      "updatedAt": "2026-12-24T01:59:25Z",
+      "updatedAt": "2026-12-24T02:00:49Z",
       "prs": [
         {
           "number": 128,
