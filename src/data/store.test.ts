@@ -362,6 +362,32 @@ describe("起動直後", () => {
     expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).repos["o/a"].contentHash).toBe("h1");
     expect(state().lastError).toContain("HTTP 403");
   });
+
+  it("一覧が先に失敗し、利用者が保存値と違うと後で分かっても、失敗の理由を残す", async () => {
+    oneRepo();
+    await started();
+    await reload();
+    login = "other";
+    override["/snapshots"] = () => json({}, 502);
+    const user = slowUser();
+    await started();
+    user.release();
+    await flush();
+    expect(state().repos).toEqual({});
+    expect(state().lastError).toContain("HTTP 502");
+  });
+
+  it("読み込み中にログアウトしたら、後から届いた本文を表示にも保存値にも入れない", async () => {
+    oneRepo();
+    const body = gate();
+    override["/snapshots/o/a"] = async () => (await body.wait, new Response(held["o/a"].body));
+    await started();
+    authListener!("signed-out");
+    body.release();
+    await flush();
+    expect(state().repos).toEqual({});
+    expect(localStorage.getItem("hub.cache.v1")).toBeNull();
+  });
 });
 
 describe("周期", () => {

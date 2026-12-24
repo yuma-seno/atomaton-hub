@@ -258,7 +258,12 @@ async function readOnce(): Promise<boolean> {
   const checking = verifyUser();
   // 一覧が先に失敗しても、未処理の失敗にしない。
   checking.catch(() => {});
-  const { list, staleAfterMs } = await readList();
+  const { list, staleAfterMs } = await readList().catch(async (e) => {
+    // 利用者の入れ替わりは、理由を出す前に片付ける。後で捨てると理由ごと消える。
+    if (await checking.catch(() => false)) return { list: null, staleAfterMs: null };
+    throw e;
+  });
+  if (list === null) return true;
   const repos = await readRepos(list, mine);
   if (await checking) return true;
   if (repos && mine === epoch) commit(repos, staleAfterMs);
