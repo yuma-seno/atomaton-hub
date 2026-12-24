@@ -1,17 +1,41 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T05:31:48.645Z",
+  "generatedAt": "2026-12-24T05:37:28.535Z",
   "fullReadAt": "2026-12-24T05:06:46.455Z",
-  "runNumber": "278",
+  "runNumber": "279",
   "truncated": [],
   "issues": [
+    {
+      "number": 121,
+      "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-23T21:40:57Z",
+      "prs": []
+    },
     {
       "number": 80,
       "title": "githubとの同期をworker側で行うようにする",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
       "state": "running",
-      "subtreeState": "needs",
+      "subtreeState": "running",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -831,20 +855,18 @@
         "done": 6,
         "total": 6
       },
-      "updatedAt": "2026-12-24T03:58:37Z",
+      "updatedAt": "2026-12-24T05:36:48Z",
       "prs": [
         {
           "number": 132,
           "title": "Webhook で即時に同期し、Cron の外部要求を 50 未満に保つ",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/132",
-          "state": "OPEN",
-          "turnState": "needs",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/waiting-for-person"
-          ],
-          "updatedAt": "2026-12-24T05:31:44Z",
+          "labels": [],
+          "updatedAt": "2026-12-24T05:35:35Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -876,30 +898,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 121,
-      "title": "engineer の run で mark_ready_for_review が呼べない（\"No such tool available\"）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/121",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-23T21:40:57Z",
-      "prs": []
     },
     {
       "number": 118,
