@@ -346,6 +346,22 @@ describe("起動直後", () => {
     expect(repo().snapshot?.roots[0].number).toBe(5);
     expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).login).toBe("other");
   });
+
+  it("保存値があるのに利用者を確かめられなければ、表示も保存値も差し替えない", async () => {
+    oneRepo();
+    await started();
+    await reload();
+    held["o/a"] = { hash: "h2", body: data([1, "needs"]) };
+    const user = gate();
+    githubMock.mockImplementation(async () => (await user.wait, json({}, 403)));
+    await started();
+    // 本文が届いた後に失敗する順にする。
+    user.release();
+    await flush();
+    expect(repo().snapshot?.roots[0].state).toBe("open");
+    expect(JSON.parse(localStorage.getItem("hub.cache.v1")!).repos["o/a"].contentHash).toBe("h1");
+    expect(state().lastError).toContain("HTTP 403");
+  });
 });
 
 describe("周期", () => {
