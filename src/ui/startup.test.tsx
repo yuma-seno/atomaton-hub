@@ -57,9 +57,10 @@ beforeEach(async () => {
   await act(() => void store.start());
   await flush();
 });
-afterEach(() => {
+afterEach(async () => {
   store.stop();
-  render(null, host);
+  // preact は後始末の effect をタイマーへ回す。act の外だと jsdom の破棄後に走り、CI で未処理エラーになる。
+  await act(() => void render(null, host));
   host.remove();
 });
 
