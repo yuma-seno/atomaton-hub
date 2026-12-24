@@ -6130,14 +6130,14 @@
     {
       "path": "sessions/issue-80/atomaton.json",
       "agent": "atomaton",
-      "messages": 76,
-      "calls": 23,
+      "messages": 82,
+      "calls": 25,
       "failed": 0,
       "refused": 0,
       "skills": [
         "japanese"
       ],
-      "reported": true,
+      "reported": false,
       "tools": {
         "get_issue": 2,
         "list": 1,
@@ -6145,8 +6145,8 @@
         "read": 3,
         "glob": 1,
         "delegate": 1,
-        "create_sub_issue": 5,
-        "launch_sub_agent": 2,
+        "create_sub_issue": 6,
+        "launch_sub_agent": 3,
         "load_skill": 1,
         "list_prs": 1,
         "get_branch": 1,
@@ -6275,6 +6275,24 @@
           "compactions": 0,
           "iterations": 1,
           "server_calls": {},
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-24T02:00:17Z",
+          "ended": "2026-12-24T02:00:47Z",
+          "seconds": 30,
+          "ended_because": "completed",
+          "messages": 82,
+          "compactions": 0,
+          "iterations": 3,
+          "server_calls": {
+            "atomaton": {
+              "launch_sub_agent": 1
+            },
+            "github": {
+              "create_sub_issue": 1
+            }
+          },
           "loop_recoveries": 0
         }
       ]
