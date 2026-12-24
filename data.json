@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T16:34:44.188Z",
+  "generatedAt": "2026-12-24T16:37:55.229Z",
   "fullReadAt": "2026-12-24T16:06:51.918Z",
   "runNumber": "115",
   "truncated": [],
@@ -29,6 +29,7 @@
         "login": "yuma-seno",
         "at": "2026-12-24T16:32:22Z"
       },
+      "agent": "engineer",
       "parent": null,
       "children": [
         {
@@ -906,8 +907,28 @@
         "done": 6,
         "total": 6
       },
-      "updatedAt": "2026-12-24T16:33:51Z",
+      "updatedAt": "2026-12-24T16:37:28Z",
       "prs": [
+        {
+          "number": 140,
+          "title": "PR の会話欄の人のコメントも通知する",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/140",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-24T16:37:24Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            80
+          ]
+        },
         {
           "number": 132,
           "title": "Webhook で即時に同期し、Cron の外部要求を 50 未満に保つ",
