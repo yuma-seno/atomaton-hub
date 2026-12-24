@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T00:32:50.984Z",
+  "generatedAt": "2026-12-24T00:35:14.656Z",
   "fullReadAt": "2026-12-24T00:15:12.066Z",
   "runNumber": "246",
   "truncated": [],
@@ -291,26 +291,24 @@
             "done": 5,
             "total": 5
           },
-          "updatedAt": "2026-12-24T00:20:50Z",
+          "updatedAt": "2026-12-24T00:34:25Z",
           "prs": [
             {
               "number": 126,
               "title": "test: サインアウト中に通知設定のバナーが出ないことを、失敗を起こして確かめる",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/126",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
-              "checks": "PENDING",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2026-12-24T00:32:43Z",
+              "checks": "SUCCESS",
+              "labels": [],
+              "updatedAt": "2026-12-24T00:35:11Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
-              "agent": "engineer",
+              "agent": "reviewer",
               "issues": [
                 105
               ]
