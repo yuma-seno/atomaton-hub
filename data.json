@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T03:55:04.060Z",
+  "generatedAt": "2026-12-24T03:58:56.275Z",
   "fullReadAt": "2026-12-24T03:08:02.174Z",
   "runNumber": "266",
   "truncated": [],
@@ -103,7 +103,7 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [
         {
@@ -909,8 +909,27 @@
         "done": 6,
         "total": 6
       },
-      "updatedAt": "2026-12-24T03:54:27Z",
+      "updatedAt": "2026-12-24T03:58:37Z",
       "prs": [
+        {
+          "number": 132,
+          "title": "Webhook で即時に同期し、Cron の外部要求を 50 未満に保つ",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/132",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-24T03:58:35Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "issues": [
+            80
+          ]
+        },
         {
           "number": 128,
           "title": "githubとの同期を Worker 側へ移し、UX・New Issue・PWA 通知を入れる（#80）",
