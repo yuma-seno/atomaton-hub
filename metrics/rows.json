@@ -6253,6 +6253,66 @@
       ]
     },
     {
+      "path": "sessions/issue-80/reviewer.json",
+      "agent": "reviewer",
+      "messages": 99,
+      "calls": 40,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "japanese",
+        "testing",
+        "object-design"
+      ],
+      "reported": true,
+      "tools": {
+        "get_pr_diff": 1,
+        "get_issue": 3,
+        "get_issue_comments": 5,
+        "check_merge_readiness": 1,
+        "load_skill": 3,
+        "grep": 7,
+        "read": 17,
+        "delegate_readonly_large": 1,
+        "search_issues": 1,
+        "fetch": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-24T00:46:02Z",
+          "ended": "2026-12-24T00:48:41Z",
+          "seconds": 159,
+          "ended_because": "completed",
+          "messages": 99,
+          "compactions": 0,
+          "iterations": 15,
+          "server_calls": {
+            "delegate_readonly": {
+              "delegate_readonly_large": 1
+            },
+            "files_readonly": {
+              "grep": 7,
+              "read": 17
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_issue": 3,
+              "get_issue_comments": 5,
+              "get_pr_diff": 1
+            },
+            "search": {
+              "search_issues": 1
+            },
+            "web": {
+              "fetch": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-81/architect.json",
       "agent": "architect",
       "messages": 53,
