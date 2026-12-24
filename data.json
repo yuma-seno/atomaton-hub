@@ -1,11 +1,41 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T17:19:32.706Z",
+  "generatedAt": "2026-12-24T17:19:38.644Z",
   "fullReadAt": "2026-12-24T17:05:48.129Z",
-  "runNumber": "17",
+  "runNumber": "16",
   "truncated": [],
   "issues": [
+    {
+      "number": 141,
+      "title": "Webhook で取り直したときも通知を送る（今は 30 分ごとの cron でしか送らない）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/141",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-24T17:19:37Z",
+      "prs": []
+    },
     {
       "number": 142,
       "title": "画面を開いたとき、一覧がすぐ出ない",
@@ -33,36 +63,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-24T17:19:30Z",
-      "prs": []
-    },
-    {
-      "number": 141,
-      "title": "Webhook で取り直したときも通知を送る（今は 30 分ごとの cron でしか送らない）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/141",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-24T17:19:19Z",
       "prs": []
     },
     {
