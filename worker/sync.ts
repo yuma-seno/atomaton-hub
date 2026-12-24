@@ -1,4 +1,4 @@
-// Cron 1 回分の同期。installations の発見 → 古い順に data.json を条件付きで取得して D1 に置く。
+// Cron 1 回分の同期。installations の発見 → 古い順に data.json を条件付きで取得して D1 に置く → 根の作成者を自動でフォローする。
 import { appJwt, GitHubError, RateLimited, Requests } from "./github";
 
 export interface SyncEnv {
@@ -9,7 +9,7 @@ export interface SyncEnv {
 
 // 無料プランは 1 回の実行につき、外部への要求が 50、D1 の問い合わせが 50、CPU が 10ms。
 const MAX_REQUESTS = 45;
-// D1 の問い合わせは batch の中の文も 1 つと数えて、最悪で 4 + 3 * MAX_DISCOVERIES + MAX_REPOS = 48。
+// D1 の問い合わせは batch の中の文も 1 つと数えて、最悪で 5 + 3 * MAX_DISCOVERIES + MAX_REPOS = 49。
 // どちらかを増やすときは 50 以内か数え直す。
 const MAX_DISCOVERIES = 8;
 const MAX_REPOS = 20;
@@ -161,6 +161,31 @@ class Run {
     }
   }
 
+  /**
+   * 人が作った根 Issue を作成者のフォローにする。作成者が外したもの（follow_opt_outs）は足さない。
+   * 読み直した data.json だけを対象にしないのは、改名の後の 304 や、この機能より前に保存した行も拾うため。
+   * SQL の中で読むのは Worker の CPU を使わないため。1 件の壊れた値で文全体が失敗しないように CASE で除く。
+   */
+  async followRootAuthors(): Promise<void> {
+    await this.db
+      .prepare(
+        "INSERT OR IGNORE INTO follows (login, root_key, created_at) " +
+          "SELECT author, full_name || '#' || number, ?1 FROM (" +
+          "SELECT repo_id, full_name, issue ->> '$.number' AS number, issue ->> '$.author.login' AS author, " +
+          "coalesce(issue ->> '$.author.avatarUrl', '') AS avatar FROM (" +
+          "SELECT r.repo_id, r.full_name, CASE WHEN i.type = 'object' THEN i.value ELSE '{}' END AS issue " +
+          "FROM repos r, json_each(CASE WHEN json_valid(r.data) THEN r.data ELSE '{}' END, '$.issues') i " +
+          "WHERE r.excluded = 0)) AS root " +
+          "WHERE author IS NOT NULL AND number IS NOT NULL " +
+          // bot の login は data.json では [bot] が付かないことがある。GitHub App のアイコンは /in/ の下にある。
+          "AND author NOT LIKE '%[bot]' AND avatar NOT LIKE 'https://avatars.githubusercontent.com/in/%' " +
+          "AND NOT EXISTS (SELECT 1 FROM follow_opt_outs o " +
+          "WHERE o.login = root.author AND o.repo_id = root.repo_id AND o.number = root.number)",
+      )
+      .bind(new Date().toISOString())
+      .run();
+  }
+
   /** checked_at は必ず進める。失敗し続けるリポが順番の先頭に居座らないように。 */
   private async record(repo: Repo, set: string, ...values: unknown[]): Promise<void> {
     await this.db
@@ -202,4 +227,5 @@ export async function sync(env: SyncEnv): Promise<void> {
   const run = new Run(env.DB, await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now()));
   await run.discover();
   await run.fetchOldest();
+  await run.followRootAuthors();
 }

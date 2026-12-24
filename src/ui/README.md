@@ -8,7 +8,7 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何�
 - Issue の作成は、ヘッダー右上の「New Issue」（`NewIssueDialog.tsx` でリポジトリを選ぶ）と、リポ見出し・カードの「+」リンク。どちらも GitHub 標準の作成画面を新しいタブで開くだけで、API は呼ばない。
 - 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。リポ 1 つの取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。一覧（または利用者の確認）の失敗だけは理由をバナーに出す。
 - 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Updating n/m」を出し、無いときだけ骨組み（`Skeleton`）。
-- 通知のオン・オフ（メニュー ⋯）と、自分が作った根 Issue の行の Follow / Unfollow は `notifySettings.ts`。失敗はバナーに出す。
+- 通知のオン・オフ（メニュー ⋯）と、自分が作った根 Issue の行の Follow / Following（押すと外れる）は `notifySettings.ts`。失敗はバナーに出す。
 - `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
 - `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ。
 - 他リポ由来の文字列はテキストノードでだけ描く。リンク先は `derive.nodeUrl` / `derive.newIssueUrl` が作った URL だけ。
