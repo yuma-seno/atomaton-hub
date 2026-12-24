@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T17:25:54.209Z",
+  "generatedAt": "2026-12-24T17:27:30.503Z",
   "fullReadAt": "2026-12-24T17:05:48.129Z",
-  "runNumber": "117",
+  "runNumber": "285",
   "truncated": [],
   "issues": [
     {
@@ -89,15 +89,36 @@
         }
       ],
       "lastHumanComment": null,
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-24T17:23:49Z",
-      "prs": []
+      "updatedAt": "2026-12-24T17:27:11Z",
+      "prs": [
+        {
+          "number": 144,
+          "title": "画面を開いた直後に一覧を出す (#142)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/144",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-24T17:27:08Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            142
+          ]
+        }
+      ]
     },
     {
       "number": 80,
