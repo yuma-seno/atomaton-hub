@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T00:07:25.350Z",
+  "generatedAt": "2026-12-24T00:12:34.965Z",
   "fullReadAt": "2026-12-23T23:07:06.452Z",
-  "runNumber": "242",
+  "runNumber": "101",
   "truncated": [],
   "issues": [
     {
@@ -89,7 +89,7 @@
       "title": "githubとの同期をworker側で行うようにする",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
       "state": "running",
-      "subtreeState": "needs",
+      "subtreeState": "running",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -109,18 +109,23 @@
           "number": 105,
           "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
-          "state": "needs",
-          "subtreeState": "needs",
+          "state": "running",
+          "subtreeState": "running",
           "labels": [
+            "atomaton/in-progress",
             "atomaton/sub-issue",
-            "atomaton/launched",
-            "atomaton/waiting-for-person"
+            "atomaton/launched"
           ],
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
-          "commenters": [],
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
           "agent": "atomaton",
           "parent": 80,
           "children": [
@@ -369,7 +374,7 @@
             "done": 5,
             "total": 5
           },
-          "updatedAt": "2026-12-24T00:07:23Z",
+          "updatedAt": "2026-12-24T00:12:33Z",
           "prs": [
             {
               "number": 125,
