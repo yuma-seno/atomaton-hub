@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T00:05:05.952Z",
+  "generatedAt": "2026-12-24T00:07:25.350Z",
   "fullReadAt": "2026-12-23T23:07:06.452Z",
   "runNumber": "242",
   "truncated": [],
@@ -89,7 +89,7 @@
       "title": "githubとの同期をworker側で行うようにする",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/80",
       "state": "running",
-      "subtreeState": "running",
+      "subtreeState": "needs",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -109,12 +109,12 @@
           "number": 105,
           "title": "PWA 化し、「手が必要」の通知と、ツリーのフォローを作る",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/105",
-          "state": "running",
-          "subtreeState": "running",
+          "state": "needs",
+          "subtreeState": "needs",
           "labels": [
-            "atomaton/in-progress",
             "atomaton/sub-issue",
-            "atomaton/launched"
+            "atomaton/launched",
+            "atomaton/waiting-for-person"
           ],
           "author": {
             "login": "github-actions",
@@ -369,7 +369,7 @@
             "done": 5,
             "total": 5
           },
-          "updatedAt": "2026-12-24T00:04:51Z",
+          "updatedAt": "2026-12-24T00:07:23Z",
           "prs": [
             {
               "number": 125,
