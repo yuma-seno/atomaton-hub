@@ -25,7 +25,7 @@ Maximum Time Travel restore operations
 10 restores per 10 minutes (per database)
 
 Queries per Worker invocation (read [subrequest limits](/workers/platform/limits/#subrequests))
-1000 (Workers Paid) / 50 (Free)
+10,000 by default, configurable up to 10 million (Workers Paid) / 1,000 (Free)
 
 Maximum number of columns per table
 100
@@ -70,7 +70,7 @@ Batch limits
 
 Limits for individual queries (listed above) apply to each individual statement contained within a batch statement. For example, the maximum SQL statement length of 100 KB applies to each statement inside a `db.batch()`.
 
-The Queries per Worker invocation limit is an exception: a `db.batch()` call counts as a single query against it, not one query per statement. For example, a batch containing 2,000 statements executes in a single Worker invocation, while issuing 2,000 individual queries in one invocation fails with `Too many API requests by single Worker invocation`.
+The Queries per Worker invocation limit is an exception: a `db.batch()` call counts as a single query against it, not one query per statement. For example, a batch containing 2,000 statements executes in a single Worker invocation, while issuing 2,000 individual queries in one invocation on the Free plan fails with `Too many API requests by single Worker invocation`.
 
 Cloudflare also offers other storage solutions such as [Workers KV](/kv/api/), [Durable Objects](/durable-objects/), and [R2](/r2/get-started/). Each product has different advantages and limits. Refer to [Choose a data or storage product](/workers/platform/storage-options/) to review which storage option is right for your use case.
 
