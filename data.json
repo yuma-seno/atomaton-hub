@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-24T17:43:31.973Z",
+  "generatedAt": "2026-12-24T17:46:08.237Z",
   "fullReadAt": "2026-12-24T17:05:48.129Z",
-  "runNumber": "288",
+  "runNumber": "289",
   "truncated": [],
   "issues": [
     {
@@ -40,41 +40,11 @@
       "prs": []
     },
     {
-      "number": 143,
-      "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/143",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-24T17:25:14Z",
-      "prs": []
-    },
-    {
       "number": 142,
       "title": "画面を開いたとき、一覧がすぐ出ない",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/142",
       "state": "running",
-      "subtreeState": "running",
+      "subtreeState": "needs",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -103,13 +73,13 @@
           "title": "画面を開いた直後に一覧を出す (#142)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/144",
           "state": "OPEN",
-          "turnState": "running",
+          "turnState": "needs",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "FAILURE",
           "labels": [
-            "atomaton/in-progress"
+            "atomaton/waiting-for-person"
           ],
-          "updatedAt": "2026-12-24T17:43:07Z",
+          "updatedAt": "2026-12-24T17:45:50Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -122,6 +92,36 @@
           ]
         }
       ]
+    },
+    {
+      "number": 143,
+      "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/143",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-24T17:25:14Z",
+      "prs": []
     },
     {
       "number": 80,
