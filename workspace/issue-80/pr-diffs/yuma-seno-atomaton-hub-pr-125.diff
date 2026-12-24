@@ -180,7 +180,7 @@ index 91a20a23..a0d2fbd3 100644
 +  vapidPublicKey: string | null; // Web Push の公開鍵。未設定なら null
  }
 diff --git a/src/notify/README.md b/src/notify/README.md
-index 033cb18e..01bb86f5 100644
+index 033cb18e..cd699c20 100644
 --- a/src/notify/README.md
 +++ b/src/notify/README.md
 @@ -1,9 +1,11 @@
@@ -196,13 +196,13 @@ index 033cb18e..01bb86f5 100644
  - 前回のスナップショットが無いリポ（初回）と取得に失敗したリポは何も出さない。
  - 保存は localStorage の `hub.notify.v1`。最大 200 件（古い方から捨てる）。壊れた・版違いの値は捨てる。
 +
-+ブラウザを閉じていても届く Push は別の経路で、`push.ts`（購読と解除）と `follows.ts`（ツリーのフォロー）が Worker の API を呼ぶ。
++ブラウザを閉じていても届く Push は別の経路で、`push.ts`（購読と解除。ログアウトでも解除する）と `follows.ts`（ツリーのフォロー）が Worker の API を呼ぶ。
 diff --git a/src/notify/fixtures/browser.ts b/src/notify/fixtures/browser.ts
 new file mode 100644
-index 00000000..95380c59
+index 00000000..ed9f8a8b
 --- /dev/null
 +++ b/src/notify/fixtures/browser.ts
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,59 @@
 +// jsdom に無い Push のブラウザ API と、Worker（外部との通信）の偽物。
 +import { vi } from "vitest";
 +
@@ -218,9 +218,10 @@ index 00000000..95380c59
 +  if (o.subscribed) current = subscription;
 +  const subscribe = vi.fn(async (_: PushSubscriptionOptionsInit) => (current = subscription));
 +  const requestPermission = vi.fn(async () => o.permission ?? "granted");
++  const registration = { pushManager: { subscribe, getSubscription: async () => current } };
 +  Object.defineProperty(navigator, "serviceWorker", {
 +    configurable: true,
-+    value: { ready: Promise.resolve({ pushManager: { subscribe, getSubscription: async () => current } }) },
++    value: { ready: Promise.resolve(registration), getRegistration: async () => registration },
 +  });
 +  vi.stubGlobal("PushManager", class {});
 +  vi.stubGlobal("Notification", { requestPermission });
@@ -346,18 +347,20 @@ index 00000000..68119f9f
 +});
 diff --git a/src/notify/push.ts b/src/notify/push.ts
 new file mode 100644
-index 00000000..fe6ce395
+index 00000000..dc6e1bbb
 --- /dev/null
 +++ b/src/notify/push.ts
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,67 @@
 +// Web Push の購読と解除。表示は sw.js が持ち、ここは購読を Worker に届けるだけ。
 +// 戻り値は操作後に購読しているか。Push が使えない環境では null。
 +
 +import { workerFetch } from "../auth";
 +import { sendJson } from "./send";
 +
++const supported = () => "serviceWorker" in navigator && "PushManager" in window;
++
 +async function pushManager(): Promise<PushManager | null> {
-+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
++  if (!supported()) return null;
 +  return (await navigator.serviceWorker.ready).pushManager;
 +}
 +
@@ -403,6 +406,17 @@ index 00000000..fe6ce395
 +    await subscription.unsubscribe();
 +  }
 +  return false;
++}
++
++/** ログアウト用。このブラウザに届かなくすることを最優先し、トークンを消す前に呼ぶ。 */
++export async function forgetPush(): Promise<void> {
++  if (!supported()) return;
++  // ready は登録に失敗していると解決しないので、ログアウトが止まる。
++  const subscription = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
++  if (!subscription) return;
++  // unsubscribePush と逆の順。Worker が失敗や無応答でもブラウザ側は消える。残る行は次の送信が 404/410 になれば消える。
++  await subscription.unsubscribe();
++  await sendJson("DELETE", "/push/subscribe", { endpoint: subscription.endpoint });
 +}
 diff --git a/src/notify/send.ts b/src/notify/send.ts
 new file mode 100644
@@ -650,18 +664,19 @@ index 00000000..85b76bea
 +  });
 +});
 diff --git a/src/ui/App.tsx b/src/ui/App.tsx
-index ead6c169..97a994ee 100644
+index ead6c169..e7ab04e6 100644
 --- a/src/ui/App.tsx
 +++ b/src/ui/App.tsx
-@@ -5,6 +5,7 @@ import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter"
+@@ -5,6 +5,8 @@ import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter"
  import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
  import { NewIssueDialog } from "./NewIssueDialog";
  import { Bell, type NotifyPort, useUnread } from "./Notifications";
 +import { useNotifySettings } from "./notifySettings";
++import { forgetPush } from "../notify/push";
  import { notifications } from "../notify/store";
  import type { NotifyEvent } from "../notify/store";
  import { Banners, HelpDialog, LoginPanel, NoRepos, Skeleton, StatusDialog } from "./Panels";
-@@ -60,6 +61,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -60,6 +62,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
    const [user, setUser] = useState<string | null>(null);
    const [installUrl, setInstallUrl] = useState<string | null>(null);
    const searchRef = useRef<HTMLInputElement>(null);
@@ -669,7 +684,7 @@ index ead6c169..97a994ee 100644
  
    useEffect(() => auth.subscribe(setAuthState), [auth]);
    useEffect(() => source.subscribe(() => setVersion((v) => v + 1)), [source]);
-@@ -227,7 +229,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -227,7 +230,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
    const signedOut = authState === "signed-out";
    const repoNames = entries.map(([r]) => r).sort();
    const loading = entries.length === 0 && state.refreshing;
@@ -678,7 +693,7 @@ index ead6c169..97a994ee 100644
  
    return (
      <div class="app">
-@@ -240,6 +242,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -240,6 +243,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
          failedCount={state.failed.length}
          user={user}
          installUrl={installUrl}
@@ -686,9 +701,12 @@ index ead6c169..97a994ee 100644
          bell={<Bell store={notify} now={now} onOpen={openEvent} />}
          theme={theme}
          onTheme={cycleTheme}
-@@ -249,7 +252,7 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+@@ -247,9 +251,9 @@ export function App({ source, auth, clock = Date.now, loadUser, loadInstallUrl,
+         onRefresh={() => source.refreshNow()}
+         onStatus={() => setOverlay("status")}
          onHelp={() => setOverlay("help")}
-         onLogout={signedOut ? null : auth.logout}
+-        onLogout={signedOut ? null : auth.logout}
++        onLogout={signedOut ? null : () => void forgetPush().catch(() => {}).finally(() => auth.logout())}
        />
 -      <Banners auth={authState} onLogin={auth.login} lastError={state.lastError} />
 +      <Banners auth={authState} onLogin={auth.login} lastError={state.lastError} actionError={error} />
@@ -697,15 +715,16 @@ index ead6c169..97a994ee 100644
        ) : (
 diff --git a/src/ui/Follow.test.tsx b/src/ui/Follow.test.tsx
 new file mode 100644
-index 00000000..eae8857c
+index 00000000..5e1fb063
 --- /dev/null
 +++ b/src/ui/Follow.test.tsx
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,198 @@
 +// @vitest-environment jsdom
 +// ツリーのフォローと、通知のオン・オフ。
 +import { render } from "preact";
 +import { act } from "preact/test-utils";
 +import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { logout } from "../auth";
 +import { ENDPOINT, fakePushBrowser, fakeWorker, removePushBrowser } from "../notify/fixtures/browser";
 +import { App, type AuthPort } from "./App";
 +import { demoSnapshots } from "./fixtures/demo";
@@ -843,6 +862,40 @@ index 00000000..eae8857c
 +    if (supported) await until(() => expect(worker.sent.map((s) => s.path)).toContain("/api/config"));
 +    await settle();
 +    expect(toggle()).toBeNull();
++  });
++});
++
++describe("logging out", () => {
++  const logOut = async () => {
++    await act(() => void render(<App source={source} auth={{ ...auth, logout }} clock={() => NOW} loadUser={loadUser} />, host));
++    await click(host.querySelector('button[aria-label="Menu"]'));
++    await click([...host.querySelectorAll('[role="menuitem"]')].find((el) => el.textContent === "Log out")!);
++  };
++  const signedIn = () => localStorage.getItem("hub.auth.v1") !== null;
++
++  it.each([
++    ["removes it", {}],
++    ["cannot remove it", { "DELETE /api/push/subscribe": 500 }],
++    ["asks to sign in again", { "DELETE /api/push/subscribe": 401, "POST /api/refresh": 401 }],
++  ] as [string, Record<string, number>][])("drops this browser's push subscription when the Worker %s", async (_, status) => {
++    const browser = fakePushBrowser({ subscribed: true });
++    const worker = fakeWorker({ status });
++    await logOut();
++    await until(() => expect(signedIn()).toBe(false));
++    // fakeWorker はトークンの無い DELETE を 401 にするので、トークンを消す前に送れたことも分かる。
++    expect(worker.writes()[0]).toEqual({ method: "DELETE", path: "/api/push/subscribe", body: { endpoint: ENDPOINT } });
++    expect(browser.unsubscribe).toHaveBeenCalled();
++  });
++
++  it("does not wait for a service worker that was never registered", async () => {
++    fakeWorker();
++    vi.stubGlobal("PushManager", class {});
++    Object.defineProperty(navigator, "serviceWorker", {
++      configurable: true,
++      value: { ready: new Promise(() => {}), getRegistration: async () => undefined },
++    });
++    await logOut();
++    await until(() => expect(signedIn()).toBe(false));
 +  });
 +});
 +
