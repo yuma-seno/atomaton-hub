@@ -90,6 +90,8 @@ describe("headline and filters", () => {
     expect(seg).toEqual(["All 11", "Needs you 3", "In progress 3"]);
     await click(button("In progress 3"));
     expect(rowKeys()).toEqual(["acme/api-gateway-service#issue12", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
+    // #1 は条件に合わず、子の位置を示すためだけに薄く出る
+    expect(rows().filter((r) => r.classList.contains("faded")).map((r) => r.getAttribute("data-key"))).toEqual(["acme/widgets#issue1"]);
     await click(button("Clear"));
     expect(rows().length).toBeGreaterThan(3);
   });

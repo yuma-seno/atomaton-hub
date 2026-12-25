@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildQueue, buildTrees } from "../model/derive";
 import { demoSnapshots } from "./fixtures/demo";
-import { EMPTY_FILTER, type Filter, matchesFilter, parseHash, serializeHash } from "./filter";
+import { ANY_ROW, EMPTY_FILTER, type Filter, matchesFilter, parseHash, type RowCondition, serializeHash } from "./filter";
+import type { Node, State } from "../model/types";
 import { childSummary, filterGroups, flattenTree } from "./tree";
 
 const NOW = 1_800_000_000_000;
@@ -82,7 +83,53 @@ describe("ツリー", () => {
     expect(keys).not.toContain("acme/legacy#issue7");
   });
   it("状態の絞り込みはその状態のノードと祖先を残す", () => {
-    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, "running"), {}, true).map((i) => i.key);
+    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, { ...ANY_ROW, status: "running" }), {}, true).map((i) => i.key);
     expect(keys).toEqual(["repo:acme/api-gateway-service", "acme/api-gateway-service#issue12", "repo:acme/widgets", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
+  });
+});
+
+describe("条件に合う行だけを出す", () => {
+  const node = (number: number, kind: Node["kind"], state: State, children: Node[] = []): Node => ({
+    kind, number, title: `t${number}`, state, updatedAt: NOW - number, author: null, agent: null, agentLive: false, commenters: [], children,
+  });
+  const groups = buildTrees([
+    {
+      version: 1, repo: "o/r", source: "data.json", fetchedAt: NOW,
+      roots: [
+        node(1, "issue", "done", [node(2, "issue", "needs"), node(3, "issue", "done")]),
+        node(4, "issue", "needs", [node(5, "pr", "done"), node(6, "pr", "open")]),
+        node(7, "issue", "open", [node(8, "issue", "running")]),
+      ],
+    },
+  ]);
+  /** 出る行を上から順に。薄く出る行は括弧つき、段の深さは「-」。 */
+  const rows = (cond: Partial<RowCondition>, q = "") =>
+    flattenTree(filterGroups(groups, { ...EMPTY_FILTER, q }, { ...ANY_ROW, ...cond }), {}, true)
+      .filter((i) => i.entry)
+      .map((i) => {
+        const n = `#${i.entry!.node.number}`;
+        return "-".repeat(i.depth - 1) + (i.entry!.faded ? `(${n})` : n);
+      });
+
+  it("条件が無ければ全部の行が出る", () => {
+    expect(rows({})).toEqual(["#1", "-#2", "-#3", "#4", "-#6", "-#5", "#7", "-#8"]);
+  });
+  it("状態「要対応」では完了の行は出ない（子の位置を示す親だけ薄く残る）", () => {
+    expect(rows({ status: "needs" })).toEqual(["(#1)", "-#2", "#4"]);
+  });
+  it("親が条件に合わず子が合うとき、親は薄く出る", () => {
+    expect(rows({ status: "running" })).toEqual(["(#7)", "-#8"]);
+    expect(rows({}, "t8")).toEqual(["(#7)", "-#8"]);
+  });
+  it("未着手と完了でも絞れる", () => {
+    expect(rows({ status: "open" })).toEqual(["(#4)", "-#6", "#7"]);
+    expect(rows({ status: "done" })).toEqual(["#1", "-#3", "(#4)", "-#5"]);
+  });
+  it("種類と「完了を隠す」も同じ規則", () => {
+    expect(rows({ kind: "pr" })).toEqual(["(#4)", "-#6", "-#5"]);
+    expect(rows({ kind: "issue" })).toEqual(["#1", "-#2", "-#3", "#4", "#7", "-#8"]);
+    expect(rows({ hideDone: true })).toEqual(["(#1)", "-#2", "#4", "-#6", "#7", "-#8"]);
+    expect(rows({ kind: "pr", hideDone: true })).toEqual(["(#4)", "-#6"]);
+    expect(rows({ kind: "issue", hideDone: true, status: "needs" })).toEqual(["(#1)", "-#2", "#4"]);
   });
 });
