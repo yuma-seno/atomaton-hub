@@ -95,6 +95,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
 .row.needs { background: var(--ndbg); }
 .row.pr-row { box-shadow: inset 3px 0 0 var(--pr); border-radius: 4px 8px 8px 4px; }
 .row.selected { box-shadow: inset 3px 0 0 var(--ac); }
+.row.faded { opacity: .55; }
 .ic { width: 18px; height: 18px; color: var(--tx2); }
 .ic svg { width: 18px; height: 18px; display: block; }
 .needs > .ic { color: var(--nd); }

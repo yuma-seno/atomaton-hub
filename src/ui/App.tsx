@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AuthState } from "../auth";
 import { buildTrees, countByState, newIssueUrl, type RepoGroup } from "../model/derive";
-import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
+import { ANY_ROW, type Filter, isFilterActive, parseHash, serializeHash, type StatusFilter } from "./filter";
 import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
 import { NewIssueDialog } from "./NewIssueDialog";
 import { Bell, type NotifyPort, useUnread } from "./Notifications";
@@ -12,7 +12,7 @@ import type { NotifyEvent } from "../notify/store";
 import { Banners, HelpDialog, LoginPanel, NoRepos, Skeleton, StatusDialog } from "./Panels";
 import { applyTheme, loadTheme, loadView, nextTheme, saveTheme, saveView, type ThemeChoice, type ViewChoice } from "./settings";
 import type { StoreSource } from "./source";
-import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, repoKey, type StatusFilter, type TreeItem } from "./tree";
+import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, repoKey, type TreeItem } from "./tree";
 import { CardView, ListView } from "./Views";
 
 /** 認証モジュール（src/auth）との接点。テストでは差し替える。 */
@@ -103,12 +103,11 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
   const counts = useMemo(() => countByState(snapshots), [state]);
   const statusCounts: Record<StatusFilter, number> = {
     all: countEntries(allGroups.flatMap((g) => g.trees)).total,
-    needs: counts.needs,
-    running: counts.running,
+    ...counts,
   };
   const expandAll = status !== "all" || isFilterActive(filter);
   const groups = useMemo(() => {
-    const found = filterGroups(allGroups, filter, status);
+    const found = filterGroups(allGroups, filter, { ...ANY_ROW, status });
     if (!state.partial) return found;
     // 読み込み中は、状態の絞り込みで中身が空になるリポも見出しを残す（行を動かさない）。
     return allGroups
