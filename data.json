@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T06:00:12.388Z",
+  "generatedAt": "2026-12-25T06:01:50.015Z",
   "fullReadAt": "2026-12-25T05:06:58.602Z",
   "runNumber": "19",
   "truncated": [],
@@ -214,13 +214,14 @@
         }
       ],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T06:00:09Z",
+      "updatedAt": "2026-12-25T06:01:31Z",
       "prs": []
     },
     {
