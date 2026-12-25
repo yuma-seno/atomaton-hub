@@ -1129,7 +1129,7 @@
     {
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2026-12-25T14:13:02Z"
+        "at": "2026-12-25T18:01:16Z"
       },
       "number": 141,
       "title": "Webhook で取り直したときも通知を送る（今は 30 分ごとの cron でしか送らない）",
