@@ -1,0 +1,11 @@
+import { render } from "preact";
+import { App } from "/home/runner/work/atomaton-hub/atomaton-hub/src/ui/App";
+import { demoSnapshots } from "/home/runner/work/atomaton-hub/atomaton-hub/src/ui/fixtures/demo";
+import "/home/runner/work/atomaton-hub/atomaton-hub/src/ui/style.css";
+const NOW = Date.now();
+const snaps = demoSnapshots(NOW);
+const long = snaps[0].roots[0];
+long.title = "Root epic with a rather long title that has to wrap on a narrow phone screen without being cut off anywhere";
+const repos = Object.fromEntries(snaps.map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW, checkedAt: NOW, contentHash: null, lastError: null }]));
+const state = { partial: false, user: null, lastError: null, progress: { done: 3, total: 7 }, refreshing: location.search.includes("cache"), fromCache: location.search.includes("cache"), lastSyncAt: NOW - 42000, staleAfterMs: 5400000, failed: [], changed: ["acme/widgets#2"], repos };
+render(<App source={{ subscribe: () => () => {}, getState: () => state as any, refreshNow: () => {} }} auth={{ subscribe: (l) => (l("signed-in"), () => {}), login() {}, logout() {} }} />, document.getElementById("app")!);
