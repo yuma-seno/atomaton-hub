@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T04:01:44.394Z",
+  "generatedAt": "2026-12-25T04:03:47.717Z",
   "fullReadAt": "2026-12-25T03:07:24.579Z",
-  "runNumber": "303",
+  "runNumber": "304",
   "truncated": [],
   "issues": [
     {
@@ -69,10 +69,12 @@
           "number": 147,
           "title": "画面を組み立てる（PC の左メニューと木、スマートフォン、通知）",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/147",
-          "state": "open",
-          "subtreeState": "open",
+          "state": "running",
+          "subtreeState": "running",
           "labels": [
-            "atomaton/sub-issue"
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
           ],
           "author": {
             "login": "github-actions",
@@ -86,7 +88,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-25T04:01:04Z",
+          "updatedAt": "2026-12-25T04:03:45Z",
           "prs": []
         },
         {
@@ -142,7 +144,7 @@
         "done": 1,
         "total": 2
       },
-      "updatedAt": "2026-12-25T04:01:19Z",
+      "updatedAt": "2026-12-25T04:02:52Z",
       "prs": []
     },
     {
