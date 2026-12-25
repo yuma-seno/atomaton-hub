@@ -6,18 +6,24 @@ import { getPlatformProxy } from "wrangler";
 import { countingD1 } from "./fixtures/d1";
 import { FakeGitHub } from "./fixtures/github";
 import worker, { type Env } from "./index";
+import { sendWebPush } from "./webpush";
+
+vi.mock("./webpush", () => ({ sendWebPush: vi.fn() }));
+const send = vi.mocked(sendWebPush);
 
 const MIGRATIONS = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
 const NOW = Date.UTC(2026, 11, 25, 12, 0, 0);
-const CYCLE = 30 * 60_000;
+const MINUTE = 60_000;
+const CYCLE = 30 * MINUTE;
 const SECRET = "webhook-s3cret";
 const DASHBOARD = "refs/heads/atomaton-dashboard";
+const at = (ms: number) => new Date(ms).toISOString();
 
 let db: D1Database;
 let dispose: () => Promise<void>;
 let github: FakeGitHub;
 let privateKey: string;
-let env: Env & { GITHUB_WEBHOOK_SECRET?: string };
+let env: Env & { GITHUB_WEBHOOK_SECRET?: string; VAPID_PRIVATE_KEY?: string; VAPID_SUBJECT?: string };
 
 beforeAll(async () => {
   const proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
@@ -269,5 +275,225 @@ describe("インストール", () => {
     const complete = async () => (await rows()).filter((r) => r.data !== null).length === names.length;
     for (let run = 1; run <= 10 && !(await complete()); run++) await cron(NOW + run * CYCLE);
     expect(await complete()).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------- 通知
+
+interface Issue {
+  number: number;
+  state?: "needs" | "running" | "open" | "done";
+  author?: string;
+  lastHumanComment?: { login: string; at: string };
+}
+
+const dataJson = (...issues: Issue[]) =>
+  JSON.stringify({
+    schemaVersion: 2,
+    unlinkedPrs: [],
+    issues: issues.map(({ number, state = "open", author = "alice", lastHumanComment }) => ({
+      number,
+      title: `issue ${number}`,
+      state,
+      updatedAt: at(NOW),
+      author: { login: author },
+      agent: null,
+      commenters: [],
+      prs: [],
+      children: [],
+      ...(lastHumanComment ? { lastHumanComment } : {}),
+    })),
+  });
+
+const subscribe = (login: string, endpoint = `https://push.example.com/${login}`) =>
+  db
+    .prepare("INSERT INTO push_subscriptions (login, endpoint, p256dh, auth, created_at) VALUES (?, ?, 'P', 'A', ?)")
+    .bind(login, endpoint, at(NOW))
+    .run();
+
+const follow = (login: string, rootKey: string) =>
+  db.prepare("INSERT OR IGNORE INTO follows (login, root_key, created_at) VALUES (?, ?, ?)").bind(login, rootKey, at(NOW)).run();
+
+const sent = () => send.mock.calls.map(([sub, payload]) => [sub.endpoint.split("/").pop(), payload.tag]).sort();
+
+/** 参加する全実行がその地点に届くまで待つ。どちらかが先に終わったら残りを解き、タイムアウトにしない。 */
+function createBarrier(parties: number) {
+  let active = parties;
+  let waiting = 0;
+  let waiters: (() => void)[] = [];
+  const flush = () => {
+    const release = waiters;
+    waiters = [];
+    waiting = 0;
+    for (const resolve of release) resolve();
+  };
+  return {
+    wait: () => {
+      if (active < 2) return Promise.resolve();
+      waiting++;
+      if (waiting >= active) {
+        flush();
+        return Promise.resolve();
+      }
+      return new Promise<void>((resolve) => waiters.push(resolve));
+    },
+    leave: () => {
+      active--;
+      if (waiting >= active) flush();
+    },
+  };
+}
+
+/** notify_seen と notify_queue の読み込み後で待ち合わせ、競合の最悪の重なりを決定的に起こす D1。 */
+function barrierD1(real: D1Database, parties: number) {
+  const originals = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
+  const seen = createBarrier(parties);
+  const queue = createBarrier(parties);
+  const barrierFor = (sql: string) => {
+    if (/^\s*SELECT\b/i.test(sql) && /\bFROM\s+notify_seen\b/i.test(sql)) return seen;
+    if (/^\s*SELECT\b/i.test(sql) && /\bFROM\s+notify_queue\b/i.test(sql)) return queue;
+    return null;
+  };
+  const wrap = (statement: D1PreparedStatement, sql: string): D1PreparedStatement => {
+    const barrier = barrierFor(sql);
+    const wrapped = {
+      bind: (...values: unknown[]) => wrap(statement.bind(...values), sql),
+      run: () => statement.run(),
+      all: async () => {
+        const result = await statement.all();
+        if (barrier) await barrier.wait();
+        return result;
+      },
+      first: async (...args: [string?]) => {
+        const result = await statement.first(...(args as [string]));
+        if (barrier) await barrier.wait();
+        return result;
+      },
+      raw: async (...args: [{ columnNames?: true }?]) => {
+        const result = await statement.raw(...(args as []));
+        if (barrier) await barrier.wait();
+        return result;
+      },
+    } as unknown as D1PreparedStatement;
+    originals.set(wrapped, statement);
+    return wrapped;
+  };
+  return {
+    db: {
+      prepare: (sql: string) => wrap(real.prepare(sql), sql),
+      batch: (statements: D1PreparedStatement[]) => real.batch(statements.map((s) => originals.get(s)!)),
+    } as unknown as D1Database,
+    leave: () => {
+      seen.leave();
+      queue.leave();
+    },
+  };
+}
+
+describe("通知", () => {
+  beforeEach(() => {
+    send.mockReset();
+    send.mockResolvedValue({ status: 201 });
+    github.fail = (s) => (s.url.pathname.endsWith("/permission") ? Response.json({ permission: "read" }) : null);
+    env.VAPID_PUBLIC_KEY = "pub";
+    env.VAPID_PRIVATE_KEY = "priv";
+    env.VAPID_SUBJECT = "https://hub.example.com";
+  });
+
+  async function seedChangedRepo() {
+    github.install(1, "o/a");
+    github.repo("o/a").data = dataJson({ number: 1, state: "open", author: "alice" });
+    await subscribe("alice");
+    await follow("alice", "o/a#1");
+    await cron();
+
+    vi.setSystemTime(NOW + 10 * MINUTE);
+    Object.assign(github.repo("o/a"), {
+      data: dataJson(
+        { number: 1, state: "open", author: "alice", lastHumanComment: { login: "bob", at: at(NOW + 5 * MINUTE) } },
+        { number: 2, state: "needs", author: "alice" },
+      ),
+      etag: '"o/a-2"',
+    });
+    send.mockClear();
+    github.sent.length = 0;
+  }
+
+  it("atomaton-dashboard への push の Webhook で、needs と lastHumanComment の通知がその場で送られる", async () => {
+    await seedChangedRepo();
+
+    expect((await push("o/a")).ok).toBe(true);
+
+    expect(sent()).toEqual([
+      ["alice", "comment:o/a#1"],
+      ["alice", "needs:o/a#2"],
+    ]);
+    await cron(NOW + CYCLE);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("cron 同士が同時に走り、notify_seen と notify_queue の読み込み後で重なっても、通知は 1 回だけ", async () => {
+    await seedChangedRepo();
+    const barrier = barrierD1(db, 2);
+    env.DB = barrier.db;
+
+    await Promise.all([
+      cron(NOW + 10 * MINUTE).finally(barrier.leave),
+      cron(NOW + 10 * MINUTE).finally(barrier.leave),
+    ]);
+
+    expect(sent()).toEqual([
+      ["alice", "comment:o/a#1"],
+      ["alice", "needs:o/a#2"],
+    ]);
+  });
+
+  it("cron と Webhook が同時に走り、notify_seen と notify_queue の読み込み後で重なっても、通知は 1 回だけ", async () => {
+    await seedChangedRepo();
+    const barrier = barrierD1(db, 2);
+    env.DB = barrier.db;
+
+    await Promise.all([
+      cron(NOW + 10 * MINUTE).finally(barrier.leave),
+      push("o/a").finally(barrier.leave),
+    ]);
+
+    expect(sent()).toEqual([
+      ["alice", "comment:o/a#1"],
+      ["alice", "needs:o/a#2"],
+    ]);
+  });
+
+  it("VAPID 設定済みの push Webhook でも、外部要求の合計は 50 未満", async () => {
+    await seedChangedRepo();
+    const d1 = countingD1(db);
+    env.DB = d1.db;
+
+    await push("o/a");
+
+    expect(sent()).toEqual([
+      ["alice", "comment:o/a#1"],
+      ["alice", "needs:o/a#2"],
+    ]);
+    expect(github.sent.length + send.mock.calls.length + d1.executed()).toBeLessThan(50);
+  });
+
+  it("VAPID 設定済みで 60 リポジトリの installation Webhook でも、通知しながら外部要求の合計は 50 未満", async () => {
+    const names = Array.from({ length: 60 }, (_, i) => `o/r${String(i).padStart(2, "0")}`);
+    github.install(1, ...names);
+    for (const name of names) github.repo(name).data = dataJson({ number: 1, state: "needs", author: "alice" });
+    await subscribe("alice");
+    const d1 = countingD1(db);
+    env.DB = d1.db;
+
+    await deliver("installation", {
+      action: "created",
+      installation: { id: 1 },
+      repositories: names.map((name) => repoOf(name)),
+    });
+
+    expect(github.reads().length).toBeGreaterThan(0);
+    expect(send.mock.calls.length).toBeGreaterThan(0);
+    expect(github.sent.length + send.mock.calls.length + d1.executed()).toBeLessThan(50);
   });
 });
