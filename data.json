@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T03:56:58.757Z",
+  "generatedAt": "2026-12-25T03:59:11.978Z",
   "fullReadAt": "2026-12-25T03:07:24.579Z",
   "runNumber": "302",
   "truncated": [],
@@ -66,13 +66,36 @@
       "parent": null,
       "children": [
         {
+          "number": 147,
+          "title": "画面を組み立てる（PC の左メニューと木、スマートフォン、通知）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/issues/147",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 143,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-25T03:35:53Z",
+          "prs": []
+        },
+        {
           "number": 146,
           "title": "絞り込みの表示規則を直す（要対応などに合う行だけを出す）",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/146",
-          "state": "running",
-          "subtreeState": "running",
+          "state": "done",
+          "subtreeState": "done",
           "labels": [
-            "atomaton/in-progress",
             "atomaton/sub-issue",
             "atomaton/launched"
           ],
@@ -89,7 +112,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-25T03:56:50Z",
+          "updatedAt": "2026-12-25T03:59:10Z",
           "prs": [
             {
               "number": 148,
@@ -113,37 +136,13 @@
               ]
             }
           ]
-        },
-        {
-          "number": 147,
-          "title": "画面を組み立てる（PC の左メニューと木、スマートフォン、通知）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/147",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "parent": 143,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-25T03:35:53Z",
-          "prs": []
         }
       ],
       "progress": {
-        "done": 0,
+        "done": 1,
         "total": 2
       },
-      "updatedAt": "2026-12-25T03:36:17Z",
+      "updatedAt": "2026-12-25T03:58:36Z",
       "prs": []
     },
     {
