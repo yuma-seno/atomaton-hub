@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T18:07:10.370Z",
+  "generatedAt": "2026-12-25T18:11:04.192Z",
   "fullReadAt": "2026-12-25T18:07:10.370Z",
+  "runNumber": "323",
   "truncated": [],
   "issues": [
     {
@@ -235,15 +236,36 @@
         "login": "yuma-seno",
         "at": "2026-12-25T18:01:16Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T18:06:04Z",
-      "prs": []
+      "updatedAt": "2026-12-25T18:10:38Z",
+      "prs": [
+        {
+          "number": 164,
+          "title": "Webhook の取り直しでも共通経路で通知し、同時実行での二重通知を防ぐ (#141)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/164",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2026-12-25T18:10:34Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            141
+          ]
+        }
+      ]
     },
     {
       "number": 142,
