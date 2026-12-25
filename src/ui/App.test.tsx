@@ -52,7 +52,8 @@ const navItem = (name: string) => navItems().find((b) => compact(b).startsWith(n
 const cardNames = () => [...host.querySelectorAll(".card")].map((c) => c.getAttribute("aria-label"));
 const head = (repo: string) => host.querySelector(`.rh[data-key="repo:${repo}"]`);
 const chips = (group: string) => [...host.querySelectorAll<HTMLElement>(`[aria-label="${group}"] button`)];
-const chip = (group: string, label: string) => chips(group).find((b) => compact(b).startsWith(label)) ?? null;
+// 完全一致を先に見る。前方一致だけだと「Issues」が「Issues & PRs」に当たる。
+const chip = (group: string, label: string) => chips(group).find((b) => compact(b) === label) ?? chips(group).find((b) => compact(b).startsWith(label)) ?? null;
 const pressed = (group: string) => chips(group).filter((b) => b.getAttribute("aria-pressed") === "true").map(compact);
 const faded = () => rows().filter((r) => r.classList.contains("faded")).map((r) => r.getAttribute("data-key"));
 const toggleBranch = (k: string) => click(row(k)!.querySelector(".cv"));

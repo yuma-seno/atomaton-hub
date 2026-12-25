@@ -19,4 +19,7 @@ export function ago(ms: number): string {
   return `${Math.floor(h / 24)}d ago`;
 }
 
+/** 時刻を 12:04 の形で。 */
+export const clockTime = (ms: number): string => new Date(ms).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 export const repoShort = (repo: string): string => repo.slice(repo.indexOf("/") + 1);

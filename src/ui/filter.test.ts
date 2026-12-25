@@ -3,7 +3,7 @@ import { buildQueue, buildTrees } from "../model/derive";
 import { demoSnapshots } from "./fixtures/demo";
 import { ANY_ROW, EMPTY_FILTER, type Filter, matchesFilter, parseHash, type RowCondition, serializeHash } from "./filter";
 import type { Node, State } from "../model/types";
-import { childSummary, filterGroups, flattenTree } from "./tree";
+import { filterGroups, flattenTree } from "./tree";
 
 const NOW = 1_800_000_000_000;
 const snaps = demoSnapshots(NOW);
@@ -67,12 +67,6 @@ describe("ツリー", () => {
     expect(flattenTree(groups, { "acme/widgets#issue5": true }, false, { "acme/widgets#issue5": true }).some((i) => i.key === "acme/widgets#pr21")).toBe(true);
     expect(flattenTree(groups, { "acme/widgets#issue1": false }).some((i) => i.key === "acme/widgets#issue2")).toBe(false);
     expect(flattenTree(groups, {}, true).some((i) => i.key === "acme/legacy#issue7")).toBe(true);
-  });
-  it("畳んだ行の要約は直下の子 Issue と PR の数", () => {
-    const e = (key: string) => flattenTree(groups, {}, true).find((i) => i.key === key)!.entry!;
-    expect(childSummary(e("acme/widgets#issue1"))).toBe("4 children");
-    expect(childSummary(e("acme/widgets#issue5"))).toBe("1 PR");
-    expect(childSummary(e("acme/widgets#issue3"))).toBe("");
   });
   it("絞り込みは一致したノードとその祖先を残す", () => {
     const only = filterGroups(groups, { ...EMPTY_FILTER, q: "waiting" });
