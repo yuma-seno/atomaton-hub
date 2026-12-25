@@ -4,7 +4,7 @@ import type { State } from "../model/types";
 import { ago, repoShort, shortAge } from "./format";
 import type { Follows } from "./notifySettings";
 import { STATE_WORD } from "./states";
-import { childCounts, countEntries, issueLabel, prLabel, rootKey, type Counts, type TreeItem } from "./tree";
+import { childCounts, countEntries, prLabel, rootKey, type Counts, type TreeItem } from "./tree";
 
 /** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先は repo/kind/number から作った URL だけ。 */
 export function ExtLink(props: { href: string; class?: string; title?: string; onClick?: (e: MouseEvent) => void; children: ComponentChildren }) {
@@ -15,38 +15,26 @@ export function ExtLink(props: { href: string; class?: string; title?: string; o
   );
 }
 
-/** 状態の形。色だけに頼らないため、語と形を必ず一緒に出す。 */
+/** 状態の形。色だけに頼らないよう形を状態ごとに変え、読み上げには状態の語を付ける。 */
 function StateIcon({ state }: { state: State }) {
-  switch (state) {
-    case "needs":
-      return (
-        <svg viewBox="0 0 16 16" aria-hidden="true">
+  const ring = <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />;
+  return (
+    <svg viewBox="0 0 16 16" role="img" aria-label={STATE_WORD[state]}>
+      {state === "needs" ? (
+        <>
           <rect x="2" y="2" width="12" height="12" rx="2" fill="currentColor" />
-          <rect x="7.2" y="4.5" width="1.6" height="4.6" fill="var(--bg)" />
-          <rect x="7.2" y="10.4" width="1.6" height="1.6" fill="var(--bg)" />
-        </svg>
-      );
-    case "running":
-      return (
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />
-          <path d="M8 8V4.5" stroke="currentColor" stroke-width="1.8" />
-        </svg>
-      );
-    case "done":
-      return (
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />
-          <path d="m5.5 8.2 1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6" />
-        </svg>
-      );
-    default:
-      return (
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />
-        </svg>
-      );
-  }
+          <rect x="7.2" y="4.5" width="1.6" height="4.6" fill="var(--sf)" />
+          <rect x="7.2" y="10.4" width="1.6" height="1.6" fill="var(--sf)" />
+        </>
+      ) : (
+        <>
+          {ring}
+          {state === "running" ? <path d="M8 8V4.5" stroke="currentColor" stroke-width="1.8" /> : null}
+          {state === "done" ? <path d="m5.5 8.2 1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6" /> : null}
+        </>
+      )}
+    </svg>
+  );
 }
 
 function Chevron(props: { item: TreeItem; onToggle?: (key: string) => void }) {
@@ -82,33 +70,30 @@ export function PrTag(props: { children?: ComponentChildren }) {
   );
 }
 
-/** 行の補足。畳んでいる間は子の数、開いている間は作業中のエージェントと PR の件数。 */
-function Note(props: { item: TreeItem; onTogglePrs?: (key: string) => void }) {
+/** 行の補足。子 Issue の進み具合と、畳んでいる間は PR の件数、開いている間は作業中のエージェントと PR の開閉。 */
+function Note(props: { item: TreeItem; onTogglePrs: (key: string) => void }) {
   const { item } = props;
   const e = item.entry!;
+  const progress = e.progress.total ? <span>{e.progress.done}/{e.progress.total} done</span> : null;
   if (item.hasChildren && !item.expanded) {
-    const { issues, prs } = childCounts(e);
+    const { prs } = childCounts(e);
     return (
       <>
-        {issues ? issueLabel(issues) : null}
+        {progress}
         {prs ? <PrTag>{prLabel(prs)}</PrTag> : null}
       </>
     );
   }
-  const agent = e.node.agentLive && e.node.agent ? `${e.node.agent} working` : "";
-  const toggle = props.onTogglePrs;
   const pressed = item.hiddenPrs === 0;
-  const prTag = item.prs === 0 ? null : toggle ? (
-    <button type="button" class="prb" aria-pressed={pressed} aria-label={`${pressed ? "Hide" : "Show"} ${prLabel(item.prs)}`} onClick={(ev) => { ev.stopPropagation(); toggle(item.key); }}>
-      <PrTag>{prLabel(item.prs)}</PrTag>
-    </button>
-  ) : (
-    <PrTag>{prLabel(item.prs)}</PrTag>
-  );
   return (
     <>
-      {agent}
-      {prTag}
+      {progress}
+      {e.node.agentLive && e.node.agent ? <span>{e.node.agent} working</span> : null}
+      {item.prs ? (
+        <button type="button" class="prb" aria-pressed={pressed} aria-label={`${pressed ? "Hide" : "Show"} ${prLabel(item.prs)}`} onClick={(ev) => { ev.stopPropagation(); props.onTogglePrs(item.key); }}>
+          <PrTag>{prLabel(item.prs)}</PrTag>
+        </button>
+      ) : null}
     </>
   );
 }
@@ -135,7 +120,7 @@ function FollowButton(props: { follows: Follows; rootKey: string; number: number
 
 export function Row(props: {
   item: TreeItem;
-  /** 行を左へ寄せる段数（リスト表示ではリポ行の下が 1 段目なので 1 を引く）。 */
+  /** 字下げの段数。カードの直下が 0。 */
   level: number;
   now: number;
   selected: boolean;
@@ -154,7 +139,7 @@ export function Row(props: {
   const ownRoot = props.level === 0 && n.kind === "issue" && follows?.author === n.author;
   return (
     <div
-      class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}`}
+      class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}${e.faded ? " faded" : ""}`}
       data-key={item.key}
       role="button"
       tabIndex={0}
@@ -171,17 +156,19 @@ export function Row(props: {
       <span class="ic">
         <StateIcon state={n.state} />
       </span>
-      <span class="mn">
+      <span class="lead">
         {Array.from({ length: props.level }, (_, i) => <i class="g" key={i} />)}
         <Chevron item={item} onToggle={props.onToggle} />
         <span class="ref">#{n.number}</span>
+      </span>
+      <span class="mn">
+        <ExtLink class="t" title={n.title} href={nodeUrl(item.repo, n)} onClick={(ev) => ev.stopPropagation()}>{n.title}</ExtLink>
         {props.changed.has(changedKey(item.repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
         {n.kind === "pr" ? <PrTag /> : null}
-        <ExtLink class="t" title={n.title} href={nodeUrl(item.repo, n)} onClick={(ev) => ev.stopPropagation()}>{n.title}</ExtLink>
       </span>
       <span class="rt">
         {follows && ownRoot ? <FollowButton follows={follows} rootKey={rootKey(item.repo, n)} number={n.number} /> : null}
-        <span class="st">{STATE_WORD[n.state]}</span>
+        {n.state === "needs" ? <span class="st">{STATE_WORD.needs}</span> : null}
         <span class="nt"><Note item={item} onTogglePrs={props.onTogglePrs} /></span>
         <span class={`ag${isOutdated(n, props.now) ? " old" : ""}`}>{shortAge(props.now - n.updatedAt)}</span>
       </span>
@@ -216,45 +203,41 @@ export function Details(props: { itemKey: string; entry: TreeEntry; now: number 
   );
 }
 
-/** リポの見出し。件数は小さなピルで、状態の語つき。 */
+/** カードの見出し。件数は状態の語つきの小さなピル。 */
 export function RepoHead(props: {
-  repo: string;
+  item: TreeItem;
   counts: Counts;
-  item?: TreeItem;
-  selected?: boolean;
+  selected: boolean;
   /** 取得に失敗して前回のデータを出している。最後に取れた時刻（無ければ null）。 */
   failedAt?: number | null;
   /** 本文がまだ届いていない。件数の代わりに読み込み中と出す。 */
   loading: boolean;
   now: number;
-  onToggle?: (key: string) => void;
+  onToggle: (key: string) => void;
 }) {
   const c = props.counts;
   const { item } = props;
-  const quiet = !!item && !props.loading && c.needs === 0 && !item.expanded;
+  const { repo } = item;
   return (
     <div
-      class={`rh${props.selected ? " selected" : ""}${item && props.onToggle ? " clickable" : ""}${quiet ? " quiet" : ""}`}
-      data-key={item?.key}
+      class={`rh${props.selected ? " selected" : ""}`}
+      data-key={item.key}
       // リンクの click は開閉に数えない。伝播は止めず、document 側で拾う処理には届かせる。
-      onClick={item && props.onToggle ? (ev) => (ev.target as Element).closest("a") || props.onToggle!(item.key) : undefined}
+      onClick={(ev) => (ev.target as Element).closest("a") || props.onToggle(item.key)}
     >
-      {item ? <Chevron item={item} onToggle={props.onToggle} /> : null}
-      <h2 class="rn" title={props.repo}>{repoShort(props.repo)}</h2>
-      {/* 文字を持たせない。見出しの読みは名前と件数だけにする。 */}
-      <a class="ni" href={newIssueUrl(props.repo)} target="_blank" rel="noopener noreferrer" aria-label={`New Issue in ${props.repo}`} title="New Issue">
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-        </svg>
-      </a>
-      <span class="pls">
-        {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
-        {c.running ? <em class="pl">{STATE_WORD.running} {c.running}</em> : null}
-        {props.failedAt !== undefined ? (
-          <em class="pl warn">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
-        ) : null}
+      <Chevron item={item} onToggle={props.onToggle} />
+      <h2 class="rn" title={repo}>{repoShort(repo)}</h2>
+      <span class="meta">
+        <span class="pls">
+          {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
+          {c.running ? <em class="pl">{STATE_WORD.running} {c.running}</em> : null}
+          {props.failedAt !== undefined ? (
+            <em class="pl warn">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
+          ) : null}
+        </span>
+        <span class="cnt">{props.loading ? "Loading…" : `${c.total} ${c.total === 1 ? "item" : "items"}`}</span>
       </span>
-      <span class="cnt">{props.loading ? "Loading…" : `${quiet ? "Nothing needs you · " : ""}${c.total} ${c.total === 1 ? "item" : "items"}`}</span>
+      <a class="ni" href={newIssueUrl(repo)} target="_blank" rel="noopener noreferrer" aria-label={`New Issue in ${repo}`}>+ Issue</a>
     </div>
   );
 }

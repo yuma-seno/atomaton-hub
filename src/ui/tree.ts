@@ -1,25 +1,26 @@
 import type { RepoGroup, TreeEntry } from "../model/derive";
 import type { State } from "../model/types";
-import { type Filter, isFilterActive, matchesFilter } from "./filter";
+import { ANY_ROW, type Filter, matchesCondition, matchesFilter, type RowCondition } from "./filter";
 
 export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
 /** フォローの単位。根 Issue の "owner/repo#番号"（Worker の root_key と同じ形）。 */
 export const rootKey = (repo: string, n: { number: number }) => `${repo}#${n.number}`;
 export const repoKey = (repo: string) => `repo:${repo}`;
 
-/** 状態の絞り込み。all は絞らない。 */
-export type StatusFilter = "all" | "needs" | "running";
-
-/** 絞り込みに合うノードとその祖先だけを残す。リポの絞り込みもここで行う。 */
-export function filterGroups(groups: RepoGroup[], f: Filter, status: StatusFilter = "all"): RepoGroup[] {
-  if (!isFilterActive(f) && status === "all") return groups;
+/**
+ * 条件・検索・リポジトリに合う行を残す。合わないノードは、下に合う行があるときだけ
+ * 子の位置を示すために faded で残す。並びと入れ子は変えない。
+ */
+export function filterGroups(groups: RepoGroup[], f: Filter, cond: RowCondition = ANY_ROW): RepoGroup[] {
+  const picked = f.repos.length ? groups.filter((g) => f.repos.includes(g.repo)) : groups;
+  // リポを選ぶだけなら行は落とさない。下の処理に入ると 0 件のリポのカードと「+ Issue」が消える。
+  if (!f.q && cond.status === "all" && cond.kind === "all" && !cond.hideDone) return picked;
   const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
     const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
-    const hit = (status === "all" || e.node.state === status) && matchesFilter({ repo, node: e.node }, f);
-    return children.length || hit ? { ...e, children } : null;
+    const hit = matchesCondition(e.node, cond) && matchesFilter({ repo, node: e.node }, f);
+    return children.length || hit ? { ...e, children, faded: !hit } : null;
   };
-  return groups
-    .filter((g) => !f.repos.length || f.repos.includes(g.repo))
+  return picked
     .map((g) => ({ ...g, trees: g.trees.map((t) => prune(g.repo, t)).filter((t): t is TreeEntry => t !== null) }))
     .filter((g) => g.trees.length > 0);
 }
@@ -52,14 +53,6 @@ export function childCounts(e: TreeEntry): { issues: number; prs: number } {
 }
 
 export const prLabel = (n: number) => plural(n, "PR", "PRs");
-export const issueLabel = (n: number) => plural(n, "child", "children");
-
-/** 畳んだ行に添える「2 children · 1 PR」。 */
-export function childSummary(e: TreeEntry): string {
-  const { issues, prs } = childCounts(e);
-  return [issues ? issueLabel(issues) : "", prs ? prLabel(prs) : ""].filter(Boolean).join(" · ");
-}
-
 export interface TreeItem {
   key: string;
   parentKey: string | null;
@@ -113,7 +106,7 @@ export function flattenEntries(
   return out;
 }
 
-/** リスト表示: リポ行の下にそのツリー。 */
+/** リポ行の下にそのツリー。 */
 export function flattenTree(groups: RepoGroup[], overrides: Record<string, boolean>, expandAll = false, prs: Record<string, boolean> = {}): TreeItem[] {
   return groups.flatMap((g) => {
     const key = repoKey(g.repo);
@@ -121,14 +114,4 @@ export function flattenTree(groups: RepoGroup[], overrides: Record<string, boole
     const head: TreeItem = { key, parentKey: null, depth: 0, repo: g.repo, entry: null, aggregate: g.aggregate, hasChildren: g.trees.length > 0, expanded, prs: 0, hiddenPrs: 0 };
     return expanded ? [head, ...flattenEntries(g.repo, g.trees, overrides, expandAll, 1, key, prs)] : [head];
   });
-}
-
-/** 連続する行を、depth が rootDepth の行ごとのグループに分ける（親とその配下で 1 枚）。 */
-export function groupRoots(items: TreeItem[], rootDepth: number): TreeItem[][] {
-  const out: TreeItem[][] = [];
-  for (const it of items) {
-    if (it.depth <= rootDepth || out.length === 0) out.push([it]);
-    else out[out.length - 1].push(it);
-  }
-  return out;
 }

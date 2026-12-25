@@ -112,6 +112,8 @@ export interface TreeEntry {
   /** 直下の子 Issue のうち集約状態が done のもの / 子 Issue の数（発行側の meter と同じ数え方）。PR は数えない。 */
   progress: { done: number; total: number };
   children: TreeEntry[];
+  /** 絞り込みに合わないが、下の行の位置を示すために残した行。 */
+  faded?: boolean;
 }
 
 export interface RepoGroup {

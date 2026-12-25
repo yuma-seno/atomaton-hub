@@ -1,6 +1,6 @@
-import type { Node } from "../model/types";
+import type { Node, State } from "../model/types";
 
-/** 絞り込みは検索とリポジトリだけ。 */
+/** 検索とリポジトリの絞り込み。URL の hash に残すのはこの 2 つ。 */
 export interface Filter {
   repos: string[];
   q: string;
@@ -25,6 +25,21 @@ export function parseHash(hash: string): Filter {
   return { repos: (p.get("repo") ?? "").split(",").filter(Boolean), q: p.get("q") ?? "" };
 }
 
+// ---- 行の条件（状態・種類・完了を隠す）
+
+export type StatusFilter = "all" | State;
+
+export interface RowCondition {
+  status: StatusFilter;
+  kind: "all" | Node["kind"];
+  hideDone: boolean;
+}
+
+export const ANY_ROW: RowCondition = { status: "all", kind: "all", hideDone: false };
+
+export const matchesCondition = (n: Node, c: RowCondition): boolean =>
+  (c.status === "all" || n.state === c.status) && (c.kind === "all" || n.kind === c.kind) && !(c.hideDone && n.state === "done");
+
 // ---- 一致判定
 
 export interface Filterable {
@@ -39,8 +54,4 @@ export function matchesFilter(item: Filterable, f: Filter): boolean {
   const n = item.node;
   const hay = `${n.title} #${n.number} ${item.repo} ${n.agent ?? ""} ${n.author ?? ""}`.toLowerCase();
   return tokens.every((t) => hay.includes(t));
-}
-
-export function toggle<T>(list: T[], v: T): T[] {
-  return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }

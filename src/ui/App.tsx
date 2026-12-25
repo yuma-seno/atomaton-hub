@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AuthState } from "../auth";
 import { buildTrees, countByState, newIssueUrl, type RepoGroup } from "../model/derive";
-import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
-import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
+import { ANY_ROW, type Filter, parseHash, type RowCondition, serializeHash, type StatusFilter } from "./filter";
+import { FilterBar, Header } from "./Header";
+import { repoShort } from "./format";
 import { NewIssueDialog } from "./NewIssueDialog";
 import { Bell, type NotifyPort, useUnread } from "./Notifications";
 import { useNotifySettings } from "./notifySettings";
@@ -10,10 +11,11 @@ import { forgetPush } from "../notify/push";
 import { notifications } from "../notify/store";
 import type { NotifyEvent } from "../notify/store";
 import { Banners, HelpDialog, LoginPanel, NoRepos, Skeleton, StatusDialog } from "./Panels";
-import { applyTheme, loadTheme, loadView, nextTheme, saveTheme, saveView, type ThemeChoice, type ViewChoice } from "./settings";
+import { applyTheme, loadTheme, nextTheme, saveTheme, type ThemeChoice } from "./settings";
 import type { StoreSource } from "./source";
-import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, repoKey, type StatusFilter, type TreeItem } from "./tree";
-import { CardView, ListView } from "./Views";
+import { RepoNav } from "./RepoNav";
+import { countEntries, filterGroups, flattenTree, repoKey, type TreeItem } from "./tree";
+import { Cards } from "./Views";
 
 /** 認証モジュール（src/auth）との接点。テストでは差し替える。 */
 export interface AuthPort {
@@ -44,8 +46,8 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
   const [, setVersion] = useState(0);
   const [now, setNow] = useState(clock());
   const [filter, setFilterState] = useState<Filter>(() => parseHash(location.hash));
-  const [status, setStatus] = useState<StatusFilter>("needs");
-  const [view, setViewState] = useState<ViewChoice>(loadView);
+  const [condition, setCondition] = useState<RowCondition>(ANY_ROW);
+  const [navOpen, setNavOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
   const [overlay, setOverlay] = useState<"help" | "status" | "new-issue" | null>(null);
   // 詳細を開いている行。
@@ -54,7 +56,6 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   // 親ごとの「PR を出す」上書き。取得 1 周の差し替えでは触らない（手で開閉した状態を保つ）。
   const [prs, setPrs] = useState<Record<string, boolean>>({});
-  const [bulk, setBulk] = useState<Bulk | null>(null);
   const [installUrl, setInstallUrl] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -103,34 +104,29 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
   const counts = useMemo(() => countByState(snapshots), [state]);
   const statusCounts: Record<StatusFilter, number> = {
     all: countEntries(allGroups.flatMap((g) => g.trees)).total,
-    needs: counts.needs,
-    running: counts.running,
+    ...counts,
   };
-  const expandAll = status !== "all" || isFilterActive(filter);
+  // 行を絞っている間は結果が見えるよう全部開く。リポジトリを選ぶのは絞り込みに数えない。
+  const narrowed = condition.status !== "all" || condition.kind !== "all" || condition.hideDone || filter.q !== "";
   const groups = useMemo(() => {
-    const found = filterGroups(allGroups, filter, status);
+    const found = filterGroups(allGroups, filter, condition);
     if (!state.partial) return found;
     // 読み込み中は、状態の絞り込みで中身が空になるリポも見出しを残す（行を動かさない）。
     return allGroups
       .filter((g) => !filter.repos.length || filter.repos.includes(g.repo))
       .map((g) => found.find((f) => f.repo === g.repo) ?? { ...g, trees: [] });
-  }, [allGroups, filter, status]);
-  // 見えている行。キー操作の移動先。カードは needs の無いリポを畳む。
+  }, [allGroups, filter, condition]);
+  // 見えている行。キー操作の移動先。選んだリポのカードは、needs が無くても開く。
   const items: TreeItem[] = useMemo(
-    () =>
-      view === "list"
-        ? flattenTree(groups, overrides, expandAll, prs)
-        : groups.flatMap((g) => (!expandAll && overrides[repoKey(g.repo)] !== true && countEntries(g.trees).needs === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
-    [view, groups, overrides, expandAll, prs],
+    () => flattenTree(groups, { ...Object.fromEntries(filter.repos.map((r) => [repoKey(r), true])), ...overrides }, narrowed, prs),
+    [groups, overrides, narrowed, prs],
   );
 
   const setOpen = (key: string, o: boolean) => {
-    setBulk(null);
     setOverrides((v) => ({ ...v, [key]: o }));
   };
   const toggleKey = (key: string) => setOpen(key, !items.find((i) => i.key === key)?.expanded);
   const togglePrs = (key: string) => {
-    setBulk(null);
     setPrs((v) => ({ ...v, [key]: !((items.find((i) => i.key === key)?.hiddenPrs ?? 0) === 0) }));
   };
   // 行を押す: 詳細と、配下（PR も）の開閉。
@@ -146,18 +142,15 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
     // 閉じるときは PR の上書きを消し、三角で開き直したら既定の出し方に戻るようにする。
     setPrs(({ [key]: _, ...rest }) => (open ? { ...rest, [key]: true } : rest));
   };
-  // 全体の開閉。リポも Issue も PR も、今あるキーすべてに上書きを置く。
-  const setAll = (mode: Bulk) => {
-    const open = mode !== "collapse";
-    const keys = allGroups.flatMap((g) => [repoKey(g.repo), ...flattenEntries(g.repo, g.trees, {}, true, 0, null).map((i) => i.key)]);
-    if (mode === "collapse") setOpened(new Set());
-    setOverrides(Object.fromEntries(keys.map((k) => [k, open])));
-    setPrs(mode === "expand" ? Object.fromEntries(keys.map((k) => [k, true])) : {});
-    setBulk(mode);
+  // 前に畳んだカードでも、選び直したら開いて見せる。
+  const pickRepo = (repo: string | null) => {
+    if (repo !== null) setOverrides(({ [repoKey(repo)]: _, ...rest }) => rest);
+    setFilter({ ...filter, repos: repo === null ? [] : [repo] });
+    setNavOpen(false);
   };
-  const setView = (v: ViewChoice) => {
-    setViewState(v);
-    saveView(v);
+  const clear = () => {
+    setFilter({ ...filter, q: "" });
+    setCondition(ANY_ROW);
   };
   const cycleTheme = () => {
     const t = nextTheme(theme);
@@ -176,12 +169,12 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape") {
       if (overlay) setOverlay(null);
+      else if (navOpen) setNavOpen(false);
       else if (isTyping(e.target)) {
         (e.target as HTMLElement).blur();
         if (filter.q) setFilter({ ...filter, q: "" });
       } else {
-        setFilter({ repos: [], q: "" });
-        setStatus("all");
+        clear();
         setSelected(null);
       }
       return;
@@ -241,12 +234,17 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
   const signedOut = authState === "signed-out";
   const repoNames = entries.map(([r]) => r).sort();
   const loading = entries.length === 0 && state.refreshing;
-  const shared = { loading: loadingRepos, now, selectedKey: selected, changed, opened, failedAt, follows, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
+  // 一覧を出せる状態か。
+  const listed = !signedOut && entries.length > 0;
+  const where = filter.repos.length === 0 ? "All" : filter.repos.map(repoShort).join(", ");
 
   return (
     <div class="app">
       <Header
         refreshing={state.refreshing}
+        fromCache={state.fromCache}
+        where={where}
+        nav={listed ? { open: navOpen, toggle: () => setNavOpen(!navOpen) } : null}
         progress={state.progress}
         lastSyncAt={state.lastSyncAt}
         stale={stale}
@@ -268,26 +266,41 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
       {signedOut ? (
         <LoginPanel onLogin={auth.login} installUrl={installUrl} />
       ) : (
-        <main>
-          {loading ? (
-            <Skeleton progress={state.progress} />
-          ) : entries.length === 0 && state.lastError !== null ? null : entries.length === 0 ? (
-            <NoRepos installUrl={installUrl} />
-          ) : (
-            <>
-              <Hero loading={state.partial} needs={counts.needs} running={counts.running} view={view} onView={setView} />
-              <FilterBar filter={filter} status={status} counts={statusCounts} repos={repoNames} onChange={setFilter} onStatus={setStatus} searchRef={searchRef} />
-              <Tools bulk={bulk} onBulk={setAll} />
-              {groups.length === 0 ? (
-                <p class="empty">Nothing matches the current filters.</p>
-              ) : view === "list" ? (
-                <ListView {...shared} groups={groups} items={items} />
-              ) : (
-                <CardView {...shared} groups={groups} overrides={overrides} prs={prs} expandAll={expandAll} />
-              )}
-            </>
-          )}
-        </main>
+        <div class="body">
+          {listed ? (
+            <RepoNav
+              repos={allGroups.map((g) => ({ repo: g.repo, needs: countEntries(g.trees).needs }))}
+              picked={filter.repos}
+              open={navOpen}
+              onPick={pickRepo}
+              onClose={() => setNavOpen(false)}
+            />
+          ) : null}
+          <main>
+            {loading ? (
+              <Skeleton progress={state.progress} />
+            ) : entries.length === 0 && state.lastError !== null ? null : entries.length === 0 ? (
+              <NoRepos installUrl={installUrl} />
+            ) : (
+              <>
+                <FilterBar
+                  q={filter.q}
+                  condition={condition}
+                  counts={statusCounts}
+                  onQuery={(q) => setFilter({ ...filter, q })}
+                  onCondition={setCondition}
+                  onClear={narrowed ? clear : null}
+                  searchRef={searchRef}
+                />
+                {groups.length === 0 ? (
+                  <p class="empty">Nothing matches the current filters.</p>
+                ) : (
+                  <Cards items={items} all={allGroups} loading={loadingRepos} now={now} selectedKey={selected} changed={changed} opened={opened} failedAt={failedAt} follows={follows} onActivate={toggleRow} onToggle={toggleKey} onTogglePrs={togglePrs} />
+                )}
+              </>
+            )}
+          </main>
+        </div>
       )}
       {overlay === "new-issue" ? (
         <NewIssueDialog
