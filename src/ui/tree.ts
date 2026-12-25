@@ -52,14 +52,6 @@ export function childCounts(e: TreeEntry): { issues: number; prs: number } {
 }
 
 export const prLabel = (n: number) => plural(n, "PR", "PRs");
-export const issueLabel = (n: number) => plural(n, "child", "children");
-
-/** 畳んだ行に添える「2 children · 1 PR」。 */
-export function childSummary(e: TreeEntry): string {
-  const { issues, prs } = childCounts(e);
-  return [issues ? issueLabel(issues) : "", prs ? prLabel(prs) : ""].filter(Boolean).join(" · ");
-}
-
 export interface TreeItem {
   key: string;
   parentKey: string | null;
@@ -113,7 +105,7 @@ export function flattenEntries(
   return out;
 }
 
-/** リスト表示: リポ行の下にそのツリー。 */
+/** リポ行の下にそのツリー。 */
 export function flattenTree(groups: RepoGroup[], overrides: Record<string, boolean>, expandAll = false, prs: Record<string, boolean> = {}): TreeItem[] {
   return groups.flatMap((g) => {
     const key = repoKey(g.repo);
@@ -121,14 +113,4 @@ export function flattenTree(groups: RepoGroup[], overrides: Record<string, boole
     const head: TreeItem = { key, parentKey: null, depth: 0, repo: g.repo, entry: null, aggregate: g.aggregate, hasChildren: g.trees.length > 0, expanded, prs: 0, hiddenPrs: 0 };
     return expanded ? [head, ...flattenEntries(g.repo, g.trees, overrides, expandAll, 1, key, prs)] : [head];
   });
-}
-
-/** 連続する行を、depth が rootDepth の行ごとのグループに分ける（親とその配下で 1 枚）。 */
-export function groupRoots(items: TreeItem[], rootDepth: number): TreeItem[][] {
-  const out: TreeItem[][] = [];
-  for (const it of items) {
-    if (it.depth <= rootDepth || out.length === 0) out.push([it]);
-    else out[out.length - 1].push(it);
-  }
-  return out;
 }

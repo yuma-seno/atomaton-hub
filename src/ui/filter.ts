@@ -55,7 +55,3 @@ export function matchesFilter(item: Filterable, f: Filter): boolean {
   const hay = `${n.title} #${n.number} ${item.repo} ${n.agent ?? ""} ${n.author ?? ""}`.toLowerCase();
   return tokens.every((t) => hay.includes(t));
 }
-
-export function toggle<T>(list: T[], v: T): T[] {
-  return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
-}
