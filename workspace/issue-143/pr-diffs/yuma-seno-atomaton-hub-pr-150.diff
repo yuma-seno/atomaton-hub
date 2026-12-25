@@ -12,7 +12,7 @@ index 2e13c09a..03a5b0c4 100644
  
  export interface RepoGroup {
 diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
-index dbafa78c..dda812ae 100644
+index dbafa78c..94c32289 100644
 --- a/src/ui/App.test.tsx
 +++ b/src/ui/App.test.tsx
 @@ -32,12 +32,10 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
@@ -47,7 +47,7 @@ index dbafa78c..dda812ae 100644
  const dialog = () => host.querySelector('[role="dialog"]');
  const details = (k: string) => host.querySelector(`.det[data-for="${k}"]`);
  const menuItem = async (label: string) => {
-@@ -67,31 +76,160 @@ afterEach(() => {
+@@ -67,31 +76,170 @@ afterEach(() => {
    host.remove();
  });
  
@@ -105,6 +105,16 @@ index dbafa78c..dda812ae 100644
 +    expect(row("acme/widgets#pr21")).toBeNull();
 +  });
 +
++  it("picking a repository with no Issues still shows its card and + Issue, unless a condition is on", async () => {
++    const empty: RepoSnapshot = { version: 1, repo: "acme/empty", source: "data.json", fetchedAt: NOW, roots: [] };
++    await mount(source({ "acme/empty": { snapshot: empty } }));
++    await click(navItem("empty"));
++    expect(cardNames()).toEqual(["acme/empty"]);
++    expect(head("acme/empty")!.querySelector("a")!.getAttribute("href")).toBe("https://github.com/acme/empty/issues/new");
++    await click(chip("Filters", "Hide done"));
++    expect(cardNames()).toEqual([]);
++  });
++
 +  it("on a narrow screen it opens from the header button, names the current choice, and closes on a pick or Esc", async () => {
 +    await mount(demo());
 +    const opener = () => host.querySelector<HTMLElement>('header button[aria-label="Repositories"]')!;
@@ -151,25 +161,25 @@ index dbafa78c..dda812ae 100644
 +    await click(chip("Status", "Needs you"));
 +    await click(chevron());
 +    expect(row("acme/widgets#issue1")).toBeNull();
-   });
- 
--  it("the status filter keeps matching items and their ancestors, with counts on the buttons", async () => {
++  });
++
 +  it("the heading ends with an + Issue link to GitHub", async () => {
-     await mount(demo());
--    const seg = [...host.querySelectorAll('[aria-label="Status"] button')].map((b) => compact(b));
--    expect(seg).toEqual(["All 11", "Needs you 3", "In progress 3"]);
--    await click(button("In progress 3"));
++    await mount(demo());
 +    for (const repo of ["acme/api-gateway-service", "acme/widgets", "acme/legacy"]) {
 +      const link = head(repo)!.lastElementChild!;
 +      expect(compact(link)).toBe("+ Issue");
 +      expect(link.getAttribute("href")).toBe(`https://github.com/${repo}/issues/new`);
 +    }
-+  });
+   });
 +});
-+
+ 
+-  it("the status filter keeps matching items and their ancestors, with counts on the buttons", async () => {
 +describe("filters", () => {
 +  it("starts on All, with a count on each status taken from the rows", async () => {
-+    await mount(demo());
+     await mount(demo());
+-    const seg = [...host.querySelectorAll('[aria-label="Status"] button')].map((b) => compact(b));
+-    expect(seg).toEqual(["All 11", "Needs you 3", "In progress 3"]);
+-    await click(button("In progress 3"));
 +    expect(chips("Status").map(compact)).toEqual(["All 11", "Needs you 3", "In progress 3", "Open 2", "Done 3"]);
 +    expect(pressed("Status")).toEqual(["All 11"]);
 +    expect(chips("Type").map(compact)).toEqual(["Issues & PRs", "Issues", "PRs"]);
@@ -224,7 +234,7 @@ index dbafa78c..dda812ae 100644
    });
  
    it("search narrows the tree, writes the hash and restores from it", async () => {
-@@ -107,47 +245,31 @@ describe("headline and filters", () => {
+@@ -107,47 +255,31 @@ describe("headline and filters", () => {
      await mount(demo());
      expect(rowKeys()).toEqual(["acme/api-gateway-service#issue9"]);
    });
@@ -282,7 +292,7 @@ index dbafa78c..dda812ae 100644
    });
  
    it("marks changed rows only", async () => {
-@@ -166,6 +288,13 @@ describe("PR rows", () => {
+@@ -166,6 +298,13 @@ describe("PR rows", () => {
      expect(row("acme/widgets#pr20")!.querySelector(".prt")).not.toBeNull();
    });
  
@@ -296,7 +306,7 @@ index dbafa78c..dda812ae 100644
    it("the folded count is a purple PR label on the parent row", async () => {
      await mount(demo());
      const label = row("acme/widgets#issue5")!.querySelector(".nt .prt");
-@@ -184,61 +313,7 @@ describe("PR rows", () => {
+@@ -184,61 +323,7 @@ describe("PR rows", () => {
  
  });
  
@@ -359,7 +369,7 @@ index dbafa78c..dda812ae 100644
    it("what you opened or closed by hand survives a refresh swap", async () => {
      const snaps = demoSnapshots(NOW);
      const build = (fetchedAt: number) => source(Object.fromEntries(snaps.map((s) => [s.repo, { snapshot: { ...s, fetchedAt } }])));
-@@ -246,26 +321,17 @@ describe("expand and collapse buttons", () => {
+@@ -246,26 +331,17 @@ describe("expand and collapse buttons", () => {
      const listeners = new Set<() => void>();
      const src: StoreSource = { subscribe: (l) => (listeners.add(l), () => listeners.delete(l)), getState: () => current.getState(), refreshNow: vi.fn() };
      await mount(src);
@@ -389,7 +399,7 @@ index dbafa78c..dda812ae 100644
  describe("notification bell", () => {
    it("shows an icon, not the word", async () => {
      await mount(demo());
-@@ -275,42 +341,10 @@ describe("notification bell", () => {
+@@ -275,42 +351,10 @@ describe("notification bell", () => {
    });
  });
  
@@ -433,7 +443,7 @@ index dbafa78c..dda812ae 100644
      expect(details("acme/widgets#issue1")).toBeNull();
      await click(row("acme/widgets#issue1"));
      expect(dialog()).toBeNull();
-@@ -323,8 +357,7 @@ describe("row accordion", () => {
+@@ -323,8 +367,7 @@ describe("row accordion", () => {
  
    it("shows the progress, sub-issues, pull requests and last update", async () => {
      await mount(demo());
@@ -443,7 +453,7 @@ index dbafa78c..dda812ae 100644
      await click(row("acme/widgets#issue1"));
      expect(text(details("acme/widgets#issue1"))).toContain("1 of 4 sub-issues done");
      expect(text(details("acme/widgets#issue1"))).toContain("Updated 6h ago");
-@@ -343,14 +376,6 @@ describe("row accordion", () => {
+@@ -343,14 +386,6 @@ describe("row accordion", () => {
      expect(d).toContain("Opened by @alice");
    });
  
@@ -458,7 +468,7 @@ index dbafa78c..dda812ae 100644
    it("the title is a link that opens GitHub in a new tab and leaves the row as it was", async () => {
      await mount(demo());
      const title = row("acme/widgets#pr20")!.querySelector<HTMLAnchorElement>("a.t")!;
-@@ -368,8 +393,8 @@ describe("row accordion", () => {
+@@ -368,8 +403,8 @@ describe("row accordion", () => {
  describe("row contents", () => {
    it("starts with the number, before the title", async () => {
      await mount(demo());
@@ -469,7 +479,7 @@ index dbafa78c..dda812ae 100644
    });
  
    it("names the agent only while it is working", async () => {
-@@ -443,6 +468,12 @@ describe("keyboard", () => {
+@@ -443,6 +478,12 @@ describe("keyboard", () => {
      expect(localStorage.getItem("hub.theme")).toBeNull();
    });
  
@@ -482,7 +492,7 @@ index dbafa78c..dda812ae 100644
    it("? opens help and Esc closes it", async () => {
      await mount(demo());
      await key("?");
-@@ -487,23 +518,29 @@ describe("header and loading", () => {
+@@ -487,23 +528,29 @@ describe("header and loading", () => {
      expect(host.querySelector("header .stale")).toBeNull();
    });
  
@@ -517,7 +527,7 @@ index dbafa78c..dda812ae 100644
    });
  });
  
-@@ -527,7 +564,7 @@ describe("fetch failures", () => {
+@@ -527,7 +574,7 @@ describe("fetch failures", () => {
    it("the menu shows no failure count when everything was fetched", async () => {
      await mount(demo());
      await click(host.querySelector('button[aria-label="Menu"]'));
@@ -526,7 +536,7 @@ index dbafa78c..dda812ae 100644
    });
  });
  
-@@ -537,7 +574,8 @@ describe("auth and empty states", () => {
+@@ -537,7 +584,8 @@ describe("auth and empty states", () => {
      await mount(demo(), a);
      await click(host.querySelector("button.primary"));
      expect(a.login).toHaveBeenCalled();
@@ -536,7 +546,7 @@ index dbafa78c..dda812ae 100644
  
      render(null, host);
      await mount(demo(), auth("reauth-required"));
-@@ -576,7 +614,7 @@ describe("English only", () => {
+@@ -576,7 +624,7 @@ describe("English only", () => {
        expect(host.textContent).not.toMatch(JA);
        await key("Escape");
      }
@@ -545,7 +555,7 @@ index dbafa78c..dda812ae 100644
      expect(host.textContent).not.toMatch(JA);
      render(null, host);
      await mount(source({}));
-@@ -686,7 +724,7 @@ describe("New Issue", () => {
+@@ -686,7 +734,7 @@ describe("New Issue", () => {
  
    it("with no repositories, shows an empty list and opens nothing", async () => {
      const opened: string[] = [];
@@ -554,7 +564,7 @@ index dbafa78c..dda812ae 100644
      await click(topButton());
      expect(picker()).not.toBeNull();
      expect(choices()).toEqual([]);
-@@ -694,7 +732,7 @@ describe("New Issue", () => {
+@@ -694,7 +742,7 @@ describe("New Issue", () => {
      expect(opened).toEqual([]);
    });
  
@@ -563,7 +573,7 @@ index dbafa78c..dda812ae 100644
      await mount(demo());
      for (const repo of repos) expectNewTabTo(repoLink(repo), repo);
      const before = rowKeys();
-@@ -705,12 +743,4 @@ describe("New Issue", () => {
+@@ -705,12 +753,4 @@ describe("New Issue", () => {
      expect(dialog()).toBeNull();
    });
  
@@ -1805,14 +1815,14 @@ index 4b9dd86c..94677548 100644
  
  /* 通知ベルとパネル */
 diff --git a/src/ui/tree.ts b/src/ui/tree.ts
-index 14a331ea..b43020d8 100644
+index 14a331ea..a473504e 100644
 --- a/src/ui/tree.ts
 +++ b/src/ui/tree.ts
-@@ -1,22 +1,22 @@
+@@ -1,25 +1,26 @@
  import type { RepoGroup, TreeEntry } from "../model/derive";
  import type { State } from "../model/types";
 -import { type Filter, isFilterActive, matchesFilter } from "./filter";
-+import { ANY_ROW, type Filter, isFilterActive, matchesCondition, matchesFilter, type RowCondition } from "./filter";
++import { ANY_ROW, type Filter, matchesCondition, matchesFilter, type RowCondition } from "./filter";
  
  export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
  /** フォローの単位。根 Issue の "owner/repo#番号"（Worker の root_key と同じ形）。 */
@@ -1830,7 +1840,9 @@ index 14a331ea..b43020d8 100644
 + * 子の位置を示すために faded で残す。並びと入れ子は変えない。
 + */
 +export function filterGroups(groups: RepoGroup[], f: Filter, cond: RowCondition = ANY_ROW): RepoGroup[] {
-+  if (!isFilterActive(f) && cond.status === "all" && cond.kind === "all" && !cond.hideDone) return groups;
++  const picked = f.repos.length ? groups.filter((g) => f.repos.includes(g.repo)) : groups;
++  // リポを選ぶだけなら行は落とさない。下の処理に入ると 0 件のリポのカードと「+ Issue」が消える。
++  if (!f.q && cond.status === "all" && cond.kind === "all" && !cond.hideDone) return picked;
    const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
      const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
 -    const hit = (status === "all" || e.node.state === status) && matchesFilter({ repo, node: e.node }, f);
@@ -1838,9 +1850,13 @@ index 14a331ea..b43020d8 100644
 +    const hit = matchesCondition(e.node, cond) && matchesFilter({ repo, node: e.node }, f);
 +    return children.length || hit ? { ...e, children, faded: !hit } : null;
    };
-   return groups
-     .filter((g) => !f.repos.length || f.repos.includes(g.repo))
-@@ -52,14 +52,6 @@ export function childCounts(e: TreeEntry): { issues: number; prs: number } {
+-  return groups
+-    .filter((g) => !f.repos.length || f.repos.includes(g.repo))
++  return picked
+     .map((g) => ({ ...g, trees: g.trees.map((t) => prune(g.repo, t)).filter((t): t is TreeEntry => t !== null) }))
+     .filter((g) => g.trees.length > 0);
+ }
+@@ -52,14 +53,6 @@ export function childCounts(e: TreeEntry): { issues: number; prs: number } {
  }
  
  export const prLabel = (n: number) => plural(n, "PR", "PRs");
@@ -1855,7 +1871,7 @@ index 14a331ea..b43020d8 100644
  export interface TreeItem {
    key: string;
    parentKey: string | null;
-@@ -113,7 +105,7 @@ export function flattenEntries(
+@@ -113,7 +106,7 @@ export function flattenEntries(
    return out;
  }
  
@@ -1864,7 +1880,7 @@ index 14a331ea..b43020d8 100644
  export function flattenTree(groups: RepoGroup[], overrides: Record<string, boolean>, expandAll = false, prs: Record<string, boolean> = {}): TreeItem[] {
    return groups.flatMap((g) => {
      const key = repoKey(g.repo);
-@@ -122,13 +114,3 @@ export function flattenTree(groups: RepoGroup[], overrides: Record<string, boole
+@@ -122,13 +115,3 @@ export function flattenTree(groups: RepoGroup[], overrides: Record<string, boole
      return expanded ? [head, ...flattenEntries(g.repo, g.trees, overrides, expandAll, 1, key, prs)] : [head];
    });
  }
