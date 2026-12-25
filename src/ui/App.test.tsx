@@ -161,8 +161,39 @@ describe("repository cards", () => {
     expect(compact(w.querySelector(".pls"))).toMatch(/^Needs you 2 ?In progress 2$/);
     expect(compact(w.querySelector(".cnt"))).toBe("8 items");
     expect(compact(head("acme/legacy")!.querySelector(".cnt"))).toBe("1 item");
+  });
+
+  it.each([
+    ["Status", "Needs you"],
+    ["Status", "In progress"],
+    ["Status", "Done"],
+    ["Type", "PRs"],
+    ["Filters", "Hide done"],
+  ])("while filtering by %s %s, each heading counts the rows its card shows", async (group, label) => {
+    await mount(demo());
+    await click(chip(group, label));
+    const cards = [...host.querySelectorAll(".card")];
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      const shown = card.querySelectorAll(".row");
+      expect(compact(card.querySelector(".cnt"))).toBe(`${shown.length} ${shown.length === 1 ? "item" : "items"}`);
+      for (const [word, state] of [["Needs you", "needs"], ["In progress", "running"]]) {
+        const n = card.querySelectorAll(`.row.${state}`).length;
+        const pill = [...card.querySelectorAll(".pl")].map(compact).find((t) => t.startsWith(word));
+        expect(pill).toBe(n ? `${word} ${n}` : undefined);
+      }
+    }
+  });
+
+  it("while filtering, folding rows away lowers the heading's count, and clearing restores the totals", async () => {
+    await mount(demo());
+    const cnt = () => compact(head("acme/widgets")!.querySelector(".cnt"));
     await click(chip("Status", "Needs you"));
-    expect(compact(head("acme/widgets")!.querySelector(".cnt"))).toBe("8 items");
+    expect(cnt()).toBe("3 items");
+    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
+    expect(cnt()).toBe("1 item");
+    await click(chip("Status", "All"));
+    expect(cnt()).toBe("8 items");
   });
 
   it("the triangle folds and unfolds a card, also while a filter is on", async () => {

@@ -295,7 +295,7 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
                 {groups.length === 0 ? (
                   <p class="empty">Nothing matches the current filters.</p>
                 ) : (
-                  <Cards items={items} all={allGroups} loading={loadingRepos} now={now} selectedKey={selected} changed={changed} opened={opened} failedAt={failedAt} follows={follows} onActivate={toggleRow} onToggle={toggleKey} onTogglePrs={togglePrs} />
+                  <Cards items={items} all={allGroups} narrowed={narrowed} loading={loadingRepos} now={now} selectedKey={selected} changed={changed} opened={opened} failedAt={failedAt} follows={follows} onActivate={toggleRow} onToggle={toggleKey} onTogglePrs={togglePrs} />
                 )}
               </>
             )}

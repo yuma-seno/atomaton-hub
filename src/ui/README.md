@@ -2,7 +2,7 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何�
 
 - `App.tsx` 状態・キー操作・hash の同期。`source`（ストア）と `auth` を props で受ける。
 - 画面は上から、ヘッダー 1 行（`Header.tsx`。更新状態・通知ベル `Notifications.tsx`・New Issue・メニュー ⋯。テーマはメニューの中と `t` キー）、その下に左のリポジトリ一覧（`RepoNav.tsx`）と本体。狭い画面（600px 以下）では一覧はヘッダーの ☰ で開く引き出しになる。
-- 本体は絞り込み（状態・種類・Hide done・検索。`Header.tsx` の `FilterBar`）と、リポ 1 つにつき 1 枚のカード（`Views.tsx` の `Cards`）。リポジトリは左の一覧で 1 つか All を選び、URL hash `#repo=owner/name` に残る。カードは needs があるか選んでいるときに開き、見出しの三角で開閉する。
+- 本体は絞り込み（状態・種類・Hide done・検索。`Header.tsx` の `FilterBar`）と、リポ 1 つにつき 1 枚のカード（`Views.tsx` の `Cards`）。リポジトリは左の一覧で 1 つか All を選び、URL hash `#repo=owner/name` に残る。カードは needs があるか選んでいるときに開き、見出しの三角で開閉する。見出しの件数はリポ全体の数で、行を絞っている間だけはカードに出ている行の数（薄い親も含み、畳んだ下は含まない）。
 - 開閉は `tree.ts`。needs を含む枝だけ開き、残りは畳んで子の進み具合「1/4 done」と PR の件数を出す。PR は既定で畳み、PR 自身か配下が needs のときだけ出す（親の紫の「N PR」ラベルで開閉）。検索・状態・種類・Hide done で絞っている間は全部開く（リポジトリを選ぶのは絞り込みに数えない）。手で開閉した分は `overrides`（行とカード）と `prs`（親ごとの PR）で、取得の差し替えでは触らない。既定の状態は All。
 - 行（`Rows.tsx` の `Row`）を押すと、その場で詳細（`Details`）と配下の行が開閉する（アコーディオン）。番号は行の先頭。題名のリンクだけが GitHub を新しいタブで開く。更新から 1 日を超えた日付は赤（`derive.isOutdated`）。エージェント名は作業中（`agentLive`）のときだけ出す。
 - Issue の作成は、ヘッダー右上の「New Issue」（`NewIssueDialog.tsx` でリポジトリを選ぶ。狭い画面では出さない）と、カード見出しの「+ Issue」リンク。どちらも GitHub 標準の作成画面を新しいタブで開くだけで、API は呼ばない。
