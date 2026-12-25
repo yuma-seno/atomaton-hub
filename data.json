@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T03:54:52.685Z",
+  "generatedAt": "2026-12-25T03:56:48.081Z",
   "fullReadAt": "2026-12-25T03:07:24.579Z",
   "runNumber": "301",
   "truncated": [],
@@ -89,20 +89,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-25T03:39:55Z",
+          "updatedAt": "2026-12-25T03:55:59Z",
           "prs": [
             {
               "number": 148,
               "title": "絞り込みは条件に合う行だけを出し、合わない親は薄く出す",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/148",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
               "checks": "SUCCESS",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2026-12-25T03:54:42Z",
+              "labels": [],
+              "updatedAt": "2026-12-25T03:56:43Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
