@@ -1,4 +1,4 @@
-// cron の同期の後に、保存した data.json から通知することを見つけて notify_queue に積み、予算の続く限り Web Push する。
+// 同期（cron でも Webhook でも同じ経路）の後に、保存した data.json から通知することを見つけて notify_queue に積み、予算の続く限り Web Push する。
 import { nodeKey, nodeUrl } from "../src/model/derive";
 import { parseDataJson } from "../src/model/normalize";
 import type { Node } from "../src/model/types";
@@ -42,9 +42,18 @@ interface Seen {
   last_human_comment_at: string | null;
 }
 
+interface SeenExpectation {
+  prev_exists: 0 | 1;
+  prev_needs_you: number | null;
+  prev_comment_at: string | null;
+}
+
+interface SeenChange extends Seen, SeenExpectation {}
+
 type Payload = Parameters<typeof sendWebPush>[1];
 
-interface Notice {
+interface Notice extends SeenExpectation {
+  issue_key: string;
   login: string;
   installation_id: number;
   repo_id: number;
@@ -194,15 +203,17 @@ async function deliver(db: D1Database, budget: Budget, access: Access, env: Push
     claimed.push(row);
   }
   if (claimed.length === 0) return;
-  await db
-    .prepare("DELETE FROM notify_queue WHERE id IN (SELECT value FROM json_each(?))")
+  const { results: deletedRows } = await db
+    .prepare("DELETE FROM notify_queue WHERE id IN (SELECT value FROM json_each(?)) RETURNING id")
     .bind(JSON.stringify(claimed.map((r) => r.id)))
-    .run();
+    .all<{ id: number }>();
+  const deleted = new Set(deletedRows.map((r) => r.id));
+  const owned = claimed.filter((r) => deleted.has(r.id));
 
   const retry: Queued[] = [];
   const gone: string[] = [];
   let failed = 0;
-  for (const row of claimed) {
+  for (const row of owned) {
     const { endpoint, p256dh, auth } = row;
     if (p256dh === null || auth === null) continue;
     const visible = await access.canSee(row);
@@ -262,16 +273,19 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = 
   for (const { login, root_key } of follows) followers.set(root_key, [...(followers.get(root_key) ?? []), login]);
 
   const now = new Date().toISOString();
-  const changed: Seen[] = [];
+  const changed: SeenChange[] = [];
   const notices: Notice[] = [];
 
   for (const { key, rootKey, rootAuthor, repo, node, comment } of readEntries(repos)) {
     const before = seen.get(key);
+    const prev: SeenExpectation = before
+      ? { prev_exists: 1, prev_needs_you: before.needs_you, prev_comment_at: before.last_human_comment_at }
+      : { prev_exists: 0, prev_needs_you: null, prev_comment_at: null };
     const needs = node.state === "needs";
     const following = followers.get(rootKey);
     let commentedAt = before?.last_human_comment_at ?? null;
     const notify = (login: string, value: Payload) =>
-      notices.push({ login, installation_id: repo.installation_id, repo_id: repo.repo_id, payload: value });
+      notices.push({ issue_key: key, login, installation_id: repo.installation_id, repo_id: repo.repo_id, payload: value, ...prev });
     const payload = (kind: "needs" | "comment", title: string, body: string): Payload => ({
       title: `${title}: ${node.title}`,
       body,
@@ -301,24 +315,35 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = 
     const next: Seen = { issue_key: key, needs_you: needs ? 1 : 0, last_human_comment_at: commentedAt };
     // 行が無いのは「needs でなく、基準も無い」と同じなので、その行は作らない。
     if (next.needs_you !== (before?.needs_you ?? 0) || next.last_human_comment_at !== (before?.last_human_comment_at ?? null)) {
-      changed.push(next);
+      changed.push({ ...next, ...prev });
     }
   }
 
   // 「通知した」の記録と列への追加は一緒に行う。片方だけ残ると、通知が落ちるか毎回積まれる。
+  // 読み込み時点の notify_seen と一致する行だけを反映し、同時実行での二重登録を防ぐ。
+  // notify_queue への INSERT は、更新前の notify_seen を参照するため先に並べる。
   if (changed.length > 0) {
     await db.batch([
       db
         .prepare(
           "INSERT INTO notify_queue (login, endpoint, installation_id, repo_id, payload, created_at) " +
             "SELECT s.login, s.endpoint, n.value ->> 'installation_id', n.value ->> 'repo_id', n.value ->> 'payload', ?2 " +
-            "FROM json_each(?1) n JOIN push_subscriptions s ON s.login = n.value ->> 'login' ORDER BY n.key",
+            "FROM json_each(?1) n JOIN push_subscriptions s ON s.login = n.value ->> 'login' " +
+            "LEFT JOIN notify_seen seen ON seen.issue_key = n.value ->> 'issue_key' " +
+            "WHERE (CASE WHEN seen.issue_key IS NULL THEN 0 ELSE 1 END) = (n.value ->> 'prev_exists') " +
+            "AND seen.needs_you IS (n.value ->> 'prev_needs_you') " +
+            "AND seen.last_human_comment_at IS (n.value ->> 'prev_comment_at') " +
+            "ORDER BY n.key",
         )
         .bind(JSON.stringify(notices), Date.now()),
       db
         .prepare(
           "INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) " +
-            "SELECT value ->> 'issue_key', value ->> 'needs_you', value ->> 'last_human_comment_at' FROM json_each(?) WHERE true " +
+            "SELECT c.value ->> 'issue_key', c.value ->> 'needs_you', c.value ->> 'last_human_comment_at' " +
+            "FROM json_each(?1) c LEFT JOIN notify_seen seen ON seen.issue_key = c.value ->> 'issue_key' " +
+            "WHERE (CASE WHEN seen.issue_key IS NULL THEN 0 ELSE 1 END) = (c.value ->> 'prev_exists') " +
+            "AND seen.needs_you IS (c.value ->> 'prev_needs_you') " +
+            "AND seen.last_human_comment_at IS (c.value ->> 'prev_comment_at') " +
             "ON CONFLICT (issue_key) DO UPDATE SET needs_you = excluded.needs_you, last_human_comment_at = excluded.last_human_comment_at",
         )
         .bind(JSON.stringify(changed)),
@@ -329,4 +354,14 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = 
     VAPID_PRIVATE_KEY,
     VAPID_SUBJECT,
   });
+}
+
+/** 同期を実行し、そのまま通知まで共通の予算と経路で進める。 */
+export async function runAndNotify(
+  env: SyncEnv & Partial<PushEnv>,
+  run: (budget: Budget) => Promise<void>,
+  budget = new Budget(),
+): Promise<void> {
+  await run(budget.sub(Math.max(0, budget.left - (canNotify(env) ? NOTIFY_BUDGET : 0))));
+  await notifyAfterSync(env, budget);
 }

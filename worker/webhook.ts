@@ -1,8 +1,10 @@
-// GitHub App の Webhook。知らせは取り直すきっかけにだけ使い、内容は GitHub から読み直す。
+// GitHub App の Webhook。知らせは取り直すきっかけにだけ使い、内容は GitHub から読み直し、そのまま通知まで共通経路で進める。
 // 取りこぼしと、ここで扱わないアンインストールやリポジトリの除外は、Cron の同期が反映する。
+import { runAndNotify } from "./notify";
 import { syncRepos, type RepoRef, type SyncEnv } from "./sync";
+import type { PushEnv } from "./webpush";
 
-export interface WebhookEnv extends SyncEnv {
+export interface WebhookEnv extends SyncEnv, Partial<PushEnv> {
   GITHUB_WEBHOOK_SECRET?: string; // secret。GitHub App の Webhook secret
 }
 
@@ -50,6 +52,8 @@ export async function webhook(request: Request, env: WebhookEnv, ctx: ExecutionC
   const installationId = payload.installation?.id;
   const repos = targets(request.headers.get("x-github-event"), payload).map(({ id, full_name }) => ({ id, full_name }));
   // GitHub は 10 秒で打ち切るので、先に応える。
-  if (installationId !== undefined && repos.length > 0) ctx.waitUntil(syncRepos(env, installationId, repos));
+  if (installationId !== undefined && repos.length > 0) {
+    ctx.waitUntil(runAndNotify(env, (budget) => syncRepos(env, installationId, repos, budget)));
+  }
   return new Response(null, { status: 202 });
 }

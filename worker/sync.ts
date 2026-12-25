@@ -268,8 +268,8 @@ export async function sync(env: SyncEnv, budget = new Budget()): Promise<void> {
 }
 
 /** 知らせのあったリポジトリをその場で取得する。予算に収まらない分は Cron が先頭から続ける。 */
-export async function syncRepos(env: SyncEnv, installationId: number, repos: RepoRef[]): Promise<void> {
-  const run = await start(env, new Budget());
+export async function syncRepos(env: SyncEnv, installationId: number, repos: RepoRef[], budget = new Budget()): Promise<void> {
+  const run = await start(env, budget);
   if (run === null || repos.length === 0) return;
   await run.add(installationId, repos);
   await run.fetchOldest({ installationId, repos });
