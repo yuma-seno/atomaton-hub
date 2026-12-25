@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T03:36:44.165Z",
+  "generatedAt": "2026-12-25T03:37:16.334Z",
   "fullReadAt": "2026-12-25T03:07:24.579Z",
-  "runNumber": "127",
+  "runNumber": "297",
   "truncated": [],
   "issues": [
     {
@@ -69,9 +69,10 @@
           "number": 146,
           "title": "絞り込みの表示規則を直す（要対応などに合う行だけを出す）",
           "url": "https://github.com/yuma-seno/atomaton-hub/issues/146",
-          "state": "open",
-          "subtreeState": "open",
+          "state": "running",
+          "subtreeState": "running",
           "labels": [
+            "atomaton/in-progress",
             "atomaton/sub-issue",
             "atomaton/launched"
           ],
@@ -87,7 +88,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-25T03:36:12Z",
+          "updatedAt": "2026-12-25T03:37:14Z",
           "prs": []
         },
         {
