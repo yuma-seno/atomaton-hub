@@ -32,12 +32,10 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
 const demo = (extra: Partial<StoreState> = {}) => source(Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s }])), extra);
 const auth = (s: AuthState = "signed-in"): AuthPort => ({ subscribe: (l) => (l(s), () => {}), login: vi.fn(), logout: vi.fn() });
 
-/** 既定の状態フィルタは Needs you。ほとんどのテストは全体を見るので、既定では All に切り替える。 */
-async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string) => void = () => {}, all = true) {
+async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string) => void = () => {}) {
   await act(() => {
     render(<App source={src} auth={a} clock={() => NOW} openUrl={openUrl} />, host);
   });
-  if (all) await act(() => void host.querySelector<HTMLElement>('[aria-label="Status"] button')?.click());
 }
 const key = (k: string, target: EventTarget = document.body) =>
   act(() => void target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
@@ -170,8 +168,8 @@ describe("repository cards", () => {
 
   it("the heading ends with an + Issue link to GitHub", async () => {
     await mount(demo());
-    for (const repo of cardNames()) {
-      const link = head(repo!)!.lastElementChild!;
+    for (const repo of ["acme/api-gateway-service", "acme/widgets", "acme/legacy"]) {
+      const link = head(repo)!.lastElementChild!;
       expect(compact(link)).toBe("+ Issue");
       expect(link.getAttribute("href")).toBe(`https://github.com/${repo}/issues/new`);
     }
@@ -180,7 +178,7 @@ describe("repository cards", () => {
 
 describe("filters", () => {
   it("starts on All, with a count on each status taken from the rows", async () => {
-    await mount(demo(), auth(), () => {}, false);
+    await mount(demo());
     expect(chips("Status").map(compact)).toEqual(["All 11", "Needs you 3", "In progress 3", "Open 2", "Done 3"]);
     expect(pressed("Status")).toEqual(["All 11"]);
     expect(chips("Type").map(compact)).toEqual(["Issues & PRs", "Issues", "PRs"]);
@@ -291,7 +289,9 @@ describe("PR rows", () => {
 
   it("a PR row carries its PR label after the title", async () => {
     await mount(demo());
-    expect(row("acme/widgets#pr20")!.querySelector(".t ~ .prt")).not.toBeNull();
+    const pr = row("acme/widgets#pr20")!;
+    const order = pr.querySelector(".t")!.compareDocumentPosition(pr.querySelector(".prt")!);
+    expect(order).toBe(window.Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("the folded count is a purple PR label on the parent row", async () => {
@@ -538,7 +538,8 @@ describe("header and loading", () => {
   it("without a cache, shows only a skeleton and the progress", async () => {
     await mount(source({}, { refreshing: true, progress: { done: 1, total: 4 } }));
     expect(compact(host.querySelector(".skeleton"))).toContain("Loading 1/4");
-    expect(host.querySelector(".side, .cards")).toBeNull();
+    expect(nav()).toBeNull();
+    expect(host.querySelector(".card")).toBeNull();
   });
 });
 
@@ -572,7 +573,8 @@ describe("auth and empty states", () => {
     await mount(demo(), a);
     await click(host.querySelector("button.primary"));
     expect(a.login).toHaveBeenCalled();
-    expect(host.querySelector(".side, .cards")).toBeNull();
+    expect(nav()).toBeNull();
+    expect(host.querySelector(".card")).toBeNull();
 
     render(null, host);
     await mount(demo(), auth("reauth-required"));
@@ -721,7 +723,7 @@ describe("New Issue", () => {
 
   it("with no repositories, shows an empty list and opens nothing", async () => {
     const opened: string[] = [];
-    await mount(source({}), auth(), (u) => opened.push(u), false);
+    await mount(source({}), auth(), (u) => opened.push(u));
     await click(topButton());
     expect(picker()).not.toBeNull();
     expect(choices()).toEqual([]);
