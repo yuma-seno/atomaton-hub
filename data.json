@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T06:08:11.621Z",
-  "fullReadAt": "2026-12-25T05:06:58.602Z",
-  "runNumber": "318",
+  "generatedAt": "2026-12-25T06:10:37.587Z",
+  "fullReadAt": "2026-12-25T06:10:37.587Z",
   "truncated": [],
   "issues": [
     {
@@ -228,11 +227,13 @@
           "title": "絞り込み中のカードの件数と、薄く出る親の行の読みにくさを直す",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/152",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-25T06:07:52Z",
+          "checks": "PENDING",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T06:09:55Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
