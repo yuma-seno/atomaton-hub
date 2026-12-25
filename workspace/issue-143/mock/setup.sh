@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild the render tools outside the workspace (/tmp/mock is wiped between runs).
+# Rebuild render tools outside the workspace (/tmp is wiped between runs; the workspace keeps only these scripts).
 set -e
 mkdir -p /tmp/fontwork /tmp/mock/pw
 cd /tmp/mock/pw
@@ -7,5 +7,5 @@ cd /tmp/mock/pw
 F=node_modules/@fontsource/noto-sans-jp/files
 cp $F/noto-sans-jp-japanese-400-normal.woff2 /tmp/fontwork/nsjp400.woff2
 cp $F/noto-sans-jp-japanese-700-normal.woff2 /tmp/fontwork/nsjp700.woff2
-cp /tmp/atomaton-workspace/mock/shot.mjs /tmp/atomaton-workspace/mock/gen3.mjs /tmp/mock/
+cp /tmp/atomaton-workspace/mock/shot.mjs /tmp/atomaton-workspace/mock/gen5.mjs /tmp/mock/
 echo setup-ok
