@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T04:36:15.297Z",
+  "generatedAt": "2026-12-25T04:39:34.585Z",
   "fullReadAt": "2026-12-25T04:07:34.392Z",
   "runNumber": "310",
   "truncated": [],
@@ -89,27 +89,25 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-25T04:11:58Z",
+          "updatedAt": "2026-12-25T04:38:49Z",
           "prs": [
             {
               "number": 149,
               "title": "画面を組み立てる：リポジトリの一覧、カード、絞り込み、スマートフォン表示",
               "url": "https://github.com/yuma-seno/atomaton-hub/pull/149",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
-              "checks": "PENDING",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2026-12-25T04:36:07Z",
+              "checks": "SUCCESS",
+              "labels": [],
+              "updatedAt": "2026-12-25T04:39:31Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
               "lastHumanComment": null,
-              "agent": "engineer",
+              "agent": "reviewer",
               "issues": [
                 147
               ]
