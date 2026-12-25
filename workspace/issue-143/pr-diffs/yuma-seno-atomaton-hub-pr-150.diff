@@ -1,0 +1,1880 @@
+diff --git a/src/model/derive.ts b/src/model/derive.ts
+index 2e13c09a..03a5b0c4 100644
+--- a/src/model/derive.ts
++++ b/src/model/derive.ts
+@@ -112,6 +112,8 @@ export interface TreeEntry {
+   /** 直下の子 Issue のうち集約状態が done のもの / 子 Issue の数（発行側の meter と同じ数え方）。PR は数えない。 */
+   progress: { done: number; total: number };
+   children: TreeEntry[];
++  /** 絞り込みに合わないが、下の行の位置を示すために残した行。 */
++  faded?: boolean;
+ }
+ 
+ export interface RepoGroup {
+diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
+index dbafa78c..dda812ae 100644
+--- a/src/ui/App.test.tsx
++++ b/src/ui/App.test.tsx
+@@ -32,12 +32,10 @@ function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnaps
+ const demo = (extra: Partial<StoreState> = {}) => source(Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s }])), extra);
+ const auth = (s: AuthState = "signed-in"): AuthPort => ({ subscribe: (l) => (l(s), () => {}), login: vi.fn(), logout: vi.fn() });
+ 
+-/** 既定の状態フィルタは Needs you。ほとんどのテストは全体を見るので、既定では All に切り替える。 */
+-async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string) => void = () => {}, all = true) {
++async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string) => void = () => {}) {
+   await act(() => {
+     render(<App source={src} auth={a} clock={() => NOW} openUrl={openUrl} />, host);
+   });
+-  if (all) await act(() => void host.querySelector<HTMLElement>('[aria-label="Status"] button')?.click());
+ }
+ const key = (k: string, target: EventTarget = document.body) =>
+   act(() => void target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
+@@ -48,6 +46,17 @@ const rows = () => [...host.querySelectorAll(".row")];
+ const rowKeys = () => rows().map((r) => r.getAttribute("data-key"));
+ const row = (k: string) => host.querySelector(`.row[data-key="${k}"]`);
+ const button = (label: string) => [...host.querySelectorAll<HTMLElement>("button")].find((b) => compact(b) === label) ?? null;
++const nav = () => host.querySelector('nav[aria-label="Repositories"]');
++const navItems = () => [...nav()!.querySelectorAll<HTMLElement>("button")];
++const navItem = (name: string) => navItems().find((b) => compact(b).startsWith(name)) ?? null;
++const cardNames = () => [...host.querySelectorAll(".card")].map((c) => c.getAttribute("aria-label"));
++const head = (repo: string) => host.querySelector(`.rh[data-key="repo:${repo}"]`);
++const chips = (group: string) => [...host.querySelectorAll<HTMLElement>(`[aria-label="${group}"] button`)];
++// 完全一致を先に見る。前方一致だけだと「Issues」が「Issues & PRs」に当たる。
++const chip = (group: string, label: string) => chips(group).find((b) => compact(b) === label) ?? chips(group).find((b) => compact(b).startsWith(label)) ?? null;
++const pressed = (group: string) => chips(group).filter((b) => b.getAttribute("aria-pressed") === "true").map(compact);
++const faded = () => rows().filter((r) => r.classList.contains("faded")).map((r) => r.getAttribute("data-key"));
++const toggleBranch = (k: string) => click(row(k)!.querySelector(".cv"));
+ const dialog = () => host.querySelector('[role="dialog"]');
+ const details = (k: string) => host.querySelector(`.det[data-for="${k}"]`);
+ const menuItem = async (label: string) => {
+@@ -67,31 +76,160 @@ afterEach(() => {
+   host.remove();
+ });
+ 
+-describe("headline and filters", () => {
+-  it("the headline counts the items that need you", async () => {
++describe("repository navigation", () => {
++  it("lists All first and then each repository, with how many items need you", async () => {
+     await mount(demo());
+-    expect(compact(host.querySelector("h1"))).toBe("3 items need your turn");
+-    expect(compact(host.querySelector(".hero p"))).toBe("3 in progress");
++    expect(compact(nav())).toContain("Repositories (3)");
++    const items = navItems().map(compact);
++    expect(items[0]).toMatch(/^All ?Needs you 3$/);
++    expect(items[1]).toMatch(/^api-gateway-service ?Needs you 1$/);
++    expect(items[2]).toMatch(/^widgets ?Needs you 2$/);
++    expect(items[3]).toBe("legacy");
+   });
+ 
+-  it("says so when nothing needs you, and uses the singular for one", async () => {
+-    const one: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [] };
+-    await mount(source({ "acme/x": { snapshot: one } }));
+-    expect(compact(host.querySelector("h1"))).toBe("Nothing needs your turn");
++  it("counts from all rows, whatever the filters show", async () => {
++    await mount(demo());
++    await click(chip("Status", "Done"));
++    expect(navItem("All")!.textContent).toContain("Needs you 3");
++    expect(navItem("widgets")!.textContent).toContain("Needs you 2");
++  });
++
++  it("picking a repository shows only its card, keeps the choice in the URL, and All brings the rest back", async () => {
++    await mount(demo());
++    expect(navItem("All")!.getAttribute("aria-current")).toBe("true");
++    await click(navItem("widgets"));
++    expect(cardNames()).toEqual(["acme/widgets"]);
++    expect(navItem("widgets")!.getAttribute("aria-current")).toBe("true");
++    expect(navItem("All")!.getAttribute("aria-current")).toBeNull();
++    expect(decodeURIComponent(location.hash)).toBe("#repo=acme/widgets");
+     render(null, host);
+-    const snap = demoSnapshots(NOW)[1];
+-    await mount(source({ [snap.repo]: { snapshot: { ...snap, roots: [snap.roots[0]] } } }));
+-    expect(compact(host.querySelector("h1"))).toBe("1 item needs your turn");
++    await mount(demo());
++    expect(cardNames()).toEqual(["acme/widgets"]);
++    await click(navItem("All"));
++    expect(cardNames()).toEqual(["acme/api-gateway-service", "acme/widgets", "acme/legacy"]);
++    expect(location.hash).toBe("");
++  });
++
++  it("opens the picked card even when nothing in it needs you, without unfolding the rows inside like a filter does", async () => {
++    await mount(demo());
++    await click(navItem("legacy"));
++    expect(row("acme/legacy#issue7")).not.toBeNull();
++    await click(navItem("widgets"));
++    expect(row("acme/widgets#issue5")).not.toBeNull();
++    expect(row("acme/widgets#pr21")).toBeNull();
++  });
++
++  it("on a narrow screen it opens from the header button, names the current choice, and closes on a pick or Esc", async () => {
++    await mount(demo());
++    const opener = () => host.querySelector<HTMLElement>('header button[aria-label="Repositories"]')!;
++    const where = () => compact(host.querySelector("header .where"));
++    expect(opener().getAttribute("aria-expanded")).toBe("false");
++    expect(where()).toBe("All");
++    await click(opener());
++    expect(opener().getAttribute("aria-expanded")).toBe("true");
++    await click(navItem("widgets"));
++    expect(opener().getAttribute("aria-expanded")).toBe("false");
++    expect(where()).toBe("widgets");
++    await click(opener());
++    await key("Escape");
++    expect(opener().getAttribute("aria-expanded")).toBe("false");
++    expect(where()).toBe("widgets");
++  });
++});
++
++describe("repository cards", () => {
++  it("one card per repository, open when something needs you and folded otherwise", async () => {
++    await mount(demo());
++    expect(cardNames()).toEqual(["acme/api-gateway-service", "acme/widgets", "acme/legacy"]);
++    expect(row("acme/widgets#issue1")).not.toBeNull();
++    expect(row("acme/legacy#issue7")).toBeNull();
++  });
++
++  it("the heading shows what needs you, what is running, and the number of rows", async () => {
++    await mount(demo());
++    const w = head("acme/widgets")!;
++    expect(compact(w.querySelector(".pls"))).toMatch(/^Needs you 2 ?In progress 2$/);
++    expect(compact(w.querySelector(".cnt"))).toBe("8 items");
++    expect(compact(head("acme/legacy")!.querySelector(".cnt"))).toBe("1 item");
++    await click(chip("Status", "Needs you"));
++    expect(compact(head("acme/widgets")!.querySelector(".cnt"))).toBe("8 items");
++  });
++
++  it("the triangle folds and unfolds a card, also while a filter is on", async () => {
++    await mount(demo());
++    const chevron = () => head("acme/widgets")!.querySelector(".cv");
++    await click(chevron());
++    expect(row("acme/widgets#issue1")).toBeNull();
++    await click(chevron());
++    expect(row("acme/widgets#issue1")).not.toBeNull();
++    await click(chip("Status", "Needs you"));
++    await click(chevron());
++    expect(row("acme/widgets#issue1")).toBeNull();
+   });
+ 
+-  it("the status filter keeps matching items and their ancestors, with counts on the buttons", async () => {
++  it("the heading ends with an + Issue link to GitHub", async () => {
+     await mount(demo());
+-    const seg = [...host.querySelectorAll('[aria-label="Status"] button')].map((b) => compact(b));
+-    expect(seg).toEqual(["All 11", "Needs you 3", "In progress 3"]);
+-    await click(button("In progress 3"));
++    for (const repo of ["acme/api-gateway-service", "acme/widgets", "acme/legacy"]) {
++      const link = head(repo)!.lastElementChild!;
++      expect(compact(link)).toBe("+ Issue");
++      expect(link.getAttribute("href")).toBe(`https://github.com/${repo}/issues/new`);
++    }
++  });
++});
++
++describe("filters", () => {
++  it("starts on All, with a count on each status taken from the rows", async () => {
++    await mount(demo());
++    expect(chips("Status").map(compact)).toEqual(["All 11", "Needs you 3", "In progress 3", "Open 2", "Done 3"]);
++    expect(pressed("Status")).toEqual(["All 11"]);
++    expect(chips("Type").map(compact)).toEqual(["Issues & PRs", "Issues", "PRs"]);
++    expect(pressed("Type")).toEqual(["Issues & PRs"]);
++    expect(chip("Filters", "Hide done")!.getAttribute("aria-pressed")).toBe("false");
++  });
++
++  it("the status filter keeps matching rows and shows their parents faded", async () => {
++    await mount(demo());
++    await click(chip("Status", "In progress"));
+     expect(rowKeys()).toEqual(["acme/api-gateway-service#issue12", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
++    expect(faded()).toEqual(["acme/widgets#issue1"]);
+     await click(button("Clear"));
+-    expect(rows().length).toBeGreaterThan(3);
++    expect(faded()).toEqual([]);
++  });
++
++  it("PRs shows every PR, unfolding the parents that hid them", async () => {
++    await mount(demo());
++    await click(chip("Type", "PRs"));
++    expect(rowKeys()).toEqual(["acme/widgets#issue1", "acme/widgets#issue2", "acme/widgets#pr20", "acme/widgets#issue5", "acme/widgets#pr21"]);
++    expect(faded()).toEqual(["acme/widgets#issue1", "acme/widgets#issue2", "acme/widgets#issue5"]);
++  });
++
++  it("Issues leaves out PRs and unfolds the rest", async () => {
++    await mount(demo());
++    await click(chip("Type", "Issues"));
++    expect(rows().filter((r) => r.classList.contains("pr-row"))).toEqual([]);
++    expect(row("acme/legacy#issue7")).not.toBeNull();
++  });
++
++  it("Hide done removes finished rows, unfolds the rest, and toggles back", async () => {
++    await mount(demo());
++    await click(chip("Filters", "Hide done"));
++    expect(row("acme/widgets#issue5")).toBeNull();
++    expect(row("acme/widgets#issue4")).not.toBeNull();
++    expect(row("acme/widgets#issue40")).not.toBeNull();
++    expect(cardNames()).toEqual(["acme/api-gateway-service", "acme/widgets"]);
++    await click(chip("Filters", "Hide done"));
++    expect(cardNames()).toContain("acme/legacy");
++  });
++
++  it("Clear and Esc reset the type and Hide done too", async () => {
++    await mount(demo());
++    for (const reset of [() => click(button("Clear")), () => key("Escape")]) {
++      await click(chip("Type", "PRs"));
++      await click(chip("Filters", "Hide done"));
++      await reset();
++      expect(pressed("Type")).toEqual(["Issues & PRs"]);
++      expect(chip("Filters", "Hide done")!.getAttribute("aria-pressed")).toBe("false");
++    }
+   });
+ 
+   it("search narrows the tree, writes the hash and restores from it", async () => {
+@@ -107,47 +245,31 @@ describe("headline and filters", () => {
+     await mount(demo());
+     expect(rowKeys()).toEqual(["acme/api-gateway-service#issue9"]);
+   });
+-
+-  it("filters by repository", async () => {
+-    await mount(demo());
+-    await click(host.querySelector(".repo-filter input[type=checkbox]"));
+-    expect([...host.querySelectorAll(".rh .rn")].map((x) => text(x))).toEqual(["api-gateway-service"]);
+-  });
+ });
+ 
+-describe("list view", () => {
+-  it("is the default, with repositories as headers over a status column", async () => {
++describe("tree", () => {
++  it("marks each row's state with a word and an icon", async () => {
+     await mount(demo());
+-    expect(host.querySelector(".list")).not.toBeNull();
+-    expect(host.querySelector(".cards")).toBeNull();
+-    expect([...host.querySelectorAll(".rh .rn")].map((x) => text(x))).toEqual(["api-gateway-service", "widgets", "legacy"]);
+-    const st = text(row("acme/widgets#issue2")!.querySelector(".st"));
+-    expect(st).toBe("Needs you");
+-    expect(row("acme/widgets#issue2")!.querySelector(".ic svg")).not.toBeNull();
++    expect(text(row("acme/widgets#issue2")!.querySelector(".st"))).toBe("Needs you");
++    expect(row("acme/widgets#issue2")!.querySelector("svg")).not.toBeNull();
+   });
+ 
+-  it("opens only the branches that contain needs; the rest are collapsed with a summary", async () => {
++  it("opens only the branches that contain needs; the rest are folded with a summary", async () => {
+     await mount(demo());
+-    // Repositories with needs are open; the done-only repository is not.
+-    expect(row("acme/legacy#issue7")).toBeNull();
+-    // #5 is done: its PR stays hidden and the row says what is inside.
+     expect(row("acme/widgets#pr21")).toBeNull();
+     expect(compact(row("acme/widgets#issue5")!.querySelector(".nt"))).toBe("1 PR");
+-    // #2 contains needs, so its PR is shown.
+     expect(row("acme/widgets#pr20")).not.toBeNull();
+   });
+ 
+-  it("collapsing a branch shows its summary; the chevron expands it again", async () => {
++  it("a parent says how many of its sub-issues are done, open or folded", async () => {
+     await mount(demo());
+-    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
++    expect(compact(row("acme/widgets#issue1")!.querySelector(".nt"))).toContain("1/4 done");
++    await toggleBranch("acme/widgets#issue1");
+     expect(row("acme/widgets#issue2")).toBeNull();
+-    expect(compact(row("acme/widgets#issue1")!.querySelector(".nt"))).toBe("4 children");
++    expect(compact(row("acme/widgets#issue1")!.querySelector(".nt"))).toContain("1/4 done");
+     expect(dialog()).toBeNull();
+-    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
++    await toggleBranch("acme/widgets#issue1");
+     expect(row("acme/widgets#issue2")).not.toBeNull();
+-    // A collapsed repository opens from its header.
+-    await click(host.querySelector('.rh[data-key="repo:acme/legacy"]'));
+-    expect(row("acme/legacy#issue7")).not.toBeNull();
+   });
+ 
+   it("marks changed rows only", async () => {
+@@ -166,6 +288,13 @@ describe("PR rows", () => {
+     expect(row("acme/widgets#pr20")!.querySelector(".prt")).not.toBeNull();
+   });
+ 
++  it("a PR row carries its PR label after the title", async () => {
++    await mount(demo());
++    const pr = row("acme/widgets#pr20")!;
++    const order = pr.querySelector(".t")!.compareDocumentPosition(pr.querySelector(".prt")!);
++    expect(order).toBe(window.Node.DOCUMENT_POSITION_FOLLOWING);
++  });
++
+   it("the folded count is a purple PR label on the parent row", async () => {
+     await mount(demo());
+     const label = row("acme/widgets#issue5")!.querySelector(".nt .prt");
+@@ -184,61 +313,7 @@ describe("PR rows", () => {
+ 
+ });
+ 
+-describe("expand and collapse buttons", () => {
+-  it("Collapse all leaves only the repository headings, with their counts", async () => {
+-    await mount(demo());
+-    await click(button("Collapse all"));
+-    expect(rows().length).toBe(0);
+-    expect([...host.querySelectorAll(".rh .rn")].map(text)).toEqual(["api-gateway-service", "widgets", "legacy"]);
+-    expect(compact(host.querySelector('.rh[data-key="repo:acme/widgets"] .pls'))).toContain("Needs you 2");
+-    expect(button("Collapse all")!.getAttribute("aria-pressed")).toBe("true");
+-  });
+-
+-  it("Expand all opens everything, PRs included", async () => {
+-    await mount(demo());
+-    await click(button("Expand all"));
+-    expect(row("acme/legacy#issue7")).not.toBeNull();
+-    expect(row("acme/widgets#pr21")).not.toBeNull();
+-    expect(row("acme/widgets#pr20")).not.toBeNull();
+-  });
+-
+-  it("Expand all except PRs opens everything but keeps PRs folded, apart from those that need you", async () => {
+-    await mount(demo());
+-    await click(button("Expand all except PRs"));
+-    expect(row("acme/legacy#issue7")).not.toBeNull();
+-    expect(row("acme/widgets#issue5")).not.toBeNull();
+-    expect(row("acme/widgets#pr21")).toBeNull();
+-    expect(row("acme/widgets#pr20")).not.toBeNull();
+-  });
+-
+-  it("the buttons are also there in card view", async () => {
+-    localStorage.setItem("hub.view", "card");
+-    await mount(demo());
+-    await click(button("Expand all"));
+-    expect(row("acme/widgets#pr21")).not.toBeNull();
+-  });
+-
+-  it("in card view, Expand all opens a repository with nothing that needs you, PRs folded for the other button", async () => {
+-    localStorage.setItem("hub.view", "card");
+-    await mount(demo());
+-    expect(row("acme/legacy#issue7")).toBeNull();
+-    await click(button("Expand all"));
+-    expect(row("acme/legacy#issue7")).not.toBeNull();
+-    await click(button("Collapse all"));
+-    await click(button("Expand all except PRs"));
+-    expect(row("acme/legacy#issue7")).not.toBeNull();
+-    expect(row("acme/widgets#pr21")).toBeNull();
+-  });
+-
+-  it("a repository heading opens and closes with its triangle", async () => {
+-    await mount(demo());
+-    const chevron = () => host.querySelector('.rh[data-key="repo:acme/legacy"] .cv');
+-    await click(chevron());
+-    expect(row("acme/legacy#issue7")).not.toBeNull();
+-    await click(chevron());
+-    expect(row("acme/legacy#issue7")).toBeNull();
+-  });
+-
++describe("opening and closing", () => {
+   it("what you opened or closed by hand survives a refresh swap", async () => {
+     const snaps = demoSnapshots(NOW);
+     const build = (fetchedAt: number) => source(Object.fromEntries(snaps.map((s) => [s.repo, { snapshot: { ...s, fetchedAt } }])));
+@@ -246,26 +321,17 @@ describe("expand and collapse buttons", () => {
+     const listeners = new Set<() => void>();
+     const src: StoreSource = { subscribe: (l) => (listeners.add(l), () => listeners.delete(l)), getState: () => current.getState(), refreshNow: vi.fn() };
+     await mount(src);
+-    await click(row("acme/widgets#issue5")!.querySelector(".cv"));
++    await toggleBranch("acme/widgets#issue5");
+     await click(row("acme/widgets#issue5")!.querySelector(".prb"));
+-    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
++    await toggleBranch("acme/widgets#issue1");
+     current = build(NOW + 1);
+     await act(() => listeners.forEach((l) => l()));
+     expect(row("acme/widgets#issue2")).toBeNull();
+-    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
++    await toggleBranch("acme/widgets#issue1");
+     expect(row("acme/widgets#pr21")).not.toBeNull();
+   });
+ });
+ 
+-describe("default status filter", () => {
+-  it("starts on Needs you", async () => {
+-    await mount(demo(), auth(), () => {}, false);
+-    expect(host.querySelector('[aria-label="Status"] button[aria-pressed="true"]')!.textContent).toContain("Needs you");
+-    expect(row("acme/widgets#issue3")).toBeNull();
+-    expect(row("acme/widgets#issue2")).not.toBeNull();
+-  });
+-});
+-
+ describe("notification bell", () => {
+   it("shows an icon, not the word", async () => {
+     await mount(demo());
+@@ -275,42 +341,10 @@ describe("notification bell", () => {
+   });
+ });
+ 
+-describe("card view", () => {
+-  it("switching to Card works and is remembered across reloads", async () => {
+-    await mount(demo());
+-    await click(button("Card"));
+-    expect(host.querySelector(".cards")).not.toBeNull();
+-    expect(host.querySelector(".list")).toBeNull();
+-    expect(localStorage.getItem("hub.view")).toBe("card");
+-    render(null, host);
+-    await mount(demo());
+-    expect(host.querySelector(".cards")).not.toBeNull();
+-    expect(host.querySelector('[aria-label="View"] button[aria-pressed="true"]')!.textContent).toBe("Card");
+-    await click(button("List"));
+-    expect(localStorage.getItem("hub.view")).toBe("list");
+-    expect(host.querySelector(".list")).not.toBeNull();
+-  });
+-
+-  it("one card per repository: orange when it needs you, a small grey card when nothing does", async () => {
+-    localStorage.setItem("hub.view", "card");
+-    await mount(demo());
+-    const cards = [...host.querySelectorAll(".card")];
+-    expect(cards.length).toBe(3);
+-    expect(cards.map((c) => c.className)).toEqual(["card u", "card u", "card calm-card"]);
+-    expect(compact(cards[2].querySelector(".calm"))).toBe("Nothing needs you · 1 item");
+-    expect(cards[2].querySelector(".row")).toBeNull();
+-    expect(cards[0].querySelector(".rh")!.textContent).toBe("api-gateway-serviceNeeds you 1In progress 12 items");
+-    // The same expansion rule applies inside a card.
+-    expect(cards[1].querySelector('.row[data-key="acme/widgets#pr20"]')).not.toBeNull();
+-    expect(cards[1].querySelector('.row[data-key="acme/widgets#pr21"]')).toBeNull();
+-  });
+-});
+-
+ describe("row accordion", () => {
+   it("clicking a row opens its details in place, without a dialog, and clicking again closes them", async () => {
+     await mount(demo());
+-    await click(button("Collapse all"));
+-    await click(host.querySelector('.rh[data-key="repo:acme/widgets"]'));
++    await toggleBranch("acme/widgets#issue1");
+     expect(details("acme/widgets#issue1")).toBeNull();
+     await click(row("acme/widgets#issue1"));
+     expect(dialog()).toBeNull();
+@@ -323,8 +357,7 @@ describe("row accordion", () => {
+ 
+   it("shows the progress, sub-issues, pull requests and last update", async () => {
+     await mount(demo());
+-    await click(button("Collapse all"));
+-    await click(host.querySelector('.rh[data-key="repo:acme/widgets"]'));
++    await toggleBranch("acme/widgets#issue1");
+     await click(row("acme/widgets#issue1"));
+     expect(text(details("acme/widgets#issue1"))).toContain("1 of 4 sub-issues done");
+     expect(text(details("acme/widgets#issue1"))).toContain("Updated 6h ago");
+@@ -343,14 +376,6 @@ describe("row accordion", () => {
+     expect(d).toContain("Opened by @alice");
+   });
+ 
+-  it("works from a card too", async () => {
+-    localStorage.setItem("hub.view", "card");
+-    await mount(demo());
+-    await click(row("acme/widgets#issue2"));
+-    expect(details("acme/widgets#issue2")).not.toBeNull();
+-    expect(dialog()).toBeNull();
+-  });
+-
+   it("the title is a link that opens GitHub in a new tab and leaves the row as it was", async () => {
+     await mount(demo());
+     const title = row("acme/widgets#pr20")!.querySelector<HTMLAnchorElement>("a.t")!;
+@@ -368,8 +393,8 @@ describe("row accordion", () => {
+ describe("row contents", () => {
+   it("starts with the number, before the title", async () => {
+     await mount(demo());
+-    expect(compact(row("acme/widgets#issue2")!.querySelector(".mn"))).toBe("#2Child waiting for a decision");
+-    expect(compact(row("acme/widgets#pr20")!.querySelector(".mn"))).toMatch(/^#20/);
++    expect(compact(row("acme/widgets#issue2"))).toMatch(/^#2Child waiting for a decision/);
++    expect(compact(row("acme/widgets#pr20"))).toMatch(/^#20Fix for 2/);
+   });
+ 
+   it("names the agent only while it is working", async () => {
+@@ -443,6 +468,12 @@ describe("keyboard", () => {
+     expect(localStorage.getItem("hub.theme")).toBeNull();
+   });
+ 
++  it("the theme can also be changed from the menu", async () => {
++    await mount(demo());
++    await menuItem("Theme: Auto");
++    expect(document.documentElement.dataset.theme).toBe("dark");
++  });
++
+   it("? opens help and Esc closes it", async () => {
+     await mount(demo());
+     await key("?");
+@@ -487,23 +518,29 @@ describe("header and loading", () => {
+     expect(host.querySelector("header .stale")).toBeNull();
+   });
+ 
+-  it("shows progress while refreshing, and keeps the cached rows on screen", async () => {
++  it("while the saved list is shown, says when it was saved and that it is being checked", async () => {
+     await mount(demo({ fromCache: true, refreshing: true, progress: { done: 3, total: 7 } }));
+-    expect(upd()).toBe("Updating 3/7");
++    expect(upd()).toMatch(/^Saved \d{1,2}:\d{2} · checking for updates$/);
+     expect(row("acme/widgets#issue2")).not.toBeNull();
+     expect(host.querySelector(".skeleton, .empty")).toBeNull();
+   });
+ 
+-  it("puts the bell between the update status and the theme button, and fetch status in the menu only", async () => {
++  it("shows progress while refreshing", async () => {
++    await mount(demo({ refreshing: true, progress: { done: 3, total: 7 } }));
++    expect(upd()).toBe("Updating 3/7");
++  });
++
++  it("keeps only the repository list, bell, New Issue and menu buttons, with fetch status in the menu only", async () => {
+     await mount(demo());
+     expect(host.querySelector("header .fail-badge, .repo-list")).toBeNull();
+-    expect([...host.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Notifications, 0 unread", "Theme: Auto", "New Issue", "Menu"]);
++    expect([...host.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Repositories", "Notifications, 0 unread", "New Issue", "Menu"]);
+   });
+ 
+   it("without a cache, shows only a skeleton and the progress", async () => {
+     await mount(source({}, { refreshing: true, progress: { done: 1, total: 4 } }));
+     expect(compact(host.querySelector(".skeleton"))).toContain("Loading 1/4");
+-    expect(host.querySelector(".hero, .list, .cards")).toBeNull();
++    expect(nav()).toBeNull();
++    expect(host.querySelector(".card")).toBeNull();
+   });
+ });
+ 
+@@ -527,7 +564,7 @@ describe("fetch failures", () => {
+   it("the menu shows no failure count when everything was fetched", async () => {
+     await mount(demo());
+     await click(host.querySelector('button[aria-label="Menu"]'));
+-    expect([...host.querySelectorAll("[role=menuitem]")].map((x) => text(x))).toEqual(["Refresh now", "Fetch status", "Keyboard shortcuts"].concat(["Log out"]));
++    expect([...host.querySelectorAll("[role=menuitem]")].map((x) => text(x))).toEqual(["Refresh now", "Fetch status", "Theme: Auto", "Keyboard shortcuts"].concat(["Log out"]));
+   });
+ });
+ 
+@@ -537,7 +574,8 @@ describe("auth and empty states", () => {
+     await mount(demo(), a);
+     await click(host.querySelector("button.primary"));
+     expect(a.login).toHaveBeenCalled();
+-    expect(host.querySelector(".list")).toBeNull();
++    expect(nav()).toBeNull();
++    expect(host.querySelector(".card")).toBeNull();
+ 
+     render(null, host);
+     await mount(demo(), auth("reauth-required"));
+@@ -576,7 +614,7 @@ describe("English only", () => {
+       expect(host.textContent).not.toMatch(JA);
+       await key("Escape");
+     }
+-    await click(button("Card"));
++    await click(navItem("widgets"));
+     expect(host.textContent).not.toMatch(JA);
+     render(null, host);
+     await mount(source({}));
+@@ -686,7 +724,7 @@ describe("New Issue", () => {
+ 
+   it("with no repositories, shows an empty list and opens nothing", async () => {
+     const opened: string[] = [];
+-    await mount(source({}), auth(), (u) => opened.push(u), false);
++    await mount(source({}), auth(), (u) => opened.push(u));
+     await click(topButton());
+     expect(picker()).not.toBeNull();
+     expect(choices()).toEqual([]);
+@@ -694,7 +732,7 @@ describe("New Issue", () => {
+     expect(opened).toEqual([]);
+   });
+ 
+-  it("each list heading links straight to the new-issue page, without opening or collapsing anything", async () => {
++  it("each card heading links straight to the new-issue page, without opening or collapsing anything", async () => {
+     await mount(demo());
+     for (const repo of repos) expectNewTabTo(repoLink(repo), repo);
+     const before = rowKeys();
+@@ -705,12 +743,4 @@ describe("New Issue", () => {
+     expect(dialog()).toBeNull();
+   });
+ 
+-  it("each card header has the same link, including a card with nothing that needs you", async () => {
+-    localStorage.setItem("hub.view", "card");
+-    await mount(demo());
+-    for (const repo of repos) expectNewTabTo(repoLink(repo), repo);
+-    await click(repoLink("acme/widgets"));
+-    expect(picker()).toBeNull();
+-    expect(dialog()).toBeNull();
+-  });
+ });
+diff --git a/src/ui/App.tsx b/src/ui/App.tsx
+index 2ee0edae..dff5df01 100644
+--- a/src/ui/App.tsx
++++ b/src/ui/App.tsx
+@@ -1,8 +1,9 @@
+ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+ import type { AuthState } from "../auth";
+ import { buildTrees, countByState, newIssueUrl, type RepoGroup } from "../model/derive";
+-import { type Filter, isFilterActive, parseHash, serializeHash } from "./filter";
+-import { FilterBar, Header, Hero, type Bulk, Tools } from "./Header";
++import { ANY_ROW, type Filter, parseHash, type RowCondition, serializeHash, type StatusFilter } from "./filter";
++import { FilterBar, Header } from "./Header";
++import { repoShort } from "./format";
+ import { NewIssueDialog } from "./NewIssueDialog";
+ import { Bell, type NotifyPort, useUnread } from "./Notifications";
+ import { useNotifySettings } from "./notifySettings";
+@@ -10,10 +11,11 @@ import { forgetPush } from "../notify/push";
+ import { notifications } from "../notify/store";
+ import type { NotifyEvent } from "../notify/store";
+ import { Banners, HelpDialog, LoginPanel, NoRepos, Skeleton, StatusDialog } from "./Panels";
+-import { applyTheme, loadTheme, loadView, nextTheme, saveTheme, saveView, type ThemeChoice, type ViewChoice } from "./settings";
++import { applyTheme, loadTheme, nextTheme, saveTheme, type ThemeChoice } from "./settings";
+ import type { StoreSource } from "./source";
+-import { countEntries, filterGroups, flattenEntries, flattenTree, nodeKey, repoKey, type StatusFilter, type TreeItem } from "./tree";
+-import { CardView, ListView } from "./Views";
++import { RepoNav } from "./RepoNav";
++import { countEntries, filterGroups, flattenTree, repoKey, type TreeItem } from "./tree";
++import { Cards } from "./Views";
+ 
+ /** 認証モジュール（src/auth）との接点。テストでは差し替える。 */
+ export interface AuthPort {
+@@ -44,8 +46,8 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+   const [, setVersion] = useState(0);
+   const [now, setNow] = useState(clock());
+   const [filter, setFilterState] = useState<Filter>(() => parseHash(location.hash));
+-  const [status, setStatus] = useState<StatusFilter>("needs");
+-  const [view, setViewState] = useState<ViewChoice>(loadView);
++  const [condition, setCondition] = useState<RowCondition>(ANY_ROW);
++  const [navOpen, setNavOpen] = useState(false);
+   const [theme, setTheme] = useState<ThemeChoice>(loadTheme);
+   const [overlay, setOverlay] = useState<"help" | "status" | "new-issue" | null>(null);
+   // 詳細を開いている行。
+@@ -54,7 +56,6 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+   // 親ごとの「PR を出す」上書き。取得 1 周の差し替えでは触らない（手で開閉した状態を保つ）。
+   const [prs, setPrs] = useState<Record<string, boolean>>({});
+-  const [bulk, setBulk] = useState<Bulk | null>(null);
+   const [installUrl, setInstallUrl] = useState<string | null>(null);
+   const searchRef = useRef<HTMLInputElement>(null);
+ 
+@@ -103,34 +104,29 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+   const counts = useMemo(() => countByState(snapshots), [state]);
+   const statusCounts: Record<StatusFilter, number> = {
+     all: countEntries(allGroups.flatMap((g) => g.trees)).total,
+-    needs: counts.needs,
+-    running: counts.running,
++    ...counts,
+   };
+-  const expandAll = status !== "all" || isFilterActive(filter);
++  // 行を絞っている間は結果が見えるよう全部開く。リポジトリを選ぶのは絞り込みに数えない。
++  const narrowed = condition.status !== "all" || condition.kind !== "all" || condition.hideDone || filter.q !== "";
+   const groups = useMemo(() => {
+-    const found = filterGroups(allGroups, filter, status);
++    const found = filterGroups(allGroups, filter, condition);
+     if (!state.partial) return found;
+     // 読み込み中は、状態の絞り込みで中身が空になるリポも見出しを残す（行を動かさない）。
+     return allGroups
+       .filter((g) => !filter.repos.length || filter.repos.includes(g.repo))
+       .map((g) => found.find((f) => f.repo === g.repo) ?? { ...g, trees: [] });
+-  }, [allGroups, filter, status]);
+-  // 見えている行。キー操作の移動先。カードは needs の無いリポを畳む。
++  }, [allGroups, filter, condition]);
++  // 見えている行。キー操作の移動先。選んだリポのカードは、needs が無くても開く。
+   const items: TreeItem[] = useMemo(
+-    () =>
+-      view === "list"
+-        ? flattenTree(groups, overrides, expandAll, prs)
+-        : groups.flatMap((g) => (!expandAll && overrides[repoKey(g.repo)] !== true && countEntries(g.trees).needs === 0 ? [] : flattenEntries(g.repo, g.trees, overrides, expandAll, 0, null, prs))),
+-    [view, groups, overrides, expandAll, prs],
++    () => flattenTree(groups, { ...Object.fromEntries(filter.repos.map((r) => [repoKey(r), true])), ...overrides }, narrowed, prs),
++    [groups, overrides, narrowed, prs],
+   );
+ 
+   const setOpen = (key: string, o: boolean) => {
+-    setBulk(null);
+     setOverrides((v) => ({ ...v, [key]: o }));
+   };
+   const toggleKey = (key: string) => setOpen(key, !items.find((i) => i.key === key)?.expanded);
+   const togglePrs = (key: string) => {
+-    setBulk(null);
+     setPrs((v) => ({ ...v, [key]: !((items.find((i) => i.key === key)?.hiddenPrs ?? 0) === 0) }));
+   };
+   // 行を押す: 詳細と、配下（PR も）の開閉。
+@@ -146,18 +142,15 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+     // 閉じるときは PR の上書きを消し、三角で開き直したら既定の出し方に戻るようにする。
+     setPrs(({ [key]: _, ...rest }) => (open ? { ...rest, [key]: true } : rest));
+   };
+-  // 全体の開閉。リポも Issue も PR も、今あるキーすべてに上書きを置く。
+-  const setAll = (mode: Bulk) => {
+-    const open = mode !== "collapse";
+-    const keys = allGroups.flatMap((g) => [repoKey(g.repo), ...flattenEntries(g.repo, g.trees, {}, true, 0, null).map((i) => i.key)]);
+-    if (mode === "collapse") setOpened(new Set());
+-    setOverrides(Object.fromEntries(keys.map((k) => [k, open])));
+-    setPrs(mode === "expand" ? Object.fromEntries(keys.map((k) => [k, true])) : {});
+-    setBulk(mode);
++  // 前に畳んだカードでも、選び直したら開いて見せる。
++  const pickRepo = (repo: string | null) => {
++    if (repo !== null) setOverrides(({ [repoKey(repo)]: _, ...rest }) => rest);
++    setFilter({ ...filter, repos: repo === null ? [] : [repo] });
++    setNavOpen(false);
+   };
+-  const setView = (v: ViewChoice) => {
+-    setViewState(v);
+-    saveView(v);
++  const clear = () => {
++    setFilter({ ...filter, q: "" });
++    setCondition(ANY_ROW);
+   };
+   const cycleTheme = () => {
+     const t = nextTheme(theme);
+@@ -176,12 +169,12 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+     if (e.ctrlKey || e.metaKey || e.altKey) return;
+     if (e.key === "Escape") {
+       if (overlay) setOverlay(null);
++      else if (navOpen) setNavOpen(false);
+       else if (isTyping(e.target)) {
+         (e.target as HTMLElement).blur();
+         if (filter.q) setFilter({ ...filter, q: "" });
+       } else {
+-        setFilter({ repos: [], q: "" });
+-        setStatus("all");
++        clear();
+         setSelected(null);
+       }
+       return;
+@@ -241,12 +234,17 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+   const signedOut = authState === "signed-out";
+   const repoNames = entries.map(([r]) => r).sort();
+   const loading = entries.length === 0 && state.refreshing;
+-  const shared = { loading: loadingRepos, now, selectedKey: selected, changed, opened, failedAt, follows, onActivate: toggleRow, onToggle: toggleKey, onTogglePrs: togglePrs };
++  // 一覧を出せる状態か。
++  const listed = !signedOut && entries.length > 0;
++  const where = filter.repos.length === 0 ? "All" : filter.repos.map(repoShort).join(", ");
+ 
+   return (
+     <div class="app">
+       <Header
+         refreshing={state.refreshing}
++        fromCache={state.fromCache}
++        where={where}
++        nav={listed ? { open: navOpen, toggle: () => setNavOpen(!navOpen) } : null}
+         progress={state.progress}
+         lastSyncAt={state.lastSyncAt}
+         stale={stale}
+@@ -268,26 +266,41 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+       {signedOut ? (
+         <LoginPanel onLogin={auth.login} installUrl={installUrl} />
+       ) : (
+-        <main>
+-          {loading ? (
+-            <Skeleton progress={state.progress} />
+-          ) : entries.length === 0 && state.lastError !== null ? null : entries.length === 0 ? (
+-            <NoRepos installUrl={installUrl} />
+-          ) : (
+-            <>
+-              <Hero loading={state.partial} needs={counts.needs} running={counts.running} view={view} onView={setView} />
+-              <FilterBar filter={filter} status={status} counts={statusCounts} repos={repoNames} onChange={setFilter} onStatus={setStatus} searchRef={searchRef} />
+-              <Tools bulk={bulk} onBulk={setAll} />
+-              {groups.length === 0 ? (
+-                <p class="empty">Nothing matches the current filters.</p>
+-              ) : view === "list" ? (
+-                <ListView {...shared} groups={groups} items={items} />
+-              ) : (
+-                <CardView {...shared} groups={groups} overrides={overrides} prs={prs} expandAll={expandAll} />
+-              )}
+-            </>
+-          )}
+-        </main>
++        <div class="body">
++          {listed ? (
++            <RepoNav
++              repos={allGroups.map((g) => ({ repo: g.repo, needs: countEntries(g.trees).needs }))}
++              picked={filter.repos}
++              open={navOpen}
++              onPick={pickRepo}
++              onClose={() => setNavOpen(false)}
++            />
++          ) : null}
++          <main>
++            {loading ? (
++              <Skeleton progress={state.progress} />
++            ) : entries.length === 0 && state.lastError !== null ? null : entries.length === 0 ? (
++              <NoRepos installUrl={installUrl} />
++            ) : (
++              <>
++                <FilterBar
++                  q={filter.q}
++                  condition={condition}
++                  counts={statusCounts}
++                  onQuery={(q) => setFilter({ ...filter, q })}
++                  onCondition={setCondition}
++                  onClear={narrowed ? clear : null}
++                  searchRef={searchRef}
++                />
++                {groups.length === 0 ? (
++                  <p class="empty">Nothing matches the current filters.</p>
++                ) : (
++                  <Cards items={items} all={allGroups} loading={loadingRepos} now={now} selectedKey={selected} changed={changed} opened={opened} failedAt={failedAt} follows={follows} onActivate={toggleRow} onToggle={toggleKey} onTogglePrs={togglePrs} />
++                )}
++              </>
++            )}
++          </main>
++        </div>
+       )}
+       {overlay === "new-issue" ? (
+         <NewIssueDialog
+diff --git a/src/ui/Header.tsx b/src/ui/Header.tsx
+index e63db16d..768d867c 100644
+--- a/src/ui/Header.tsx
++++ b/src/ui/Header.tsx
+@@ -1,16 +1,21 @@
+ import type { ComponentChildren, Ref } from "preact";
+ import { useState } from "preact/hooks";
+-import { type Filter, isFilterActive, toggle } from "./filter";
+-import { ago } from "./format";
++import { type RowCondition, type StatusFilter } from "./filter";
++import { ago, clockTime } from "./format";
+ import type { PushSwitch } from "./notifySettings";
+-import type { ThemeChoice, ViewChoice } from "./settings";
++import type { ThemeChoice } from "./settings";
+ import { STATE_WORD } from "./states";
+-import type { StatusFilter } from "./tree";
+ 
+ const THEME_LABEL: Record<ThemeChoice, string> = { auto: "Auto", light: "Light", dark: "Dark" };
+ 
+ export interface HeaderProps {
+   refreshing: boolean;
++  /** 保存してあった一覧を出している。 */
++  fromCache: boolean;
++  /** 選んでいるリポの短い名前か All。狭い画面でだけ出す。 */
++  where: string;
++  /** リポジトリの引き出し。一覧が無い間は null。 */
++  nav: { open: boolean; toggle: () => void } | null;
+   progress: { done: number; total: number };
+   lastSyncAt: number | null;
+   /** 同期が止まっているリポ。 */
+@@ -20,7 +25,7 @@ export interface HeaderProps {
+   user: string | null;
+   installUrl: string | null;
+   push: PushSwitch | null;
+-  /** 通知ベル（更新状態とテーマの間）。 */
++  /** 通知ベル。 */
+   bell: ComponentChildren;
+   theme: ThemeChoice;
+   onTheme: () => void;
+@@ -31,7 +36,7 @@ export interface HeaderProps {
+   onLogout: (() => void) | null;
+ }
+ 
+-/** 1 行: タイトル・更新状態・通知ベル・テーマ・メニュー。取得状況はメニューの中だけ。 */
++/** 1 行: タイトル・更新状態・通知ベル・New Issue・メニュー。取得状況とテーマはメニューの中。 */
+ export function Header(p: HeaderProps) {
+   const [menu, setMenu] = useState(false);
+   const item = (fn: () => void) => () => {
+@@ -41,10 +46,15 @@ export function Header(p: HeaderProps) {
+   const pct = p.progress.total ? Math.round((p.progress.done / p.progress.total) * 100) : 0;
+   return (
+     <header class="top">
++      {p.nav ? (
++        <button type="button" class="btn burger" aria-label="Repositories" aria-expanded={p.nav.open} onClick={p.nav.toggle}>☰</button>
++      ) : null}
+       <b>atomaton hub</b>
+-      <span class="sp" />
++      {p.nav ? <span class="where">{p.where}</span> : null}
+       <span class="upd" role="status">
+-        {p.refreshing ? (
++        {p.refreshing && p.fromCache ? (
++          `Saved ${p.lastSyncAt === null ? "list" : clockTime(p.lastSyncAt)} · checking for updates`
++        ) : p.refreshing ? (
+           <>
+             Updating {p.progress.done}/{p.progress.total}
+             <i style={{ "--pct": `${pct}%` } as Record<string, string>} />
+@@ -55,16 +65,14 @@ export function Header(p: HeaderProps) {
+           `Last updated ${ago(p.now - p.lastSyncAt)}`
+         )}
+       </span>
++      <span class="sp" />
+       {p.stale.length ? (
+         <button type="button" class="btn stale" onClick={p.onStatus} title={p.stale.join(", ")} aria-label={`Not synced: ${p.stale.join(", ")}`}>
+           ⚠ {p.stale.length} not synced
+         </button>
+       ) : null}
+       {p.bell}
+-      <button type="button" class="btn" onClick={p.onTheme} title="Theme (t)" aria-label={`Theme: ${THEME_LABEL[p.theme]}`}>
+-        {THEME_LABEL[p.theme]}
+-      </button>
+-      <button type="button" class="btn" aria-haspopup="dialog" onClick={p.onNewIssue}>New Issue</button>
++      <button type="button" class="btn new-issue" aria-haspopup="dialog" onClick={p.onNewIssue}>New Issue</button>
+       <div class="menu">
+         <button type="button" class="btn" aria-label="Menu" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+         {menu ? (
+@@ -72,6 +80,7 @@ export function Header(p: HeaderProps) {
+             {p.user ? <span class="user">@{p.user}</span> : null}
+             <button type="button" role="menuitem" onClick={item(p.onRefresh)}>Refresh now</button>
+             <button type="button" role="menuitem" onClick={item(p.onStatus)}>Fetch status{p.failedCount ? ` (${p.failedCount} failed)` : ""}</button>
++            <button type="button" role="menuitem" onClick={item(p.onTheme)} title="Theme (t)">Theme: {THEME_LABEL[p.theme]}</button>
+             {p.push ? (
+               <button type="button" role="menuitemcheckbox" aria-checked={p.push.on} onClick={item(p.push.toggle)}>
+                 Receive notifications: {p.push.on ? "On" : "Off"}
+@@ -89,67 +98,37 @@ export function Header(p: HeaderProps) {
+   );
+ }
+ 
+-/** 見出し「N items need your turn」と、リスト / カードの切り替え。 */
+-export function Hero(props: { loading: boolean; needs: number; running: number; view: ViewChoice; onView: (v: ViewChoice) => void }) {
+-  const n = props.needs;
+-  return (
+-    <div class="hero">
+-      <div>
+-        <h1>
+-          {n === 0 ? (
+-            props.loading ? "Checking what needs you…" : "Nothing needs your turn"
+-          ) : (
+-            <>
+-              <span>{n}</span> {n === 1 ? "item needs" : "items need"} your turn
+-            </>
+-          )}
+-        </h1>
+-        <p>{props.running} in progress</p>
+-      </div>
+-      <div class="seg" role="group" aria-label="View">
+-        {(["list", "card"] as const).map((v) => (
+-          <button key={v} type="button" class={props.view === v ? "on" : ""} aria-pressed={props.view === v} onClick={() => props.onView(v)}>
+-            {v === "list" ? "List" : "Card"}
+-          </button>
+-        ))}
+-      </div>
+-    </div>
+-  );
+-}
++const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "running", "open", "done"];
++const KIND_OPTIONS: [RowCondition["kind"], string][] = [["all", "Issues & PRs"], ["issue", "Issues"], ["pr", "PRs"]];
+ 
+-const STATUS_OPTIONS: StatusFilter[] = ["all", "needs", "running"];
+-
+-/** 絞り込みは状態・リポジトリ・検索。 */
++/** 行の絞り込み（状態・種類・完了を隠す）と検索。リポジトリは左の一覧で選ぶ。 */
+ export function FilterBar(props: {
+-  filter: Filter;
+-  status: StatusFilter;
++  q: string;
++  condition: RowCondition;
+   counts: Record<StatusFilter, number>;
+-  repos: string[];
+-  onChange: (f: Filter) => void;
+-  onStatus: (s: StatusFilter) => void;
++  onQuery: (q: string) => void;
++  onCondition: (c: RowCondition) => void;
++  /** 何も絞っていなければ null。 */
++  onClear: (() => void) | null;
+   searchRef: Ref<HTMLInputElement>;
+ }) {
+-  const f = props.filter;
++  const c = props.condition;
++  const chip = (key: string, on: boolean, label: string, next: Partial<RowCondition>) => (
++    <button key={key} type="button" class="chip" aria-pressed={on} onClick={() => props.onCondition({ ...c, ...next })}>
++      {label}
++    </button>
++  );
+   return (
+-    <div class="fl">
+-      <div class="seg" role="group" aria-label="Status">
+-        {STATUS_OPTIONS.map((s) => (
+-          <button key={s} type="button" class={props.status === s ? "on" : ""} aria-pressed={props.status === s} onClick={() => props.onStatus(s)}>
+-            {s === "all" ? "All" : STATE_WORD[s]} {props.counts[s]}
+-          </button>
+-        ))}
++    <div class="fl" role="group" aria-label="Filters">
++      <div class="chips" role="group" aria-label="Status">
++        <span aria-hidden="true">Status</span>
++        {STATUS_OPTIONS.map((s) => chip(s, c.status === s, `${s === "all" ? "All" : STATE_WORD[s]} ${props.counts[s]}`, { status: s }))}
+       </div>
+-      <details class="repo-filter">
+-        <summary>Repository{f.repos.length ? ` (${f.repos.length})` : ""}</summary>
+-        <div class="pop">
+-          {props.repos.map((r) => (
+-            <label key={r}>
+-              <input type="checkbox" checked={f.repos.includes(r)} onChange={() => props.onChange({ ...f, repos: toggle(f.repos, r) })} />
+-              {r}
+-            </label>
+-          ))}
+-        </div>
+-      </details>
++      <div class="chips" role="group" aria-label="Type">
++        <span aria-hidden="true">Type</span>
++        {KIND_OPTIONS.map(([kind, label]) => chip(kind, c.kind === kind, label, { kind }))}
++      </div>
++      {chip("hideDone", c.hideDone, "Hide done", { hideDone: !c.hideDone })}
+       <input
+         ref={props.searchRef}
+         class="q"
+@@ -157,33 +136,10 @@ export function FilterBar(props: {
+         name="q"
+         placeholder="Search title, #number, repo, agent, author"
+         aria-label="Search"
+-        value={f.q}
+-        onInput={(e) => props.onChange({ ...f, q: (e.currentTarget as HTMLInputElement).value })}
++        value={props.q}
++        onInput={(e) => props.onQuery((e.currentTarget as HTMLInputElement).value)}
+       />
+-      {isFilterActive(f) || props.status !== "all" ? (
+-        <button type="button" class="btn" onClick={() => { props.onChange({ repos: [], q: "" }); props.onStatus("all"); }}>Clear</button>
+-      ) : null}
+-    </div>
+-  );
+-}
+-
+-export type Bulk = "collapse" | "expand" | "expandNoPr";
+-
+-const BULK_BUTTONS: [Bulk, string][] = [
+-  ["collapse", "Collapse all"],
+-  ["expand", "Expand all"],
+-  ["expandNoPr", "Expand all except PRs"],
+-];
+-
+-/** 一覧全体の開閉。押した直後だけ選択中に見え、手で開閉すると解ける。 */
+-export function Tools(props: { bulk: Bulk | null; onBulk: (b: Bulk) => void }) {
+-  return (
+-    <div class="tools" role="group" aria-label="Expand or collapse">
+-      {BULK_BUTTONS.map(([b, label]) => (
+-        <button key={b} type="button" class={`tb${props.bulk === b ? " on" : ""}`} aria-pressed={props.bulk === b} onClick={() => props.onBulk(b)}>
+-          {label}
+-        </button>
+-      ))}
++      {props.onClear ? <button type="button" class="btn" onClick={props.onClear}>Clear</button> : null}
+     </div>
+   );
+ }
+diff --git a/src/ui/README.md b/src/ui/README.md
+index 82c40d54..ff6dc9df 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -1,14 +1,14 @@
+ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何件あるか分かる」1 画面。表示文言はすべて英語（コメントと README は日本語のまま）。
+ 
+ - `App.tsx` 状態・キー操作・hash の同期。`source`（ストア）と `auth` を props で受ける。
+-- 画面は上から、ヘッダー 1 行（`Header.tsx`。更新状態・テーマ・メニュー ⋯。通知ベルは `Notifications.tsx`）、見出し「N items need your turn」と List | Card の切り替え（`Hero`）、絞り込み（状態・リポジトリ・検索。`FilterBar`）、本体。
+-- 本体は `Views.tsx`。`ListView` はリポごとの見出しと入れ子のツリー、`CardView` はリポ 1 つにつき 1 枚（needs があれば橙の枠、無ければ小さな灰色のカード）。選んだ表示は `settings.ts` の `loadView` / `saveView`（localStorage `hub.view`、既定は list）。
+-- 開閉は `tree.ts`。needs を含む枝だけ開き、残りは畳んで「2 children · 1 PR」のような要約を出す。PR は既定で畳み、PR 自身か配下が needs のときだけ出す（親の紫の「N PR」ラベルで開閉）。検索・状態の絞り込み中は全部開く。手で開閉した分は `overrides`（行）と `prs`（親ごとの PR）で、取得の差し替えでは触らない。一覧の右上の Collapse all / Expand all / Expand all except PRs（`Tools`）はこの 2 つを一括で置き換える。見た目は親 Issue とその配下を 1 枚の枠にまとめる（`Views.tsx` の `Group`）。既定の状態フィルタは Needs you。
++- 画面は上から、ヘッダー 1 行（`Header.tsx`。更新状態・通知ベル `Notifications.tsx`・New Issue・メニュー ⋯。テーマはメニューの中と `t` キー）、その下に左のリポジトリ一覧（`RepoNav.tsx`）と本体。狭い画面（600px 以下）では一覧はヘッダーの ☰ で開く引き出しになる。
++- 本体は絞り込み（状態・種類・Hide done・検索。`Header.tsx` の `FilterBar`）と、リポ 1 つにつき 1 枚のカード（`Views.tsx` の `Cards`）。リポジトリは左の一覧で 1 つか All を選び、URL hash `#repo=owner/name` に残る。カードは needs があるか選んでいるときに開き、見出しの三角で開閉する。
++- 開閉は `tree.ts`。needs を含む枝だけ開き、残りは畳んで子の進み具合「1/4 done」と PR の件数を出す。PR は既定で畳み、PR 自身か配下が needs のときだけ出す（親の紫の「N PR」ラベルで開閉）。検索・状態・種類・Hide done で絞っている間は全部開く（リポジトリを選ぶのは絞り込みに数えない）。手で開閉した分は `overrides`（行とカード）と `prs`（親ごとの PR）で、取得の差し替えでは触らない。既定の状態は All。
+ - 行（`Rows.tsx` の `Row`）を押すと、その場で詳細（`Details`）と配下の行が開閉する（アコーディオン）。番号は行の先頭。題名のリンクだけが GitHub を新しいタブで開く。更新から 1 日を超えた日付は赤（`derive.isOutdated`）。エージェント名は作業中（`agentLive`）のときだけ出す。
+-- Issue の作成は、ヘッダー右上の「New Issue」（`NewIssueDialog.tsx` でリポジトリを選ぶ）と、リポ見出し・カードの「+」リンク。どちらも GitHub 標準の作成画面を新しいタブで開くだけで、API は呼ばない。
+-- 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。リポ 1 つの取得失敗はバナーを積まず、メニューの「Fetch status」とリポ見出しの注記に出す。一覧（または利用者の確認）の失敗だけは理由をバナーに出す。
+-- 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Updating n/m」を出し、無いときだけ骨組み（`Skeleton`）。
++- Issue の作成は、ヘッダー右上の「New Issue」（`NewIssueDialog.tsx` でリポジトリを選ぶ。狭い画面では出さない）と、カード見出しの「+ Issue」リンク。どちらも GitHub 標準の作成画面を新しいタブで開くだけで、API は呼ばない。
++- 取得状況・ヘルプ・リポジトリの追加・ログアウトはメニューから（`Panels.tsx`）。リポ 1 つの取得失敗はバナーを積まず、メニューの「Fetch status」とカード見出しの注記に出す。一覧（または利用者の確認）の失敗だけは理由をバナーに出す。
++- 取得中は `StoreState.refreshing` / `fromCache` / `changed` に従う。保存値があればそれを出したまま「Saved HH:MM · checking for updates」を出し（普段の取り直しは「Updating n/m」）、無いときだけ骨組み（`Skeleton`）。
+ - 通知のオン・オフ（メニュー ⋯）と、自分が作った根 Issue の行の Follow / Following（押すと外れる）は `notifySettings.ts`。失敗はバナーに出す。
+-- `filter.ts` 絞り込み（検索とリポジトリ）と URL hash の往復。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
++- `filter.ts` 絞り込み（検索・リポジトリ・行の条件）と URL hash の往復。条件に合わない行は出さず、下に合う行がある親だけ薄く出す（`tree.ts` の `filterGroups`）。`states.ts` 状態の語（Needs you / In progress / Open / Done）はここだけ。
+ - `source.ts` UI が見るストアの形。`src/data` の公開 API と同じ。
+ - 他リポ由来の文字列はテキストノードでだけ描く。リンク先は `derive.nodeUrl` / `derive.newIssueUrl` が作った URL だけ。
+diff --git a/src/ui/RepoNav.tsx b/src/ui/RepoNav.tsx
+new file mode 100644
+index 00000000..e40ee0f5
+--- /dev/null
++++ b/src/ui/RepoNav.tsx
+@@ -0,0 +1,42 @@
++import { repoShort } from "./format";
++import { STATE_WORD } from "./states";
++
++export interface NavRepo {
++  repo: string;
++  needs: number;
++}
++
++/** リポジトリの一覧。広い画面では左の列、狭い画面ではヘッダーのボタンで開く引き出し。 */
++export function RepoNav(props: {
++  repos: NavRepo[];
++  /** 選んでいるリポ。空なら All。 */
++  picked: string[];
++  open: boolean;
++  onPick: (repo: string | null) => void;
++  onClose: () => void;
++}) {
++  const all = props.repos.reduce((n, r) => n + r.needs, 0);
++  const item = (repo: string | null, label: string, needs: number) => {
++    const current = repo === null ? props.picked.length === 0 : props.picked.includes(repo);
++    return (
++      <li key={repo ?? ""}>
++        <button type="button" aria-current={current ? "true" : undefined} title={repo ?? undefined} onClick={() => props.onPick(repo)}>
++          <span class="name">{label}</span>
++          {needs ? <em class={`pl${repo === null ? " plain" : " n"}`}>{STATE_WORD.needs} {needs}</em> : null}
++        </button>
++      </li>
++    );
++  };
++  return (
++    <>
++      {props.open ? <div class="scrim" onClick={props.onClose} /> : null}
++      <nav class={`side${props.open ? " open" : ""}`} aria-label="Repositories">
++        <h2>Repositories ({props.repos.length})</h2>
++        <ul>
++          {item(null, "All", all)}
++          {props.repos.map((r) => item(r.repo, repoShort(r.repo), r.needs))}
++        </ul>
++      </nav>
++    </>
++  );
++}
+diff --git a/src/ui/Rows.tsx b/src/ui/Rows.tsx
+index 4fb01a43..cdda8d6e 100644
+--- a/src/ui/Rows.tsx
++++ b/src/ui/Rows.tsx
+@@ -4,7 +4,7 @@ import type { State } from "../model/types";
+ import { ago, repoShort, shortAge } from "./format";
+ import type { Follows } from "./notifySettings";
+ import { STATE_WORD } from "./states";
+-import { childCounts, countEntries, issueLabel, prLabel, rootKey, type Counts, type TreeItem } from "./tree";
++import { childCounts, countEntries, prLabel, rootKey, type Counts, type TreeItem } from "./tree";
+ 
+ /** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先は repo/kind/number から作った URL だけ。 */
+ export function ExtLink(props: { href: string; class?: string; title?: string; onClick?: (e: MouseEvent) => void; children: ComponentChildren }) {
+@@ -15,38 +15,26 @@ export function ExtLink(props: { href: string; class?: string; title?: string; o
+   );
+ }
+ 
+-/** 状態の形。色だけに頼らないため、語と形を必ず一緒に出す。 */
++/** 状態の形。色だけに頼らないよう形を状態ごとに変え、読み上げには状態の語を付ける。 */
+ function StateIcon({ state }: { state: State }) {
+-  switch (state) {
+-    case "needs":
+-      return (
+-        <svg viewBox="0 0 16 16" aria-hidden="true">
++  const ring = <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />;
++  return (
++    <svg viewBox="0 0 16 16" role="img" aria-label={STATE_WORD[state]}>
++      {state === "needs" ? (
++        <>
+           <rect x="2" y="2" width="12" height="12" rx="2" fill="currentColor" />
+-          <rect x="7.2" y="4.5" width="1.6" height="4.6" fill="var(--bg)" />
+-          <rect x="7.2" y="10.4" width="1.6" height="1.6" fill="var(--bg)" />
+-        </svg>
+-      );
+-    case "running":
+-      return (
+-        <svg viewBox="0 0 16 16" aria-hidden="true">
+-          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+-          <path d="M8 8V4.5" stroke="currentColor" stroke-width="1.8" />
+-        </svg>
+-      );
+-    case "done":
+-      return (
+-        <svg viewBox="0 0 16 16" aria-hidden="true">
+-          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+-          <path d="m5.5 8.2 1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6" />
+-        </svg>
+-      );
+-    default:
+-      return (
+-        <svg viewBox="0 0 16 16" aria-hidden="true">
+-          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+-        </svg>
+-      );
+-  }
++          <rect x="7.2" y="4.5" width="1.6" height="4.6" fill="var(--sf)" />
++          <rect x="7.2" y="10.4" width="1.6" height="1.6" fill="var(--sf)" />
++        </>
++      ) : (
++        <>
++          {ring}
++          {state === "running" ? <path d="M8 8V4.5" stroke="currentColor" stroke-width="1.8" /> : null}
++          {state === "done" ? <path d="m5.5 8.2 1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6" /> : null}
++        </>
++      )}
++    </svg>
++  );
+ }
+ 
+ function Chevron(props: { item: TreeItem; onToggle?: (key: string) => void }) {
+@@ -82,33 +70,30 @@ export function PrTag(props: { children?: ComponentChildren }) {
+   );
+ }
+ 
+-/** 行の補足。畳んでいる間は子の数、開いている間は作業中のエージェントと PR の件数。 */
+-function Note(props: { item: TreeItem; onTogglePrs?: (key: string) => void }) {
++/** 行の補足。子 Issue の進み具合と、畳んでいる間は PR の件数、開いている間は作業中のエージェントと PR の開閉。 */
++function Note(props: { item: TreeItem; onTogglePrs: (key: string) => void }) {
+   const { item } = props;
+   const e = item.entry!;
++  const progress = e.progress.total ? <span>{e.progress.done}/{e.progress.total} done</span> : null;
+   if (item.hasChildren && !item.expanded) {
+-    const { issues, prs } = childCounts(e);
++    const { prs } = childCounts(e);
+     return (
+       <>
+-        {issues ? issueLabel(issues) : null}
++        {progress}
+         {prs ? <PrTag>{prLabel(prs)}</PrTag> : null}
+       </>
+     );
+   }
+-  const agent = e.node.agentLive && e.node.agent ? `${e.node.agent} working` : "";
+-  const toggle = props.onTogglePrs;
+   const pressed = item.hiddenPrs === 0;
+-  const prTag = item.prs === 0 ? null : toggle ? (
+-    <button type="button" class="prb" aria-pressed={pressed} aria-label={`${pressed ? "Hide" : "Show"} ${prLabel(item.prs)}`} onClick={(ev) => { ev.stopPropagation(); toggle(item.key); }}>
+-      <PrTag>{prLabel(item.prs)}</PrTag>
+-    </button>
+-  ) : (
+-    <PrTag>{prLabel(item.prs)}</PrTag>
+-  );
+   return (
+     <>
+-      {agent}
+-      {prTag}
++      {progress}
++      {e.node.agentLive && e.node.agent ? <span>{e.node.agent} working</span> : null}
++      {item.prs ? (
++        <button type="button" class="prb" aria-pressed={pressed} aria-label={`${pressed ? "Hide" : "Show"} ${prLabel(item.prs)}`} onClick={(ev) => { ev.stopPropagation(); props.onTogglePrs(item.key); }}>
++          <PrTag>{prLabel(item.prs)}</PrTag>
++        </button>
++      ) : null}
+     </>
+   );
+ }
+@@ -135,7 +120,7 @@ function FollowButton(props: { follows: Follows; rootKey: string; number: number
+ 
+ export function Row(props: {
+   item: TreeItem;
+-  /** 行を左へ寄せる段数（リスト表示ではリポ行の下が 1 段目なので 1 を引く）。 */
++  /** 字下げの段数。カードの直下が 0。 */
+   level: number;
+   now: number;
+   selected: boolean;
+@@ -154,7 +139,7 @@ export function Row(props: {
+   const ownRoot = props.level === 0 && n.kind === "issue" && follows?.author === n.author;
+   return (
+     <div
+-      class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}`}
++      class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}${e.faded ? " faded" : ""}`}
+       data-key={item.key}
+       role="button"
+       tabIndex={0}
+@@ -171,17 +156,19 @@ export function Row(props: {
+       <span class="ic">
+         <StateIcon state={n.state} />
+       </span>
+-      <span class="mn">
++      <span class="lead">
+         {Array.from({ length: props.level }, (_, i) => <i class="g" key={i} />)}
+         <Chevron item={item} onToggle={props.onToggle} />
+         <span class="ref">#{n.number}</span>
++      </span>
++      <span class="mn">
++        <ExtLink class="t" title={n.title} href={nodeUrl(item.repo, n)} onClick={(ev) => ev.stopPropagation()}>{n.title}</ExtLink>
+         {props.changed.has(changedKey(item.repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
+         {n.kind === "pr" ? <PrTag /> : null}
+-        <ExtLink class="t" title={n.title} href={nodeUrl(item.repo, n)} onClick={(ev) => ev.stopPropagation()}>{n.title}</ExtLink>
+       </span>
+       <span class="rt">
+         {follows && ownRoot ? <FollowButton follows={follows} rootKey={rootKey(item.repo, n)} number={n.number} /> : null}
+-        <span class="st">{STATE_WORD[n.state]}</span>
++        {n.state === "needs" ? <span class="st">{STATE_WORD.needs}</span> : null}
+         <span class="nt"><Note item={item} onTogglePrs={props.onTogglePrs} /></span>
+         <span class={`ag${isOutdated(n, props.now) ? " old" : ""}`}>{shortAge(props.now - n.updatedAt)}</span>
+       </span>
+@@ -216,45 +203,41 @@ export function Details(props: { itemKey: string; entry: TreeEntry; now: number
+   );
+ }
+ 
+-/** リポの見出し。件数は小さなピルで、状態の語つき。 */
++/** カードの見出し。件数は状態の語つきの小さなピル。 */
+ export function RepoHead(props: {
+-  repo: string;
++  item: TreeItem;
+   counts: Counts;
+-  item?: TreeItem;
+-  selected?: boolean;
++  selected: boolean;
+   /** 取得に失敗して前回のデータを出している。最後に取れた時刻（無ければ null）。 */
+   failedAt?: number | null;
+   /** 本文がまだ届いていない。件数の代わりに読み込み中と出す。 */
+   loading: boolean;
+   now: number;
+-  onToggle?: (key: string) => void;
++  onToggle: (key: string) => void;
+ }) {
+   const c = props.counts;
+   const { item } = props;
+-  const quiet = !!item && !props.loading && c.needs === 0 && !item.expanded;
++  const { repo } = item;
+   return (
+     <div
+-      class={`rh${props.selected ? " selected" : ""}${item && props.onToggle ? " clickable" : ""}${quiet ? " quiet" : ""}`}
+-      data-key={item?.key}
++      class={`rh${props.selected ? " selected" : ""}`}
++      data-key={item.key}
+       // リンクの click は開閉に数えない。伝播は止めず、document 側で拾う処理には届かせる。
+-      onClick={item && props.onToggle ? (ev) => (ev.target as Element).closest("a") || props.onToggle!(item.key) : undefined}
++      onClick={(ev) => (ev.target as Element).closest("a") || props.onToggle(item.key)}
+     >
+-      {item ? <Chevron item={item} onToggle={props.onToggle} /> : null}
+-      <h2 class="rn" title={props.repo}>{repoShort(props.repo)}</h2>
+-      {/* 文字を持たせない。見出しの読みは名前と件数だけにする。 */}
+-      <a class="ni" href={newIssueUrl(props.repo)} target="_blank" rel="noopener noreferrer" aria-label={`New Issue in ${props.repo}`} title="New Issue">
+-        <svg viewBox="0 0 16 16" aria-hidden="true">
+-          <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+-        </svg>
+-      </a>
+-      <span class="pls">
+-        {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
+-        {c.running ? <em class="pl">{STATE_WORD.running} {c.running}</em> : null}
+-        {props.failedAt !== undefined ? (
+-          <em class="pl warn">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
+-        ) : null}
++      <Chevron item={item} onToggle={props.onToggle} />
++      <h2 class="rn" title={repo}>{repoShort(repo)}</h2>
++      <span class="meta">
++        <span class="pls">
++          {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
++          {c.running ? <em class="pl">{STATE_WORD.running} {c.running}</em> : null}
++          {props.failedAt !== undefined ? (
++            <em class="pl warn">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
++          ) : null}
++        </span>
++        <span class="cnt">{props.loading ? "Loading…" : `${c.total} ${c.total === 1 ? "item" : "items"}`}</span>
+       </span>
+-      <span class="cnt">{props.loading ? "Loading…" : `${quiet ? "Nothing needs you · " : ""}${c.total} ${c.total === 1 ? "item" : "items"}`}</span>
++      <a class="ni" href={newIssueUrl(repo)} target="_blank" rel="noopener noreferrer" aria-label={`New Issue in ${repo}`}>+ Issue</a>
+     </div>
+   );
+ }
+diff --git a/src/ui/Views.tsx b/src/ui/Views.tsx
+index 53bee997..c61bf2c5 100644
+--- a/src/ui/Views.tsx
++++ b/src/ui/Views.tsx
+@@ -2,9 +2,13 @@ import { Fragment } from "preact";
+ import type { RepoGroup } from "../model/derive";
+ import type { Follows } from "./notifySettings";
+ import { Details, RepoHead, Row } from "./Rows";
+-import { countEntries, flattenEntries, groupRoots, repoKey, type TreeItem } from "./tree";
++import { countEntries, type TreeItem } from "./tree";
+ 
+-interface Shared {
++interface Props {
++  /** カードにするリポと行（絞り込み後）。items はリポ行に続けてその中身が並ぶ。 */
++  items: TreeItem[];
++  /** 絞り込み前のリポ。見出しの件数はここから数える。 */
++  all: RepoGroup[];
+   now: number;
+   selectedKey: string | null;
+   changed: ReadonlySet<string>;
+@@ -20,72 +24,29 @@ interface Shared {
+   loading: ReadonlySet<string>;
+ }
+ 
+-/** 親 Issue とその配下で 1 枚。needs を含めば橙の枠、全部 done なら破線。 */
+-function Group(props: Shared & { items: TreeItem[]; level: number }) {
+-  const root = props.items[0];
+-  const cls = root.aggregate === "needs" ? " hot" : root.aggregate === "done" ? " dn" : "";
+-  return (
+-    <div class={`group${cls}`}>
+-      {props.items.map((it) => {
+-        const open = props.opened.has(it.key);
+-        return (
+-          <Fragment key={it.key}>
+-            <Row item={it} level={it.depth - props.level} now={props.now} selected={props.selectedKey === it.key} open={open} changed={props.changed} onActivate={props.onActivate} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} follows={props.follows} />
+-            {open ? <Details itemKey={it.key} entry={it.entry!} now={props.now} /> : null}
+-          </Fragment>
+-        );
+-      })}
+-    </div>
+-  );
+-}
+-
+-/** リスト表示: リポごとの見出しと、その下のグループ。 */
+-export function ListView(props: Shared & { groups: RepoGroup[]; items: TreeItem[] }) {
+-  const groups = new Map(props.groups.map((g) => [repoKey(g.repo), g]));
+-  const sections: { head: TreeItem; body: TreeItem[] }[] = [];
++/** リポ 1 つにつき 1 枚のカード。 */
++export function Cards(props: Props) {
++  const cards: { head: TreeItem; body: TreeItem[] }[] = [];
+   for (const it of props.items) {
+-    if (it.entry) sections[sections.length - 1].body.push(it);
+-    else sections.push({ head: it, body: [] });
++    if (it.entry) cards[cards.length - 1].body.push(it);
++    else cards.push({ head: it, body: [] });
+   }
+-  return (
+-    <div class="list">
+-      {sections.map(({ head, body }) => {
+-        const g = groups.get(head.key)!;
+-        const counts = countEntries(g.trees);
+-        return (
+-          <section key={head.key} class={`repo${counts.needs > 0 ? " hot" : ""}`}>
+-            <RepoHead loading={props.loading.has(head.repo)} repo={head.repo} counts={counts} item={head} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
+-            {groupRoots(body, 1).map((items) => (
+-              items.length ? <Group key={items[0].key} {...props} items={items} level={1} /> : null
+-            ))}
+-          </section>
+-        );
+-      })}
+-    </div>
+-  );
+-}
+-
+-/** カード表示: リポ 1 つにつき 1 枚。needs があれば橙の枠、無ければ小さな灰色のカード。 */
+-export function CardView(props: Shared & { groups: RepoGroup[]; overrides: Record<string, boolean>; prs: Record<string, boolean>; expandAll: boolean }) {
+   return (
+     <div class="cards">
+-      {props.groups.map((g) => {
+-        const counts = countEntries(g.trees);
+-        const urgent = counts.needs > 0;
+-        // 「Expand all」はリポの上書きで開くので、それも畳まない理由にする。
+-        const calm = !urgent && !props.expandAll && props.overrides[repoKey(g.repo)] !== true;
+-        const items = calm ? [] : flattenEntries(g.repo, g.trees, props.overrides, props.expandAll, 0, null, props.prs);
+-        return (
+-          <section key={g.repo} class={`card${urgent ? " u" : calm ? " calm-card" : ""}`} aria-label={g.repo}>
+-            <RepoHead loading={props.loading.has(g.repo)} repo={g.repo} counts={counts} failedAt={props.failedAt.get(g.repo)} now={props.now} />
+-            {props.loading.has(g.repo) ? null : calm ? (
+-              <p class="calm">Nothing needs you · {counts.total} {counts.total === 1 ? "item" : "items"}</p>
+-            ) : (
+-              groupRoots(items, 0).map((gi) => <Group key={gi[0].key} {...props} items={gi} level={0} />)
+-            )}
+-          </section>
+-        );
+-      })}
++      {cards.map(({ head, body }) => (
++        <section key={head.key} class="card" aria-label={head.repo}>
++          <RepoHead item={head} counts={countEntries(props.all.find((g) => g.repo === head.repo)!.trees)} loading={props.loading.has(head.repo)} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
++          {body.map((it) => {
++            const open = props.opened.has(it.key);
++            return (
++              <Fragment key={it.key}>
++                <Row item={it} level={it.depth - 1} now={props.now} selected={props.selectedKey === it.key} open={open} changed={props.changed} onActivate={props.onActivate} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} follows={props.follows} />
++                {open ? <Details itemKey={it.key} entry={it.entry!} now={props.now} /> : null}
++              </Fragment>
++            );
++          })}
++        </section>
++      ))}
+     </div>
+   );
+ }
+diff --git a/src/ui/filter.test.ts b/src/ui/filter.test.ts
+index 45a1ac4f..d539f974 100644
+--- a/src/ui/filter.test.ts
++++ b/src/ui/filter.test.ts
+@@ -1,8 +1,9 @@
+ import { describe, expect, it } from "vitest";
+ import { buildQueue, buildTrees } from "../model/derive";
+ import { demoSnapshots } from "./fixtures/demo";
+-import { EMPTY_FILTER, type Filter, matchesFilter, parseHash, serializeHash } from "./filter";
+-import { childSummary, filterGroups, flattenTree } from "./tree";
++import { ANY_ROW, EMPTY_FILTER, type Filter, matchesFilter, parseHash, type RowCondition, serializeHash } from "./filter";
++import type { Node, State } from "../model/types";
++import { filterGroups, flattenTree } from "./tree";
+ 
+ const NOW = 1_800_000_000_000;
+ const snaps = demoSnapshots(NOW);
+@@ -67,12 +68,6 @@ describe("ツリー", () => {
+     expect(flattenTree(groups, { "acme/widgets#issue1": false }).some((i) => i.key === "acme/widgets#issue2")).toBe(false);
+     expect(flattenTree(groups, {}, true).some((i) => i.key === "acme/legacy#issue7")).toBe(true);
+   });
+-  it("畳んだ行の要約は直下の子 Issue と PR の数", () => {
+-    const e = (key: string) => flattenTree(groups, {}, true).find((i) => i.key === key)!.entry!;
+-    expect(childSummary(e("acme/widgets#issue1"))).toBe("4 children");
+-    expect(childSummary(e("acme/widgets#issue5"))).toBe("1 PR");
+-    expect(childSummary(e("acme/widgets#issue3"))).toBe("");
+-  });
+   it("絞り込みは一致したノードとその祖先を残す", () => {
+     const only = filterGroups(groups, { ...EMPTY_FILTER, q: "waiting" });
+     const keys = flattenTree(only, {}, true).map((i) => i.key);
+@@ -82,7 +77,53 @@ describe("ツリー", () => {
+     expect(keys).not.toContain("acme/legacy#issue7");
+   });
+   it("状態の絞り込みはその状態のノードと祖先を残す", () => {
+-    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, "running"), {}, true).map((i) => i.key);
++    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, { ...ANY_ROW, status: "running" }), {}, true).map((i) => i.key);
+     expect(keys).toEqual(["repo:acme/api-gateway-service", "acme/api-gateway-service#issue12", "repo:acme/widgets", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
+   });
+ });
++
++describe("条件に合う行だけを出す", () => {
++  const node = (number: number, kind: Node["kind"], state: State, children: Node[] = []): Node => ({
++    kind, number, title: `t${number}`, state, updatedAt: NOW - number, author: null, agent: null, agentLive: false, commenters: [], children,
++  });
++  const groups = buildTrees([
++    {
++      version: 1, repo: "o/r", source: "data.json", fetchedAt: NOW,
++      roots: [
++        node(1, "issue", "done", [node(2, "issue", "needs"), node(3, "issue", "done")]),
++        node(4, "issue", "needs", [node(5, "pr", "done"), node(6, "pr", "open")]),
++        node(7, "issue", "open", [node(8, "issue", "running")]),
++      ],
++    },
++  ]);
++  /** 出る行を上から順に。薄く出る行は括弧つき、段の深さは「-」。 */
++  const rows = (cond: Partial<RowCondition>, q = "") =>
++    flattenTree(filterGroups(groups, { ...EMPTY_FILTER, q }, { ...ANY_ROW, ...cond }), {}, true)
++      .filter((i) => i.entry)
++      .map((i) => {
++        const n = `#${i.entry!.node.number}`;
++        return "-".repeat(i.depth - 1) + (i.entry!.faded ? `(${n})` : n);
++      });
++
++  it("条件が無ければ全部の行が出る", () => {
++    expect(rows({})).toEqual(["#1", "-#2", "-#3", "#4", "-#6", "-#5", "#7", "-#8"]);
++  });
++  it("状態「要対応」では完了の行は出ない（子の位置を示す親だけ薄く残る）", () => {
++    expect(rows({ status: "needs" })).toEqual(["(#1)", "-#2", "#4"]);
++  });
++  it("親が条件に合わず子が合うとき、親は薄く出る", () => {
++    expect(rows({ status: "running" })).toEqual(["(#7)", "-#8"]);
++    expect(rows({}, "t8")).toEqual(["(#7)", "-#8"]);
++  });
++  it("未着手と完了でも絞れる", () => {
++    expect(rows({ status: "open" })).toEqual(["(#4)", "-#6", "#7"]);
++    expect(rows({ status: "done" })).toEqual(["#1", "-#3", "(#4)", "-#5"]);
++  });
++  it("種類と「完了を隠す」も同じ規則", () => {
++    expect(rows({ kind: "pr" })).toEqual(["(#4)", "-#6", "-#5"]);
++    expect(rows({ kind: "issue" })).toEqual(["#1", "-#2", "-#3", "#4", "#7", "-#8"]);
++    expect(rows({ hideDone: true })).toEqual(["(#1)", "-#2", "#4", "-#6", "#7", "-#8"]);
++    expect(rows({ kind: "pr", hideDone: true })).toEqual(["(#4)", "-#6"]);
++    expect(rows({ kind: "issue", hideDone: true, status: "needs" })).toEqual(["(#1)", "-#2", "#4"]);
++  });
++});
+diff --git a/src/ui/filter.ts b/src/ui/filter.ts
+index 8016d6b7..5eaaf4b4 100644
+--- a/src/ui/filter.ts
++++ b/src/ui/filter.ts
+@@ -1,6 +1,6 @@
+-import type { Node } from "../model/types";
++import type { Node, State } from "../model/types";
+ 
+-/** 絞り込みは検索とリポジトリだけ。 */
++/** 検索とリポジトリの絞り込み。URL の hash に残すのはこの 2 つ。 */
+ export interface Filter {
+   repos: string[];
+   q: string;
+@@ -25,6 +25,21 @@ export function parseHash(hash: string): Filter {
+   return { repos: (p.get("repo") ?? "").split(",").filter(Boolean), q: p.get("q") ?? "" };
+ }
+ 
++// ---- 行の条件（状態・種類・完了を隠す）
++
++export type StatusFilter = "all" | State;
++
++export interface RowCondition {
++  status: StatusFilter;
++  kind: "all" | Node["kind"];
++  hideDone: boolean;
++}
++
++export const ANY_ROW: RowCondition = { status: "all", kind: "all", hideDone: false };
++
++export const matchesCondition = (n: Node, c: RowCondition): boolean =>
++  (c.status === "all" || n.state === c.status) && (c.kind === "all" || n.kind === c.kind) && !(c.hideDone && n.state === "done");
++
+ // ---- 一致判定
+ 
+ export interface Filterable {
+@@ -40,7 +55,3 @@ export function matchesFilter(item: Filterable, f: Filter): boolean {
+   const hay = `${n.title} #${n.number} ${item.repo} ${n.agent ?? ""} ${n.author ?? ""}`.toLowerCase();
+   return tokens.every((t) => hay.includes(t));
+ }
+-
+-export function toggle<T>(list: T[], v: T): T[] {
+-  return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+-}
+diff --git a/src/ui/format.ts b/src/ui/format.ts
+index 11ee1d16..b5a965a6 100644
+--- a/src/ui/format.ts
++++ b/src/ui/format.ts
+@@ -19,4 +19,7 @@ export function ago(ms: number): string {
+   return `${Math.floor(h / 24)}d ago`;
+ }
+ 
++/** 時刻を 12:04 の形で。 */
++export const clockTime = (ms: number): string => new Date(ms).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
++
+ export const repoShort = (repo: string): string => repo.slice(repo.indexOf("/") + 1);
+diff --git a/src/ui/settings.ts b/src/ui/settings.ts
+index 6e028939..5f8ca72d 100644
+--- a/src/ui/settings.ts
++++ b/src/ui/settings.ts
+@@ -1,5 +1,4 @@
+ const THEME_KEY = "hub.theme";
+-const VIEW_KEY = "hub.view";
+ 
+ export type ThemeChoice = "auto" | "light" | "dark";
+ 
+@@ -20,13 +19,3 @@ export function applyTheme(t: ThemeChoice): void {
+   if (t === "auto") delete document.documentElement.dataset.theme;
+   else document.documentElement.dataset.theme = t;
+ }
+-
+-export type ViewChoice = "list" | "card";
+-
+-export function loadView(): ViewChoice {
+-  return localStorage.getItem(VIEW_KEY) === "card" ? "card" : "list";
+-}
+-
+-export function saveView(v: ViewChoice): void {
+-  localStorage.setItem(VIEW_KEY, v);
+-}
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 4b9dd86c..94677548 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -27,7 +27,19 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .btn:hover { background: var(--bg2); }
+ .primary { background: var(--tx); color: var(--bg); border: 1px solid var(--tx); border-radius: 6px; padding: 6px 14px; font-weight: 700; }
+ 
+-.app { max-width: 920px; margin: 0 auto; }
++.body { display: flex; align-items: stretch; min-height: calc(100vh - 52px); }
++main { flex: 1; min-width: 0; }
++
++/* リポジトリの一覧 */
++.side { flex: 0 0 232px; padding: 14px 10px; background: var(--sf); border-right: 1px solid var(--ln); }
++.side h2 { font-size: 12px; color: var(--tx2); padding: 0 8px 10px; }
++.side ul { list-style: none; margin: 0; padding: 0; }
++.side li button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; text-align: left; }
++.side li button:hover, .side li button[aria-current] { background: var(--bg2); }
++.side li button[aria-current] .name { font-weight: 700; }
++.side .name { min-width: 0; overflow-wrap: anywhere; }
++.side .pl.plain { background: none; border-color: transparent; padding: 0; }
++.burger, .where, .scrim { display: none; }
+ 
+ /* ヘッダー */
+ .top { display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--ln); }
+@@ -45,75 +57,58 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .banners:empty { display: none; }
+ .banner { display: flex; gap: 10px; align-items: center; padding: 8px 20px; border-bottom: 1px solid var(--ln); background: var(--ndbg); color: var(--nd); }
+ 
+-/* 見出しと絞り込み */
+-.hero { display: flex; align-items: flex-start; gap: 16px; padding: 20px 20px 12px; }
+-.hero > div:first-child { flex: 1; min-width: 0; }
+-.hero h1 { font-size: 24px; line-height: 1.3; font-weight: 700; }
+-.hero h1 span { color: var(--nd); }
+-.hero p { color: var(--tx2); margin-top: 2px; }
+-.fl { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 12px; border-bottom: 1px solid var(--ln); align-items: center; }
+-.seg { display: flex; border: 1px solid var(--ln); border-radius: 6px; overflow: hidden; flex: none; }
+-.seg button { border: 0; border-right: 1px solid var(--ln); border-radius: 0; background: var(--sf); color: var(--tx2); padding: 5px 12px; }
+-.seg button:last-child { border-right: 0; }
+-.seg button.on { background: var(--tx); color: var(--bg); font-weight: 700; }
+-.repo-filter { position: relative; }
+-.repo-filter summary { cursor: pointer; border: 1px solid var(--ln); border-radius: 6px; padding: 5px 12px; color: var(--tx2); list-style: none; }
+-.repo-filter summary::after { content: " ▾"; }
+-.repo-filter .pop { position: absolute; z-index: 10; min-width: 240px; max-height: 280px; overflow: auto; padding: 8px; background: var(--sf); border: 1px solid var(--ln); border-radius: 8px; display: grid; gap: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+-.q { border: 1px solid var(--ln); border-radius: 6px; padding: 5px 12px; min-width: 200px; background: var(--sf); flex: 1 1 200px; max-width: 360px; }
++/* 絞り込み */
++.fl { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 18px 20px 12px; align-items: center; }
++.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
++.chips > span { font-size: 12px; color: var(--tx2); }
++.chip { border: 1px solid var(--ln); border-radius: 15px; background: var(--sf); color: var(--tx2); font-size: 13px; padding: 3px 12px; white-space: nowrap; }
++.chip[aria-pressed="true"] { background: var(--tx); border-color: var(--tx); color: var(--bg); font-weight: 700; }
++.q { border: 1px solid var(--ln); border-radius: 6px; padding: 4px 12px; background: var(--sf); flex: 1 1 200px; max-width: 360px; min-width: 0; }
+ 
+-/* リポ = 見出し + 面の群 */
+-.repo { margin-top: 36px; }
+-.repo:first-child { margin-top: 0; }
+-.list, .cards { padding: 0 20px 56px; }
+-.rh { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 0 4px 10px; }
+-.rh.clickable { cursor: pointer; }
+-.rn { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
++/* リポのカード */
++.cards { display: grid; gap: 16px; padding: 0 20px 56px; }
++.card { background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; padding: 10px; min-width: 0; }
++.rh { display: flex; align-items: center; gap: 12px; padding: 2px 6px; min-height: 36px; cursor: pointer; }
++.rh:not(:last-child) { margin-bottom: 8px; }
++.rn { font-size: 17px; font-weight: 700; letter-spacing: -.01em; min-width: 0; overflow-wrap: anywhere; }
++.meta { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+ .pls { display: flex; gap: 6px; flex-wrap: wrap; }
++.pls:empty { display: none; }
+ .pl { font-style: normal; font-size: 12px; padding: 1px 9px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--ln); color: var(--tx2); white-space: nowrap; }
+ .pl.n { background: var(--ndbg); border-color: var(--nds); color: var(--nd); font-weight: 600; }
+-.pl.warn { color: var(--old); border-color: var(--old); background: transparent; font-weight: 600; }
++.pl.warn { color: var(--old); border-color: var(--old); background: transparent; font-weight: 600; white-space: normal; }
+ .cnt { margin-left: auto; color: var(--tx2); font-size: 12px; white-space: nowrap; }
+-.rh.quiet { margin-top: 20px; padding: 0 4px; }
+-.rh.quiet .rn { font-size: 15px; color: var(--tx2); font-weight: 600; }
+-.repo:has(> .rh.quiet) { margin-top: 20px; }
++.ni { flex: none; border: 1px solid var(--tx); border-radius: 6px; padding: 2px 10px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
++.ni:hover { background: var(--bg2); }
+ .selected { box-shadow: inset 3px 0 0 var(--ac); }
+-.tools { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding: 12px 20px 10px; }
+-.tb { display: inline-flex; align-items: center; font-size: 13px; color: var(--tx2); padding: 4px 10px; border-radius: 7px; border: 1px solid transparent; background: none; }
+-.tb:hover { color: var(--tx); }
+-.tb.on { background: var(--sf); border-color: var(--ln); color: var(--tx); }
+-
+-/* グループ: 親 Issue とその配下で 1 枚 */
+-.group { background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; padding: 6px; margin-bottom: 12px; }
+-.group.hot { border-color: var(--nds); }
+-.group.dn { background: transparent; border-style: dashed; }
+-.group.dn .t { color: var(--tx2); font-weight: 400; }
+-
+-/* 行: 状態アイコン・題名・右側（状態の語・補足・経過） */
+-.row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 36px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
++/* 行: 状態アイコン・番号（字下げと三角つき）・題名・右側（状態の語・補足・経過） */
++.row { display: grid; grid-template-columns: 20px auto minmax(0, 1fr) auto; grid-template-areas: "ic lead mn rt"; align-items: center; gap: 0 8px; min-height: 36px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+ .row:hover { background: var(--bg2); }
+ .row.needs { background: var(--ndbg); }
+ .row.pr-row { box-shadow: inset 3px 0 0 var(--pr); border-radius: 4px 8px 8px 4px; }
+ .row.selected { box-shadow: inset 3px 0 0 var(--ac); }
+-.ic { width: 18px; height: 18px; color: var(--tx2); }
++.row.faded { opacity: .55; }
++/* 完了の行の灰色は薄さと重ねない（題名が読めなくなる）。 */
++.row.faded.done .t { color: var(--tx); }
++.ic { grid-area: ic; width: 18px; height: 18px; color: var(--tx2); }
+ .ic svg { width: 18px; height: 18px; display: block; }
+ .needs > .ic { color: var(--nd); }
+ .running > .ic { color: var(--ac); }
+ .done > .ic { color: var(--ok); }
+-.mn { display: flex; align-items: center; gap: 6px; min-width: 0; }
+-.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
++.lead { grid-area: lead; display: flex; align-items: center; gap: 6px; align-self: stretch; }
++.mn { grid-area: mn; display: flex; align-items: center; gap: 6px; min-width: 0; }
++.t { overflow-wrap: anywhere; min-width: 0; }
+ .t { color: inherit; text-decoration: none; }
+ .t:hover { text-decoration: underline; }
+ .row.root .t { font-size: 15px; font-weight: 600; }
+ .row.needs .t { font-weight: 600; }
+ .row.done { color: var(--tx2); }
+-.ref { color: var(--tx2); font-size: 12.5px; flex: none; }
++.row.done .t { font-weight: 400; }
++.ref { color: var(--tx2); font-size: 12.5px; flex: none; min-width: 4ch; }
+ .g { display: inline-block; width: 18px; align-self: stretch; border-left: 1.5px solid var(--ln); margin-left: 6px; flex: none; }
+-.rt { display: flex; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
+-.st { font-size: 12px; font-weight: 700; white-space: nowrap; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+-.row.needs .st { position: static; width: auto; height: auto; overflow: visible; clip: auto; border-radius: 6px; padding: 0 7px; }
+-.row.needs .st { color: var(--nd); background: var(--sf); border: 1.5px solid var(--nd); }
+-.nt { display: inline-flex; align-items: center; gap: 8px; color: var(--tx2); font-size: 12.5px; white-space: nowrap; min-width: 0; }
++.rt { grid-area: rt; display: flex; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
++.st { font-size: 12px; font-weight: 700; white-space: nowrap; border-radius: 6px; padding: 0 7px; color: var(--nd); background: var(--sf); border: 1.5px solid var(--nd); }
++.nt { display: inline-flex; align-items: center; gap: 8px; color: var(--tx2); font-size: 12.5px; flex-wrap: wrap; min-width: 0; }
+ .ag { text-align: right; color: var(--tx2); font-size: 12.5px; width: 32px; }
+ .row.needs .ag { color: var(--nd); font-weight: 600; }
+ .row .ag.old, .act .old { color: var(--old); font-weight: 600; }
+@@ -130,22 +125,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .cv.o::before { border-left-color: transparent; border-top: 6px solid var(--tx2); left: 2px; top: 4px; }
+ .cv.e::before { display: none; }
+ 
+-/* カード: リポ 1 つにつき 1 枚。中のグループは薄い面 */
+-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+-.card { background: var(--sf); border: 1px solid var(--ln); border-radius: 14px; padding: 16px 12px 6px; }
+-.card.u { border-color: var(--nds); }
+-.card.calm-card { padding: 14px 16px; background: var(--bg2); }
+-.card .rh { padding: 0 6px 12px; }
+-.card.calm-card .rh { padding: 0; }
+-.card .group { background: var(--bg2); border: 0; padding: 4px; }
+-.card .group.dn { background: transparent; border: 1px dashed var(--ln); }
+-.card .row { grid-template-columns: 18px minmax(0, 1fr); grid-template-areas: "ic mn" ". rt"; row-gap: 2px; }
+-.card .row .ic { grid-area: ic; }
+-.card .row .mn { grid-area: mn; }
+-.card .row .rt { grid-area: rt; justify-content: flex-start; }
+-.calm { color: var(--tx2); font-size: 13px; }
+-
+-/* Issue ダイアログ（スマホでは下から出るシート） */
++/* 行の詳細 */
+ .x { width: 30px; text-align: center; padding: 4px 0; }
+ .det { display: grid; gap: 6px; padding: 4px 10px 10px 38px; font-size: 13px; overflow-wrap: anywhere; }
+ .act { margin: 0; padding-left: 18px; color: var(--tx); }
+@@ -173,31 +153,39 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
+ .repo-pick ul { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+ .repo-pick li button { width: 100%; text-align: left; border: 0; border-radius: 6px; background: none; padding: 7px 8px; overflow-wrap: anywhere; }
+ .repo-pick li button:hover { background: var(--bg2); }
+-.ni { display: inline-flex; padding: 4px; border: 1px solid var(--ln); border-radius: 6px; color: var(--tx2); background: var(--sf); }
+-.ni:hover { background: var(--bg2); color: var(--tx); }
+-.ni svg { width: 14px; height: 14px; }
+ 
+ @media (max-width: 600px) {
+-  .top { padding: 10px 14px; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+-  .upd { font-size: 12px; }
++  .top { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
++  .top b, .top .new-issue { display: none; }
++  .burger, .where { display: inline-block; }
++  .where { font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
++  .upd { order: 1; flex-basis: 100%; white-space: normal; font-size: 12px; }
+   .upd i { width: 36px; margin-left: 6px; }
+   .btn { padding: 4px 8px; }
+-  .hero { padding: 16px 14px 10px; flex-wrap: wrap; }
+-  .hero h1 { font-size: 22px; }
+-  .hero .seg { width: 100%; }
+-  .hero .seg button { flex: 1; padding: 7px 2px; }
+-  .fl { padding: 0 14px 12px; }
+-  .fl .seg { width: 100%; overflow-x: auto; }
+-  .fl .seg button { flex: 1; padding: 7px 4px; white-space: nowrap; font-size: 13px; }
+-  .q { flex: 1 1 100%; max-width: none; min-width: 0; }
+-  .list, .cards { padding: 0 14px 40px; }
+-  .tools { padding: 8px 14px; justify-content: flex-start; }
+-  .row { grid-template-columns: 20px minmax(0, 1fr); grid-template-areas: "ic mn" ". rt"; row-gap: 0; }
+-  .row .ic { grid-area: ic; }
+-  .row .mn { grid-area: mn; }
+-  .row .rt { grid-area: rt; justify-content: flex-start; }
+-  .row .mn .t { white-space: normal; }
+-  .cards { grid-template-columns: 1fr; }
++  .body { display: block; }
++  .side { display: none; position: fixed; inset: 0 auto 0 0; z-index: 31; width: min(270px, 80vw); overflow: auto; }
++  .side.open { display: block; }
++  .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .3); }
++  .fl { padding: 10px 10px 12px; gap: 8px 12px; }
++  .q { flex: 1 1 100%; max-width: none; }
++  .cards { padding: 0 10px 40px; gap: 14px; }
++  .card { padding: 10px 8px; }
++  /* 1 行目は三角・名前・+ Issue、2 行目は件数（名前の頭にそろえる） */
++  .rh { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; grid-template-areas: "cv rn ni" ". meta meta"; gap: 6px 10px; }
++  .rh .cv { grid-area: cv; }
++  .rn { grid-area: rn; }
++  .ni { grid-area: ni; }
++  .meta { grid-area: meta; }
++  .cnt { margin-left: 0; }
++  /* 2 行目（状態・補足・経過）は題名の頭にそろえ、経過は右端に置く */
++  .row { grid-template-columns: 20px auto minmax(0, 1fr); grid-template-areas: "ic lead mn" ". . rt"; row-gap: 2px; align-items: start; padding: 6px 8px; }
++  .row .rt { justify-content: flex-start; flex-wrap: wrap; gap: 4px 8px; }
++  .row .ag { margin-left: auto; }
++  .row .mn { align-items: flex-start; }
++  .row .mn .prt { margin-left: auto; }
++  .row .lead { align-items: flex-start; padding-top: 1px; grid-row: 1 / 3; }
++  .lead .g { width: 10px; margin-left: 4px; }
++  .det { padding-left: 36px; }
+ }
+ 
+ /* 通知ベルとパネル */
+diff --git a/src/ui/tree.ts b/src/ui/tree.ts
+index 14a331ea..b43020d8 100644
+--- a/src/ui/tree.ts
++++ b/src/ui/tree.ts
+@@ -1,22 +1,22 @@
+ import type { RepoGroup, TreeEntry } from "../model/derive";
+ import type { State } from "../model/types";
+-import { type Filter, isFilterActive, matchesFilter } from "./filter";
++import { ANY_ROW, type Filter, isFilterActive, matchesCondition, matchesFilter, type RowCondition } from "./filter";
+ 
+ export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
+ /** フォローの単位。根 Issue の "owner/repo#番号"（Worker の root_key と同じ形）。 */
+ export const rootKey = (repo: string, n: { number: number }) => `${repo}#${n.number}`;
+ export const repoKey = (repo: string) => `repo:${repo}`;
+ 
+-/** 状態の絞り込み。all は絞らない。 */
+-export type StatusFilter = "all" | "needs" | "running";
+-
+-/** 絞り込みに合うノードとその祖先だけを残す。リポの絞り込みもここで行う。 */
+-export function filterGroups(groups: RepoGroup[], f: Filter, status: StatusFilter = "all"): RepoGroup[] {
+-  if (!isFilterActive(f) && status === "all") return groups;
++/**
++ * 条件・検索・リポジトリに合う行を残す。合わないノードは、下に合う行があるときだけ
++ * 子の位置を示すために faded で残す。並びと入れ子は変えない。
++ */
++export function filterGroups(groups: RepoGroup[], f: Filter, cond: RowCondition = ANY_ROW): RepoGroup[] {
++  if (!isFilterActive(f) && cond.status === "all" && cond.kind === "all" && !cond.hideDone) return groups;
+   const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
+     const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
+-    const hit = (status === "all" || e.node.state === status) && matchesFilter({ repo, node: e.node }, f);
+-    return children.length || hit ? { ...e, children } : null;
++    const hit = matchesCondition(e.node, cond) && matchesFilter({ repo, node: e.node }, f);
++    return children.length || hit ? { ...e, children, faded: !hit } : null;
+   };
+   return groups
+     .filter((g) => !f.repos.length || f.repos.includes(g.repo))
+@@ -52,14 +52,6 @@ export function childCounts(e: TreeEntry): { issues: number; prs: number } {
+ }
+ 
+ export const prLabel = (n: number) => plural(n, "PR", "PRs");
+-export const issueLabel = (n: number) => plural(n, "child", "children");
+-
+-/** 畳んだ行に添える「2 children · 1 PR」。 */
+-export function childSummary(e: TreeEntry): string {
+-  const { issues, prs } = childCounts(e);
+-  return [issues ? issueLabel(issues) : "", prs ? prLabel(prs) : ""].filter(Boolean).join(" · ");
+-}
+-
+ export interface TreeItem {
+   key: string;
+   parentKey: string | null;
+@@ -113,7 +105,7 @@ export function flattenEntries(
+   return out;
+ }
+ 
+-/** リスト表示: リポ行の下にそのツリー。 */
++/** リポ行の下にそのツリー。 */
+ export function flattenTree(groups: RepoGroup[], overrides: Record<string, boolean>, expandAll = false, prs: Record<string, boolean> = {}): TreeItem[] {
+   return groups.flatMap((g) => {
+     const key = repoKey(g.repo);
+@@ -122,13 +114,3 @@ export function flattenTree(groups: RepoGroup[], overrides: Record<string, boole
+     return expanded ? [head, ...flattenEntries(g.repo, g.trees, overrides, expandAll, 1, key, prs)] : [head];
+   });
+ }
+-
+-/** 連続する行を、depth が rootDepth の行ごとのグループに分ける（親とその配下で 1 枚）。 */
+-export function groupRoots(items: TreeItem[], rootDepth: number): TreeItem[][] {
+-  const out: TreeItem[][] = [];
+-  for (const it of items) {
+-    if (it.depth <= rootDepth || out.length === 0) out.push([it]);
+-    else out[out.length - 1].push(it);
+-  }
+-  return out;
+-}
