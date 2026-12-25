@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T01:06:52.907Z",
+  "generatedAt": "2026-12-25T01:42:19.218Z",
   "fullReadAt": "2026-12-25T01:06:52.907Z",
+  "runNumber": "121",
   "truncated": [],
   "issues": [
     {
@@ -42,10 +43,10 @@
       "number": 143,
       "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/143",
-      "state": "needs",
-      "subtreeState": "needs",
+      "state": "running",
+      "subtreeState": "running",
       "labels": [
-        "atomaton/waiting-for-person"
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -57,7 +58,10 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T01:41:05Z"
+      },
       "agent": "atomaton",
       "parent": null,
       "children": [],
@@ -65,7 +69,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-24T17:25:14Z",
+      "updatedAt": "2026-12-25T01:42:17Z",
       "prs": []
     },
     {
