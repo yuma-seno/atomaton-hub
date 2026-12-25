@@ -1,52 +1,19 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T05:53:22.052Z",
+  "generatedAt": "2026-12-25T05:54:47.623Z",
   "fullReadAt": "2026-12-25T05:06:58.602Z",
   "runNumber": "317",
   "truncated": [],
   "issues": [
     {
-      "number": 141,
-      "title": "Webhook で取り直したときも通知を送る（今は 30 分ごとの cron でしか送らない）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/141",
+      "number": 143,
+      "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/143",
       "state": "needs",
       "subtreeState": "needs",
       "labels": [
         "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-24T17:27:32Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-24T17:30:37Z",
-      "prs": []
-    },
-    {
-      "number": 143,
-      "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/143",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -166,7 +133,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-25T05:53:12Z",
+      "updatedAt": "2026-12-25T05:54:46Z",
       "prs": [
         {
           "number": 150,
@@ -193,6 +160,39 @@
           ]
         }
       ]
+    },
+    {
+      "number": 141,
+      "title": "Webhook で取り直したときも通知を送る（今は 30 分ごとの cron でしか送らない）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/141",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-24T17:27:32Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-24T17:30:37Z",
+      "prs": []
     },
     {
       "number": 142,
