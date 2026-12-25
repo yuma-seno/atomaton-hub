@@ -8,9 +8,8 @@ const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
 import type { AppConfig } from "../src/model/types";
 import { authorize, type VisibleSnapshots } from "./access";
-import { Budget, MAX_SUBREQUESTS } from "./budget";
 import { GitHubError } from "./github";
-import { canNotify, NOTIFY_BUDGET, notifyAfterSync } from "./notify";
+import { runAndNotify } from "./notify";
 import { PUSH_ROUTES } from "./push_api";
 import { sync } from "./sync";
 import { webhook, type WebhookEnv } from "./webhook";
@@ -197,8 +196,6 @@ export default {
   },
 
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    const budget = new Budget();
-    await sync(env, budget.sub(MAX_SUBREQUESTS - (canNotify(env) ? NOTIFY_BUDGET : 0)));
-    await notifyAfterSync(env, budget);
+    await runAndNotify(env, (budget) => sync(env, budget));
   },
 } satisfies ExportedHandler<Env>;
