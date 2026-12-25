@@ -119,6 +119,16 @@ describe("repository navigation", () => {
     expect(row("acme/widgets#pr21")).toBeNull();
   });
 
+  it("picking a repository with no Issues still shows its card and + Issue, unless a condition is on", async () => {
+    const empty: RepoSnapshot = { version: 1, repo: "acme/empty", source: "data.json", fetchedAt: NOW, roots: [] };
+    await mount(source({ "acme/empty": { snapshot: empty } }));
+    await click(navItem("empty"));
+    expect(cardNames()).toEqual(["acme/empty"]);
+    expect(head("acme/empty")!.querySelector("a")!.getAttribute("href")).toBe("https://github.com/acme/empty/issues/new");
+    await click(chip("Filters", "Hide done"));
+    expect(cardNames()).toEqual([]);
+  });
+
   it("on a narrow screen it opens from the header button, names the current choice, and closes on a pick or Esc", async () => {
     await mount(demo());
     const opener = () => host.querySelector<HTMLElement>('header button[aria-label="Repositories"]')!;

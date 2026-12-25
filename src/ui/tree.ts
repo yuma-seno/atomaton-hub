@@ -1,6 +1,6 @@
 import type { RepoGroup, TreeEntry } from "../model/derive";
 import type { State } from "../model/types";
-import { ANY_ROW, type Filter, isFilterActive, matchesCondition, matchesFilter, type RowCondition } from "./filter";
+import { ANY_ROW, type Filter, matchesCondition, matchesFilter, type RowCondition } from "./filter";
 
 export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
 /** フォローの単位。根 Issue の "owner/repo#番号"（Worker の root_key と同じ形）。 */
@@ -12,14 +12,15 @@ export const repoKey = (repo: string) => `repo:${repo}`;
  * 子の位置を示すために faded で残す。並びと入れ子は変えない。
  */
 export function filterGroups(groups: RepoGroup[], f: Filter, cond: RowCondition = ANY_ROW): RepoGroup[] {
-  if (!isFilterActive(f) && cond.status === "all" && cond.kind === "all" && !cond.hideDone) return groups;
+  const picked = f.repos.length ? groups.filter((g) => f.repos.includes(g.repo)) : groups;
+  // リポを選ぶだけなら行は落とさない。下の処理に入ると 0 件のリポのカードと「+ Issue」が消える。
+  if (!f.q && cond.status === "all" && cond.kind === "all" && !cond.hideDone) return picked;
   const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
     const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
     const hit = matchesCondition(e.node, cond) && matchesFilter({ repo, node: e.node }, f);
     return children.length || hit ? { ...e, children, faded: !hit } : null;
   };
-  return groups
-    .filter((g) => !f.repos.length || f.repos.includes(g.repo))
+  return picked
     .map((g) => ({ ...g, trees: g.trees.map((t) => prune(g.repo, t)).filter((t): t is TreeEntry => t !== null) }))
     .filter((g) => g.trees.length > 0);
 }
