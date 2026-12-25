@@ -1,11 +1,63 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T06:25:02.776Z",
+  "generatedAt": "2026-12-25T06:26:36.478Z",
   "fullReadAt": "2026-12-25T06:10:37.587Z",
   "runNumber": "322",
   "truncated": [],
   "issues": [
+    {
+      "number": 151,
+      "title": "絞り込み中のカードの件数と、薄く出る親の行の読みにくさを直す",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/151",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T06:26:35Z",
+      "prs": [
+        {
+          "number": 152,
+          "title": "絞り込み中のカードの件数と、薄く出る親の行の読みにくさを直す",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/152",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-25T06:24:47Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            151
+          ]
+        }
+      ]
+    },
     {
       "number": 143,
       "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
@@ -193,58 +245,6 @@
       },
       "updatedAt": "2026-12-24T17:30:37Z",
       "prs": []
-    },
-    {
-      "number": 151,
-      "title": "絞り込み中のカードの件数と、薄く出る親の行の読みにくさを直す",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/151",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T06:24:56Z",
-      "prs": [
-        {
-          "number": 152,
-          "title": "絞り込み中のカードの件数と、薄く出る親の行の読みにくさを直す",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/152",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-25T06:24:47Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            151
-          ]
-        }
-      ]
     },
     {
       "number": 142,
