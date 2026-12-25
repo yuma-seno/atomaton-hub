@@ -1,0 +1,4 @@
+.phone .rn { overflow:visible; text-overflow:clip; min-width:auto; flex:none; }
+.phone .rh2 { display:flex; align-items:center; gap:6px; padding:0 6px 10px 32px; font-size:12px; }
+.phone .slot { min-width:84px; display:inline-flex; }
+.phone .rh2 .cnt { margin-left:0; }

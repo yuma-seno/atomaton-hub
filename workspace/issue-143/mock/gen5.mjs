@@ -82,6 +82,10 @@ body { font-family:"NSJP", sans-serif; background:var(--bg); color:var(--tx); fo
 .phone .tg, .phone .pl, .phone .cnt, .phone .addb { flex:none; }
 .phone .cnt { margin-left:0; }
 .phone .addb { margin-left:auto; }
+.phone .rn { overflow:visible; text-overflow:clip; min-width:auto; flex:none; }
+.phone .rh2 { display:flex; align-items:center; gap:6px; padding:0 6px 10px 32px; font-size:12px; }
+.phone .slot { min-width:84px; display:inline-flex; }
+.phone .rh2 .cnt { margin-left:0; }
 `;
 const G = {
   needs: `<svg viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="currentColor"/><path d="M8 4.6v4.6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1" fill="#ffffff"/></svg>`,
@@ -128,7 +132,7 @@ const row = (r, phone) => {
   return `<div class="row ${r.state}${r.level === 0 ? " root" : " child"}"><span class="ic">${G[r.state]}</span><span class="mn">${gs}${cv}<span class="ref">#${r.n}</span><span class="t">${r.title}</span>${r.pr ? `<span class="prt">PR</span>` : ""}</span>${rt}</div>`;
 };
 
-const repoCard = (name, phone, folded) => {
+const repoCardOld = (name, phone, folded) => {
   const rows = trees[name];
   const nd = rows.filter((r) => r.state === "needs").length;
   const rn = rows.filter((r) => r.state === "running").length;
@@ -143,6 +147,15 @@ const filterBar = (phone, active = "all") => {
 };
 
 const counts = (name) => ({ nd: trees[name].filter((r) => r.state === "needs").length, rn: trees[name].filter((r) => r.state === "running").length });
+const repoCard = (name, phone, folded) => {
+  if (!phone) return repoCardOld(name, phone, folded);
+  const rows = trees[name];
+  const nd = rows.filter((r) => r.state === "needs").length;
+  const rn = rows.filter((r) => r.state === "running").length;
+  const slot = (x) => `<span class="slot">${x}</span>`;
+  const head = `<div class="rh"><span class="tg">${folded ? "▸" : "▾"}</span><span class="rn">${name}</span><a class="addb">＋ Issue</a></div><div class="rh2">${slot(nd ? `<span class="pl n">要対応 ${nd}</span>` : "")}${slot(rn ? `<span class="pl">動作中 ${rn}</span>` : "")}<span class="cnt">${rows.length} 件</span></div>`;
+  return `<section class="repo-card ${folded ? "collapsed" : ""}">${head}<div class="rowwrap">${rows.map((r) => row(r, phone)).join("")}</div></section>`;
+};
 const repoList = (sel) => Object.keys(trees).map((k) => {
   const c = counts(k);
   return `<div class="repo-item ${sel === k ? "on" : ""}"><span>${k}</span><span class="n">${c.nd ? `<span class="pl n">要対応 ${c.nd}</span>` : ""}</span></div>`;
@@ -163,8 +176,8 @@ const outs = {
   "v5-pc-all.html": doc(1440, 900, pcFrame(allPC, "all")),
   "v5-pc-repo.html": doc(1440, 900, pcFrame(`${filterBar(false, "needs")}${repoCard("atomaton-hub", false, false)}`, "atomaton-hub")),
   "v5-pc-bell.html": doc(1440, 900, pcFrame(allPC, "all", dropdown)),
-  "v5-phone-all.html": doc(390, 844, `<div style="height:844px;display:flex;flex-direction:column">${phHead}<div class="ph-main phone">${allPhone}</div></div>`, "phone"),
-  "v5-phone-drawer.html": doc(390, 844, `<div style="height:844px;position:relative;display:flex;flex-direction:column">${phHead}<div class="ph-main phone">${allPhone}</div><div class="scrim"></div><div class="drawer"><h3 style="font-size:12px;color:var(--tx2);padding:0 8px 8px">リポジトリ（3）</h3><div class="repo-item"><span>すべて</span><span class="n">要対応 ${cnt("needs")}</span></div>${repoList("atomaton-hub")}</div></div>`, "phone"),
+  "v5-phone-all.html": doc(360, 844, `<div style="height:844px;display:flex;flex-direction:column">${phHead}<div class="ph-main phone">${allPhone}</div></div>`, "phone"),
+  "v5-phone-drawer.html": doc(360, 844, `<div style="height:844px;position:relative;display:flex;flex-direction:column">${phHead}<div class="ph-main phone">${allPhone}</div><div class="scrim"></div><div class="drawer"><h3 style="font-size:12px;color:var(--tx2);padding:0 8px 8px">リポジトリ（3）</h3><div class="repo-item"><span>すべて</span><span class="n">要対応 ${cnt("needs")}</span></div>${repoList("atomaton-hub")}</div></div>`, "phone"),
 };
 for (const [n, h] of Object.entries(outs)) writeFileSync(`/tmp/mock/${n}`, h);
 console.log("wrote", Object.keys(outs).length, "needs", cnt("needs"), "running", cnt("running"), "open", cnt("open"), "done", cnt("done"), "total", total);
