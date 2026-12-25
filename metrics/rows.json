@@ -4237,28 +4237,27 @@
     {
       "path": "sessions/issue-147/reviewer.json",
       "agent": "reviewer",
-      "messages": 85,
-      "calls": 37,
-      "failed": 0,
+      "messages": 112,
+      "calls": 51,
+      "failed": 4,
       "refused": 0,
       "skills": [
-        "testing",
-        "japanese"
+        "japanese",
+        "object-design"
       ],
       "reported": true,
       "tools": {
-        "load_skill": 2,
-        "get_workflow_run": 2,
-        "glob": 1,
-        "get_issue": 1,
-        "get_issue_comments": 1,
-        "get_job_log": 3,
         "read": 18,
-        "grep": 1,
-        "fetch": 3,
-        "check_merge_readiness": 3,
-        "get_pr_diff": 1,
-        "list_workflow_runs": 1
+        "grep": 11,
+        "fetch": 8,
+        "check_merge_readiness": 4,
+        "load_skill": 2,
+        "get_pr_diff": 2,
+        "list_workflow_runs": 1,
+        "get_workflow_run": 1,
+        "get_job_log": 2,
+        "get_pr": 1,
+        "merge_pr": 1
       },
       "acts": {},
       "runs": [
@@ -4307,6 +4306,31 @@
               "get_pr_diff": 1,
               "get_workflow_run": 1,
               "list_workflow_runs": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T04:36:59Z",
+          "ended": "2026-12-25T04:39:00Z",
+          "seconds": 121,
+          "ended_because": "completed",
+          "messages": 112,
+          "compactions": 1,
+          "iterations": 23,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 10,
+              "read": 9
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "merge_pr": 1
+            },
+            "web": {
+              "fetch": 5
             }
           },
           "loop_recoveries": 0
@@ -13208,6 +13232,85 @@
             },
             "shell": {
               "bash": 3
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/pr-149/archive/reviewer-1.json",
+      "agent": "reviewer",
+      "messages": 88,
+      "calls": 37,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 2,
+        "get_workflow_run": 2,
+        "glob": 1,
+        "get_issue": 1,
+        "get_issue_comments": 1,
+        "get_job_log": 3,
+        "read": 18,
+        "grep": 1,
+        "fetch": 3,
+        "check_merge_readiness": 3,
+        "get_pr_diff": 1,
+        "list_workflow_runs": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-25T04:17:23Z",
+          "ended": "2026-12-25T04:18:50Z",
+          "seconds": 87,
+          "ended_because": "completed",
+          "messages": 60,
+          "compactions": 0,
+          "iterations": 10,
+          "server_calls": {
+            "files_readonly": {
+              "glob": 1,
+              "grep": 1,
+              "read": 14
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_issue": 1,
+              "get_issue_comments": 1,
+              "get_job_log": 1,
+              "get_workflow_run": 1
+            },
+            "web": {
+              "fetch": 3
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T04:24:55Z",
+          "ended": "2026-12-25T04:25:31Z",
+          "seconds": 36,
+          "ended_because": "completed",
+          "messages": 85,
+          "compactions": 0,
+          "iterations": 10,
+          "server_calls": {
+            "files_readonly": {
+              "read": 4
+            },
+            "github": {
+              "check_merge_readiness": 2,
+              "get_job_log": 2,
+              "get_pr_diff": 1,
+              "get_workflow_run": 1,
+              "list_workflow_runs": 1
             }
           },
           "loop_recoveries": 0
