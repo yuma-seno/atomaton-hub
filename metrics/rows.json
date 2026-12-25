@@ -3576,9 +3576,9 @@
       ]
     },
     {
-      "path": "sessions/issue-143/atomaton.json",
+      "path": "sessions/issue-143/archive/atomaton-1.json",
       "agent": "atomaton",
-      "messages": 93,
+      "messages": 95,
       "calls": 40,
       "failed": 12,
       "refused": 0,
@@ -3674,6 +3674,128 @@
           "messages": 93,
           "compactions": 0,
           "iterations": 6,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "shell": {
+              "bash": 4
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-143/atomaton.json",
+      "agent": "atomaton",
+      "messages": 50,
+      "calls": 19,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "bash": 14,
+        "delegate_large": 1,
+        "publish_draft": 3,
+        "load_skill": 1
+      },
+      "acts": {
+        "other": 7,
+        "edit": 7
+      },
+      "runs": [
+        {
+          "started": "2026-12-24T17:23:13Z",
+          "ended": "2026-12-24T17:24:51Z",
+          "seconds": 98,
+          "ended_because": "completed",
+          "messages": 16,
+          "compactions": 0,
+          "iterations": 5,
+          "server_calls": {
+            "delegate": {
+              "delegate_large": 1
+            },
+            "github": {
+              "get_issue": 2,
+              "get_issue_comments": 2
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T01:42:56Z",
+          "ended": "2026-12-25T01:44:59Z",
+          "seconds": 123,
+          "ended_because": "completed",
+          "messages": 63,
+          "compactions": 0,
+          "iterations": 21,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "files": {
+              "read": 4,
+              "write": 1
+            },
+            "shell": {
+              "bash": 13
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T03:05:45Z",
+          "ended": "2026-12-25T03:08:11Z",
+          "seconds": 146,
+          "ended_because": "completed",
+          "messages": 80,
+          "compactions": 0,
+          "iterations": 8,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "delegate": {
+              "delegate_large": 1
+            },
+            "shell": {
+              "bash": 5
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T03:11:16Z",
+          "ended": "2026-12-25T03:12:40Z",
+          "seconds": 84,
+          "ended_because": "completed",
+          "messages": 93,
+          "compactions": 0,
+          "iterations": 6,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "shell": {
+              "bash": 4
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T03:21:21Z",
+          "ended": "2026-12-25T03:23:29Z",
+          "seconds": 128,
+          "ended_because": "completed",
+          "messages": 50,
+          "compactions": 1,
+          "iterations": 8,
           "server_calls": {
             "attachments": {
               "publish_draft": 1
