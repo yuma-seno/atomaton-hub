@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 328 | 5.5% | 65 | 551 | 8 | 8.5 |
-| Last 30 days | 471 | 8.3% | 54 | 551 | 8 | 7.4 |
-| Last year | 471 | 8.3% | 54 | 551 | 8 | 7.4 |
-| All time | 471 | 8.3% | 54 | 551 | 8 | 7.4 |
+| Last 7 days | 329 | 5.5% | 65 | 551 | 7 | 8.5 |
+| Last 30 days | 472 | 8.3% | 54 | 551 | 8 | 7.4 |
+| Last year | 472 | 8.3% | 54 | 551 | 8 | 7.4 |
+| All time | 472 | 8.3% | 54 | 551 | 8 | 7.4 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 432 |
+| `completed` | 433 |
 | `failed` | 33 |
 | `context_limit` | 6 |
 
@@ -38,7 +38,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 562,436 | 1,072,060 | 1,871,591 | 2,361,037 | 97,974,608 |
-| messages per session | 92 | 130 | 202 | 202 | 7,394 |
+| messages per session | 92 | 130 | 202 | 202 | 7,400 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -56,7 +56,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `grep` | 244 | 12 | 0 | 4.9% |
 | `load_skill` | 143 | 2 | 0 | 1.4% |
 | `get_issue_comments` | 103 | 0 | 0 | 0% |
-| `check_merge_readiness` | 100 | 0 | 1 | 0% |
+| `check_merge_readiness` | 101 | 0 | 1 | 0% |
 | `get_pr` | 88 | 0 | 1 | 0% |
 | `commit_and_push` | 78 | 0 | 1 | 0% |
 | `get_pr_diff` | 77 | 0 | 0 | 0% |
@@ -72,7 +72,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `create_pr` | 31 | 2 | 0 | 6.5% |
 | `merge_base_into_branch` | 30 | 0 | 0 | 0% |
 | `edit` | 27 | 0 | 0 | 0% |
-| `merge_pr` | 22 | 0 | 0 | 0% |
+| `merge_pr` | 23 | 0 | 0 | 0% |
 | `request_close_issue` | 20 | 0 | 0 | 0% |
 | `create_sub_issue` | 18 | 2 | 0 | 11.1% |
 | `list_prs` | 17 | 0 | 0 | 0% |
@@ -129,7 +129,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,663 | 1,052,609 | 1,583,748 | 2,361,037 | 114,410,621 |
-| messages per session | 68 | 130 | 180 | 202 | 10,349 |
+| messages per session | 68 | 130 | 180 | 202 | 10,355 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -147,7 +147,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `read` | 792 | 28 | 0 | 3.5% |
 | `grep` | 289 | 14 | 1 | 4.8% |
 | `load_skill` | 164 | 2 | 1 | 1.2% |
-| `check_merge_readiness` | 129 | 0 | 1 | 0% |
+| `check_merge_readiness` | 130 | 0 | 1 | 0% |
 | `get_issue_comments` | 118 | 1 | 0 | 0.8% |
 | `commit_and_push` | 107 | 0 | 2 | 0% |
 | `get_pr` | 95 | 1 | 1 | 1.1% |
@@ -159,8 +159,8 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `get_job_log` | 62 | 0 | 0 | 0% |
 | `update_pr` | 47 | 1 | 0 | 2.1% |
 | `get_branch` | 46 | 2 | 0 | 4.3% |
+| `merge_pr` | 43 | 0 | 0 | 0% |
 | `list_workflow_runs` | 42 | 0 | 0 | 0% |
-| `merge_pr` | 42 | 0 | 0 | 0% |
 | `get_workflow_run` | 40 | 1 | 1 | 2.5% |
 | `merge_base_into_branch` | 40 | 8 | 0 | 20% |
 | `request_close_issue` | 40 | 0 | 0 | 0% |
@@ -222,7 +222,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,663 | 1,052,609 | 1,583,748 | 2,361,037 | 114,410,621 |
-| messages per session | 68 | 130 | 180 | 202 | 10,349 |
+| messages per session | 68 | 130 | 180 | 202 | 10,355 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -240,7 +240,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `read` | 792 | 28 | 0 | 3.5% |
 | `grep` | 289 | 14 | 1 | 4.8% |
 | `load_skill` | 164 | 2 | 1 | 1.2% |
-| `check_merge_readiness` | 129 | 0 | 1 | 0% |
+| `check_merge_readiness` | 130 | 0 | 1 | 0% |
 | `get_issue_comments` | 118 | 1 | 0 | 0.8% |
 | `commit_and_push` | 107 | 0 | 2 | 0% |
 | `get_pr` | 95 | 1 | 1 | 1.1% |
@@ -252,8 +252,8 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `get_job_log` | 62 | 0 | 0 | 0% |
 | `update_pr` | 47 | 1 | 0 | 2.1% |
 | `get_branch` | 46 | 2 | 0 | 4.3% |
+| `merge_pr` | 43 | 0 | 0 | 0% |
 | `list_workflow_runs` | 42 | 0 | 0 | 0% |
-| `merge_pr` | 42 | 0 | 0 | 0% |
 | `get_workflow_run` | 40 | 1 | 1 | 2.5% |
 | `merge_base_into_branch` | 40 | 8 | 0 | 20% |
 | `request_close_issue` | 40 | 0 | 0 | 0% |
@@ -317,7 +317,7 @@ Neither figure covers 1 session with no run record at all — without one, neith
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,663 | 1,052,609 | 1,583,748 | 2,361,037 | 114,410,621 |
-| messages per session | 66 | 129 | 180 | 202 | 10,352 |
+| messages per session | 66 | 129 | 180 | 202 | 10,358 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -335,7 +335,7 @@ Neither figure covers 1 session with no run record at all — without one, neith
 | `read` | 792 | 28 | 0 | 3.5% |
 | `grep` | 289 | 14 | 1 | 4.8% |
 | `load_skill` | 164 | 2 | 1 | 1.2% |
-| `check_merge_readiness` | 129 | 0 | 1 | 0% |
+| `check_merge_readiness` | 130 | 0 | 1 | 0% |
 | `get_issue_comments` | 118 | 1 | 0 | 0.8% |
 | `commit_and_push` | 107 | 0 | 2 | 0% |
 | `get_pr` | 95 | 1 | 1 | 1.1% |
@@ -347,8 +347,8 @@ Neither figure covers 1 session with no run record at all — without one, neith
 | `get_job_log` | 62 | 0 | 0 | 0% |
 | `update_pr` | 47 | 1 | 0 | 2.1% |
 | `get_branch` | 46 | 2 | 0 | 4.3% |
+| `merge_pr` | 43 | 0 | 0 | 0% |
 | `list_workflow_runs` | 42 | 0 | 0 | 0% |
-| `merge_pr` | 42 | 0 | 0 | 0% |
 | `get_workflow_run` | 40 | 1 | 1 | 2.5% |
 | `merge_base_into_branch` | 40 | 8 | 0 | 20% |
 | `request_close_issue` | 40 | 0 | 0 | 0% |
