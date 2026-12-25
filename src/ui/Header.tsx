@@ -1,11 +1,10 @@
 import type { ComponentChildren, Ref } from "preact";
 import { useState } from "preact/hooks";
-import { type Filter, isFilterActive, toggle } from "./filter";
+import { type Filter, isFilterActive, type StatusFilter, toggle } from "./filter";
 import { ago } from "./format";
 import type { PushSwitch } from "./notifySettings";
 import type { ThemeChoice, ViewChoice } from "./settings";
 import { STATE_WORD } from "./states";
-import type { StatusFilter } from "./tree";
 
 const THEME_LABEL: Record<ThemeChoice, string> = { auto: "Auto", light: "Light", dark: "Dark" };
 

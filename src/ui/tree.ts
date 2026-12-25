@@ -1,22 +1,22 @@
 import type { RepoGroup, TreeEntry } from "../model/derive";
 import type { State } from "../model/types";
-import { type Filter, isFilterActive, matchesFilter } from "./filter";
+import { ANY_ROW, type Filter, isFilterActive, matchesCondition, matchesFilter, type RowCondition } from "./filter";
 
 export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
 /** フォローの単位。根 Issue の "owner/repo#番号"（Worker の root_key と同じ形）。 */
 export const rootKey = (repo: string, n: { number: number }) => `${repo}#${n.number}`;
 export const repoKey = (repo: string) => `repo:${repo}`;
 
-/** 状態の絞り込み。all は絞らない。 */
-export type StatusFilter = "all" | "needs" | "running";
-
-/** 絞り込みに合うノードとその祖先だけを残す。リポの絞り込みもここで行う。 */
-export function filterGroups(groups: RepoGroup[], f: Filter, status: StatusFilter = "all"): RepoGroup[] {
-  if (!isFilterActive(f) && status === "all") return groups;
+/**
+ * 条件・検索・リポジトリに合う行を残す。合わないノードは、下に合う行があるときだけ
+ * 子の位置を示すために faded で残す。並びと入れ子は変えない。
+ */
+export function filterGroups(groups: RepoGroup[], f: Filter, cond: RowCondition = ANY_ROW): RepoGroup[] {
+  if (!isFilterActive(f) && cond.status === "all" && cond.kind === "all" && !cond.hideDone) return groups;
   const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
     const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
-    const hit = (status === "all" || e.node.state === status) && matchesFilter({ repo, node: e.node }, f);
-    return children.length || hit ? { ...e, children } : null;
+    const hit = matchesCondition(e.node, cond) && matchesFilter({ repo, node: e.node }, f);
+    return children.length || hit ? { ...e, children, faded: !hit } : null;
   };
   return groups
     .filter((g) => !f.repos.length || f.repos.includes(g.repo))

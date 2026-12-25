@@ -154,7 +154,7 @@ export function Row(props: {
   const ownRoot = props.level === 0 && n.kind === "issue" && follows?.author === n.author;
   return (
     <div
-      class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}`}
+      class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}${e.faded ? " faded" : ""}`}
       data-key={item.key}
       role="button"
       tabIndex={0}
