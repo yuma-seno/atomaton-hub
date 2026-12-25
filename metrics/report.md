@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 330 | 5.5% | 65 | 551 | 7 | 8.5 |
-| Last 30 days | 473 | 8.2% | 54 | 551 | 8 | 7.4 |
-| Last year | 473 | 8.2% | 54 | 551 | 8 | 7.4 |
-| All time | 473 | 8.2% | 54 | 551 | 8 | 7.4 |
+| Last 7 days | 331 | 5.4% | 65 | 551 | 7 | 8.5 |
+| Last 30 days | 474 | 8.2% | 54 | 551 | 8 | 7.4 |
+| Last year | 474 | 8.2% | 54 | 551 | 8 | 7.4 |
+| All time | 474 | 8.2% | 54 | 551 | 8 | 7.4 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 434 |
+| `completed` | 435 |
 | `failed` | 33 |
 | `context_limit` | 6 |
 
@@ -38,7 +38,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 562,436 | 1,072,060 | 1,871,591 | 2,361,037 | 97,974,608 |
-| messages per session | 92 | 130 | 202 | 202 | 7,414 |
+| messages per session | 92 | 130 | 202 | 202 | 7,423 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -83,18 +83,18 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `create_root_issue` | 11 | 3 | 0 | 27.3% |
 | `publish_draft` | 10 | 0 | 0 | 0% |
 | `get_pr_reviews` | 9 | 0 | 0 | 0% |
+| `launch_sub_agent` | 9 | 2 | 0 | 22.2% |
 | `delegate_readonly` | 8 | 0 | 0 | 0% |
-| `launch_sub_agent` | 8 | 2 | 0 | 25% |
 | `sync_branch` | 8 | 1 | 1 | 12.5% |
+| `get_issue_family` | 7 | 0 | 0 | 0% |
 | `read_public_thread` | 7 | 0 | 0 | 0% |
-| `get_issue_family` | 6 | 0 | 0 | 0% |
 | `search_public_issues` | 6 | 0 | 0 | 0% |
 | `delegate` | 4 | 1 | 0 | 25% |
 | `report_to_owner` | 4 | 0 | 0 | 0% |
 | `search_code` | 4 | 1 | 0 | 25% |
 | `delegate_large` | 3 | 1 | 0 | 33.3% |
 | `delegate_readonly_large` | 3 | 0 | 0 | 0% |
-| `edit_sub_issue_body` | 2 | 0 | 0 | 0% |
+| `edit_sub_issue_body` | 3 | 0 | 0 | 0% |
 | `search_remote_code` | 2 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
@@ -129,7 +129,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,663 | 1,052,609 | 1,583,748 | 2,361,037 | 114,410,621 |
-| messages per session | 70 | 130 | 180 | 202 | 10,369 |
+| messages per session | 70 | 130 | 180 | 202 | 10,378 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -171,15 +171,15 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `list` | 25 | 1 | 0 | 4% |
 | `list_prs` | 21 | 0 | 0 | 0% |
 | `get_check_runs` | 20 | 1 | 0 | 5% |
-| `launch_sub_agent` | 18 | 2 | 0 | 11.1% |
+| `launch_sub_agent` | 19 | 2 | 0 | 10.5% |
 | `sync_branch` | 16 | 6 | 1 | 37.5% |
 | `mark_ready_for_review` | 14 | 0 | 0 | 0% |
 | `search_issues` | 14 | 1 | 0 | 7.1% |
 | `create_root_issue` | 12 | 3 | 0 | 25% |
 | `delegate_readonly` | 9 | 0 | 0 | 0% |
 | `get_pr_reviews` | 9 | 0 | 0 | 0% |
+| `get_issue_family` | 7 | 0 | 0 | 0% |
 | `read_public_thread` | 7 | 0 | 0 | 0% |
-| `get_issue_family` | 6 | 0 | 0 | 0% |
 | `search_public_issues` | 6 | 0 | 0 | 0% |
 | `search_code` | 5 | 1 | 0 | 20% |
 | `delegate` | 4 | 1 | 0 | 25% |
@@ -187,7 +187,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `report_to_owner` | 4 | 0 | 0 | 0% |
 | `search_remote_code` | 4 | 1 | 0 | 25% |
 | `delegate_large` | 3 | 1 | 0 | 33.3% |
-| `edit_sub_issue_body` | 2 | 0 | 0 | 0% |
+| `edit_sub_issue_body` | 3 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
@@ -222,7 +222,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,663 | 1,052,609 | 1,583,748 | 2,361,037 | 114,410,621 |
-| messages per session | 70 | 130 | 180 | 202 | 10,369 |
+| messages per session | 70 | 130 | 180 | 202 | 10,378 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -264,15 +264,15 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `list` | 25 | 1 | 0 | 4% |
 | `list_prs` | 21 | 0 | 0 | 0% |
 | `get_check_runs` | 20 | 1 | 0 | 5% |
-| `launch_sub_agent` | 18 | 2 | 0 | 11.1% |
+| `launch_sub_agent` | 19 | 2 | 0 | 10.5% |
 | `sync_branch` | 16 | 6 | 1 | 37.5% |
 | `mark_ready_for_review` | 14 | 0 | 0 | 0% |
 | `search_issues` | 14 | 1 | 0 | 7.1% |
 | `create_root_issue` | 12 | 3 | 0 | 25% |
 | `delegate_readonly` | 9 | 0 | 0 | 0% |
 | `get_pr_reviews` | 9 | 0 | 0 | 0% |
+| `get_issue_family` | 7 | 0 | 0 | 0% |
 | `read_public_thread` | 7 | 0 | 0 | 0% |
-| `get_issue_family` | 6 | 0 | 0 | 0% |
 | `search_public_issues` | 6 | 0 | 0 | 0% |
 | `search_code` | 5 | 1 | 0 | 20% |
 | `delegate` | 4 | 1 | 0 | 25% |
@@ -280,7 +280,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `report_to_owner` | 4 | 0 | 0 | 0% |
 | `search_remote_code` | 4 | 1 | 0 | 25% |
 | `delegate_large` | 3 | 1 | 0 | 33.3% |
-| `edit_sub_issue_body` | 2 | 0 | 0 | 0% |
+| `edit_sub_issue_body` | 3 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
@@ -317,7 +317,7 @@ Neither figure covers 1 session with no run record at all — without one, neith
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,663 | 1,052,609 | 1,583,748 | 2,361,037 | 114,410,621 |
-| messages per session | 68 | 129 | 180 | 202 | 10,372 |
+| messages per session | 68 | 129 | 180 | 202 | 10,381 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -359,15 +359,15 @@ Neither figure covers 1 session with no run record at all — without one, neith
 | `list` | 25 | 1 | 0 | 4% |
 | `list_prs` | 21 | 0 | 0 | 0% |
 | `get_check_runs` | 20 | 1 | 0 | 5% |
-| `launch_sub_agent` | 18 | 2 | 0 | 11.1% |
+| `launch_sub_agent` | 19 | 2 | 0 | 10.5% |
 | `sync_branch` | 16 | 6 | 1 | 37.5% |
 | `mark_ready_for_review` | 14 | 0 | 0 | 0% |
 | `search_issues` | 14 | 1 | 0 | 7.1% |
 | `create_root_issue` | 12 | 3 | 0 | 25% |
 | `delegate_readonly` | 9 | 0 | 0 | 0% |
 | `get_pr_reviews` | 9 | 0 | 0 | 0% |
+| `get_issue_family` | 7 | 0 | 0 | 0% |
 | `read_public_thread` | 7 | 0 | 0 | 0% |
-| `get_issue_family` | 6 | 0 | 0 | 0% |
 | `search_public_issues` | 6 | 0 | 0 | 0% |
 | `search_code` | 5 | 1 | 0 | 20% |
 | `delegate` | 4 | 1 | 0 | 25% |
@@ -375,7 +375,7 @@ Neither figure covers 1 session with no run record at all — without one, neith
 | `report_to_owner` | 4 | 0 | 0 | 0% |
 | `search_remote_code` | 4 | 1 | 0 | 25% |
 | `delegate_large` | 3 | 1 | 0 | 33.3% |
-| `edit_sub_issue_body` | 2 | 0 | 0 | 0% |
+| `edit_sub_issue_body` | 3 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
@@ -503,7 +503,6 @@ Total: 650 calls.
 
 | hour (UTC) | runs | calls | 304 | by workflow |
 | --- | --- | --- | --- | --- |
-| 2026-12-24 22:00 | 3 | 91 | 16 | Atomaton Patrol: 89, Atomaton New Release: 2 |
 | 2026-12-24 23:00 | 3 | 91 | 16 | Atomaton Patrol: 89, Atomaton New Release: 2 |
 | 2026-12-25 00:00 | 3 | 91 | 16 | Atomaton Patrol: 89, Atomaton New Release: 2 |
 | 2026-12-25 01:00 | 4 | 190 | 44 | Atomaton Patrol: 89, Atomaton New Release: 2, Atomaton Manual Comment: 99 |
@@ -516,7 +515,6 @@ Lowest `remaining` / `limit` GitHub returned in the hour. Jobs read it now and t
 
 | hour (UTC) | github.token core | github.token graphql | github.token search | github.token code_search | ATOMATON_UPDATE_TOKEN core | ATOMATON_UPDATE_TOKEN graphql |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-24 22:00 | 4948 / 5000 | 4978 / 5000 | 30 / 30 | 10 / 10 | unknown | unknown |
 | 2026-12-24 23:00 | 4991 / 5000 | 4992 / 5000 | 30 / 30 | 10 / 10 | unknown | unknown |
 | 2026-12-25 00:00 | 4990 / 5000 | 4994 / 5000 | 30 / 30 | 10 / 10 | unknown | unknown |
 | 2026-12-25 01:00 | 4977 / 5000 | 4990 / 5000 | 30 / 30 | 10 / 10 | unknown | unknown |
