@@ -77,6 +77,11 @@ body { font-family:"NSJP", sans-serif; background:var(--bg); color:var(--tx); fo
 .phone .rl { flex:1; min-width:0; display:flex; align-items:center; gap:8px; overflow:hidden; }
 .phone .ag { flex:none; width:40px; text-align:right; }
 .collapsed .rowwrap { display:none; }
+.phone .rh { flex-wrap:nowrap; }
+.phone .rn { min-width:0; flex:0 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.phone .tg, .phone .pl, .phone .cnt, .phone .addb { flex:none; }
+.phone .cnt { margin-left:0; }
+.phone .addb { margin-left:auto; }
 `;
 const G = {
   needs: `<svg viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="currentColor"/><path d="M8 4.6v4.6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1" fill="#ffffff"/></svg>`,
