@@ -87,9 +87,6 @@ main { flex: 1; min-width: 0; }
 .row.needs { background: var(--ndbg); }
 .row.pr-row { box-shadow: inset 3px 0 0 var(--pr); border-radius: 4px 8px 8px 4px; }
 .row.selected { box-shadow: inset 3px 0 0 var(--ac); }
-.row.faded { opacity: .55; }
-/* 完了の行の灰色は薄さと重ねない（題名が読めなくなる）。 */
-.row.faded.done .t { color: var(--tx); }
 .ic { grid-area: ic; width: 18px; height: 18px; color: var(--tx2); }
 .ic svg { width: 18px; height: 18px; display: block; }
 .needs > .ic { color: var(--nd); }
@@ -105,6 +102,12 @@ main { flex: 1; min-width: 0; }
 .row.done { color: var(--tx2); }
 .row.done .t { font-weight: 400; }
 .ref { color: var(--tx2); font-size: 12.5px; flex: none; min-width: 4ch; }
+/* 合う行ではない親。文字を透かすと 4.5:1 を割るので、色・太さ・大きさと地の色で区別する。
+   done の灰色と同じ色になるので、大きさとアイコンの色でも分ける。 */
+.row.faded .t { color: var(--tx2); font-weight: 400; font-size: 13px; }
+.row.faded > .ic { color: var(--tx2); }
+.row.faded.needs { background: transparent; }
+.row.faded .prb { opacity: 1; }
 .g { display: inline-block; width: 18px; align-self: stretch; border-left: 1.5px solid var(--ln); margin-left: 6px; flex: none; }
 .rt { grid-area: rt; display: flex; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; }
 .st { font-size: 12px; font-weight: 700; white-space: nowrap; border-radius: 6px; padding: 0 7px; color: var(--nd); background: var(--sf); border: 1.5px solid var(--nd); }

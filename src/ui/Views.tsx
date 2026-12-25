@@ -7,8 +7,10 @@ import { countEntries, type TreeItem } from "./tree";
 interface Props {
   /** カードにするリポと行（絞り込み後）。items はリポ行に続けてその中身が並ぶ。 */
   items: TreeItem[];
-  /** 絞り込み前のリポ。見出しの件数はここから数える。 */
+  /** 絞り込み前のリポ。絞り込んでいないときの見出しの件数はここから数える。 */
   all: RepoGroup[];
+  /** 行を絞っている間は、見出しの件数をカードに出ている行から数える。 */
+  narrowed: boolean;
   now: number;
   selectedKey: string | null;
   changed: ReadonlySet<string>;
@@ -33,20 +35,24 @@ export function Cards(props: Props) {
   }
   return (
     <div class="cards">
-      {cards.map(({ head, body }) => (
-        <section key={head.key} class="card" aria-label={head.repo}>
-          <RepoHead item={head} counts={countEntries(props.all.find((g) => g.repo === head.repo)!.trees)} loading={props.loading.has(head.repo)} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
-          {body.map((it) => {
-            const open = props.opened.has(it.key);
-            return (
-              <Fragment key={it.key}>
-                <Row item={it} level={it.depth - 1} now={props.now} selected={props.selectedKey === it.key} open={open} changed={props.changed} onActivate={props.onActivate} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} follows={props.follows} />
-                {open ? <Details itemKey={it.key} entry={it.entry!} now={props.now} /> : null}
-              </Fragment>
-            );
-          })}
-        </section>
-      ))}
+      {cards.map(({ head, body }) => {
+        // 出ている行は子を外して渡す。畳んだ下の行は数えない。
+        const counted = props.narrowed ? body.map((it) => ({ ...it.entry!, children: [] })) : props.all.find((g) => g.repo === head.repo)!.trees;
+        return (
+          <section key={head.key} class="card" aria-label={head.repo}>
+            <RepoHead item={head} counts={countEntries(counted)} loading={props.loading.has(head.repo)} selected={props.selectedKey === head.key} failedAt={props.failedAt.get(head.repo)} now={props.now} onToggle={props.onToggle} />
+            {body.map((it) => {
+              const open = props.opened.has(it.key);
+              return (
+                <Fragment key={it.key}>
+                  <Row item={it} level={it.depth - 1} now={props.now} selected={props.selectedKey === it.key} open={open} changed={props.changed} onActivate={props.onActivate} onToggle={props.onToggle} onTogglePrs={props.onTogglePrs} follows={props.follows} />
+                  {open ? <Details itemKey={it.key} entry={it.entry!} now={props.now} /> : null}
+                </Fragment>
+              );
+            })}
+          </section>
+        );
+      })}
     </div>
   );
 }
