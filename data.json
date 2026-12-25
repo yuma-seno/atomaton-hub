@@ -1,43 +1,11 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T18:01:39.474Z",
+  "generatedAt": "2026-12-25T18:02:35.766Z",
   "fullReadAt": "2026-12-25T17:06:24.813Z",
+  "runNumber": "131",
   "truncated": [],
   "issues": [
-    {
-      "number": 141,
-      "title": "Webhook で取り直したときも通知を送る（今は 30 分ごとの cron でしか送らない）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/141",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T18:01:16Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T14:13:03Z",
-      "prs": []
-    },
     {
       "number": 151,
       "title": "絞り込み中のカードの件数と、薄く出る親の行の読みにくさを直す",
@@ -244,6 +212,38 @@
           ]
         }
       ]
+    },
+    {
+      "number": 141,
+      "title": "Webhook で取り直したときも通知を送る（今は 30 分ごとの cron でしか送らない）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/141",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T18:01:16Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T18:02:34Z",
+      "prs": []
     },
     {
       "number": 142,
@@ -2886,15 +2886,56 @@
   ],
   "unlinkedPrs": [
     {
+      "number": 163,
+      "title": "models.yaml：delegate も vision を有効にする",
+      "url": "https://github.com/yuma-seno/atomaton-hub/pull/163",
+      "state": "MERGED",
+      "turnState": "done",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-25T17:42:24Z",
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "issues": []
+    },
+    {
+      "number": 162,
+      "title": "Take Atomaton v0.45.45 onto this tree",
+      "url": "https://github.com/yuma-seno/atomaton-hub/pull/162",
+      "state": "MERGED",
+      "turnState": "done",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-25T17:16:52Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
+    {
       "number": 161,
       "title": "Atomaton の models.yaml を役割別の形にそろえる",
       "url": "https://github.com/yuma-seno/atomaton-hub/pull/161",
-      "state": "OPEN",
-      "turnState": "open",
+      "state": "MERGED",
+      "turnState": "done",
       "draft": false,
-      "checks": "PENDING",
+      "checks": "SUCCESS",
       "labels": [],
-      "updatedAt": "2026-12-25T17:04:38Z",
+      "updatedAt": "2026-12-25T17:08:26Z",
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
