@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-25T04:42:26.457Z",
+  "generatedAt": "2026-12-25T04:43:59.798Z",
   "fullReadAt": "2026-12-25T04:07:34.392Z",
   "runNumber": "312",
   "truncated": [],
@@ -62,6 +62,7 @@
         "login": "yuma-seno",
         "at": "2026-12-25T03:33:16Z"
       },
+      "agent": "atomaton",
       "parent": null,
       "children": [
         {
@@ -165,8 +166,29 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-25T04:42:18Z",
-      "prs": []
+      "updatedAt": "2026-12-25T04:43:41Z",
+      "prs": [
+        {
+          "number": 150,
+          "title": "#143 画面を IDE として作り直す（絞り込み・リポジトリ一覧・カード・スマートフォン表示）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/150",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-25T04:43:38Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            143
+          ]
+        }
+      ]
     },
     {
       "number": 142,
