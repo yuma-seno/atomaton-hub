@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #147: 画面を組み立てる（PC の左メニューと木、スマートフォン、通知）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #143\n\n## 対象\n`src/ui/App.tsx`・`src/ui/Header.tsx`・`src/ui/Views.tsx`・`src/ui/Rows.tsx`・`src/ui/Notifications.tsx`・`src/ui/style.css`。新しい部品を足してよい。\n\n## 正（形の決定）\n持ち主が「はい」と答えた形。画像は `business-docs` ブランチの次の 2 枚だけを基準にする。\n- PC：`images/143/v5/pc-all.png`（ほか pc-repo.png・pc-bell.png も同じ形）\n- スマートフォン：`images/143/v7/phone-all.png`（360px 幅）\n\n## 作ること\n- **PC**：左にリポジトリの一覧。先頭に「すべて」（右に「要対応 N」）、その下に各リポジトリ（右に「要対応 N」）。右にリポジトリごとのカード。\n- **カード**：▸／▾で折りたためる。見出しの右端に「＋ Issue」。押すと、そのリポジトリの GitHub の新規 Issue 画面を開く（書き込みはしない）。\n- **スマートフォン**：v7 の形。1 行目は ▸／▾、リポジトリ名（省略しない）、右端の「＋ Issue」。2 行目は要対応・動作中の札と件数を、名前の先頭に揃える。各行の時間は右端に固定する。2 行目は題名の先頭に揃える。\n- **通知**：右上のベルに未読数を付ける。押すと既存の通知一覧（`Notifications.tsx`）を開く。\n- **絞り込み**：子 #146（merge 済み、PR #148）の規則を使う。種類と「完了を隠す」のボタンを付けるときは、`src/ui/App.tsx:108` の `expandAll` にこの 2 条件も含める。今は状態・検索・リポジトリしか見ていないので、種類を「PR」にしたとき畳まれた PR が出ない場合がある。\n- **読み込み**：#142 の形（保存済みの一覧を先に出し、あとで差し替える）。\n\n## 制約\n- hub から GitHub へ書き込む処理を作らない（コメント・承認・merge・起動・Issue の作成と閉じる）。\n- 360px と 1440px で、文字が切れず、2 行目が揃うこと。\n- 件数は行の数から数える（手で書かない）。\n- 薄く出る親の見た目は、#146 では画面で確かめていない。この子で画面を描いて確かめる。\n\n## この子を閉じる条件\nこの子の PR が `atomaton/issue-143` に merge され、そのブランチで既存のテストと新しいテストが緑であること。画像との違いは PR 本文に書く。既定のブランチには、まだ何も入らない。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-147",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-25T03:35:53Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "この子は画面の組み立てで、`App.tsx`・`Header.tsx`・`Views.tsx`・`Rows.tsx`・`style.css` が互いに絡むため、一つの PR で engineer に任せるのが妥当だと判断しました。分割すると同じファイルで衝突します。\n\n/engineer\n#147 を一つの PR で実装してください。対象は `src/ui/App.tsx`・`Header.tsx`・`Views.tsx`・`Rows.tsx`・`Notifications.tsx`・`style.css` で、新しい部品を足してかまいません。hub から GitHub へ書き込む処理は作らないでください。\n\n<details><summary>詳細：形の基準・作ること・制約・close 条件</summary>\n\n**形の基準（持ち主が「はい」と答えた形）**：`business-docs` ブランチの次の 2 枚だけを基準にします。\n- PC：`images/143/v5/pc-all.png`（pc-repo.png・pc-bell.png も同じ形）\n- スマートフォン：`images/143/v7/phone-all.png`（360px 幅）\n\n**作ること**\n- PC：左にリポジトリ一覧。先頭に「すべて」（右に「要対応 N」）、その下に各リポジトリ（右に「要対応 N」）。右にリポジトリごとのカード。\n- カード：▸／▾で折りたためる。見出しの右端に「＋ Issue」。押すと、そのリポジトリの GitHub の新規 Issue 画面を開く（書き込みはしない）。\n- スマートフォン（v7 の形）：1 行目は ▸／▾、リポジトリ名（省略しない）、右端の「＋ Issue」。2 行目は要対応・動作中の札と件数を名前の先頭に揃える。各行の時間は右端に固定する。2 行目は題名の先頭に揃える。\n- 通知：右上のベルに未読数を付ける。押すと既存の `Notifications.tsx` の一覧を開く。\n- 絞り込み：子 #146（merge 済み、PR #148）の規則を使う。種類と「完了を隠す」のボタンを付けるときは、`src/ui/App.tsx:108` の `expandAll` にこの 2 条件も含める。今は状態・検索・リポジトリしか見ていないため、種類を「PR」にしたとき畳まれた PR が出ない場合がある。\n- 読み込み：#142 の形（保存済みの一覧を先に出し、あとで差し替える）。\n\n**制約**\n- 360px と 1440px で、文字が切れず、2 行目が揃うこと。\n- 件数は行の数から数える（手で書かない）。\n- 薄く出る親の見た目は #146 では画面で確かめていない。この PR で画面を描いて確かめ、結果を PR 本文に書く。\n- 画像との違いは PR 本文に書く。\n\n**この子を閉じる条件**\nこの子の PR が `atomaton/issue-143` に merge され、そのブランチで既存のテストと新しいテストが緑であること。既定のブランチには、まだ何も入らない。\n\n</details>\n\n---\n_Tokens: 91945 total (89818 prompt + 2127 completion, 86638 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/atomaton-hub/actions/runs/51721374552) · [metrics](https://github.com/yuma-seno/atomaton-hub/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8055422944,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-25T04:04:59Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "7601f9ef3da8ef92322deefc25d70fbbe945a938c917eb6be8ea61cc6637a162",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
