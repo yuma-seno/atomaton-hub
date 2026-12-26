@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:08:40.348Z",
+  "generatedAt": "2026-12-26T16:11:08.840Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
   "runNumber": "353",
   "truncated": [],
@@ -138,15 +138,35 @@
         "login": "yuma-seno",
         "at": "2026-12-26T16:02:07Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T16:08:02Z",
+      "updatedAt": "2026-12-26T16:10:43Z",
       "prs": [
+        {
+          "number": 180,
+          "title": "行の情報の位置をそろえ、行のクリックで開閉する (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/180",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T16:10:40Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            169
+          ]
+        },
         {
           "number": 176,
           "title": "行に人のアイコンを出し、Active の done をまとめる (#169)",
@@ -190,6 +210,33 @@
           ]
         }
       ]
+    },
+    {
+      "number": 179,
+      "title": "画面との同期が即時で行われていない？",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/179",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T16:11:06Z",
+      "prs": []
     },
     {
       "number": 175,
