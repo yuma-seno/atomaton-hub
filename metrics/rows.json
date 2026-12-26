@@ -8953,7 +8953,7 @@
     {
       "path": "sessions/issue-189/reviewer.json",
       "agent": "reviewer",
-      "messages": 72,
+      "messages": 75,
       "calls": 28,
       "failed": 0,
       "refused": 0,
@@ -9065,6 +9065,17 @@
               "fetch": 1
             }
           },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T19:25:48Z",
+          "ended": "2026-12-26T19:25:49Z",
+          "seconds": 1,
+          "ended_because": "failed",
+          "messages": 75,
+          "compactions": 0,
+          "iterations": 1,
+          "server_calls": {},
           "loop_recoveries": 0
         }
       ]
