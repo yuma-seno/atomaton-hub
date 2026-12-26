@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T15:27:20.680Z",
+  "generatedAt": "2026-12-26T15:28:42.626Z",
   "fullReadAt": "2026-12-26T15:05:53.757Z",
-  "runNumber": "340",
+  "runNumber": "341",
   "truncated": [],
   "issues": [
     {
@@ -89,11 +89,13 @@
           "title": "build チェックを npm run build に依存しない2行にする",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/177",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2026-12-26T15:22:36Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T15:28:39Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
