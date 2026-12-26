@@ -1263,7 +1263,10 @@
       "parentReadAt": "2026-12-26T13:05:25.216Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T13:56:23Z"
+      },
       "number": 169,
       "title": "絞り込みが使いづらい",
       "labels": [
