@@ -43,7 +43,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 
 .layout { display: flex; min-height: calc(100vh - 52px); }
 main { flex: 1; min-width: 0; padding: 0 28px 60px; }
-.wrap { max-width: 900px; }
+.wrap { max-width: 900px; container-type: inline-size; }
 
 /* 左の一覧 */
 .side { flex: 0 0 216px; background: var(--side); border-right: 1px solid var(--ln); }
@@ -72,9 +72,12 @@ main { flex: 1; min-width: 0; padding: 0 28px 60px; }
 .rh a { font-size: 12px; color: var(--ac); white-space: nowrap; }
 .tree { padding: 4px 0; border-bottom: 1px solid var(--ln); }
 .row, .more { display: flex; align-items: stretch; min-height: 32px; border-radius: 6px; }
-.row:hover { background: var(--hover); }
 .row.needs { background: var(--ndbg); }
+.row.toggles { cursor: pointer; }
+.row.toggles:hover { background: var(--hover); box-shadow: inset 0 0 0 1px var(--guide); }
+.row.needs.toggles:hover { background: var(--ndbg); }
 .row.selected { box-shadow: inset 3px 0 0 var(--ac); }
+.row.selected.toggles:hover { box-shadow: inset 3px 0 0 var(--ac), inset 0 0 0 1px var(--guide); }
 
 /* 罫線。葉の行は、開閉の列まで横線を伸ばす。 */
 .g { flex: 0 0 24px; position: relative; }
@@ -84,6 +87,9 @@ main { flex: 1; min-width: 0; padding: 0 28px 60px; }
 .g.tee + .cv:empty, .g.end + .cv:empty { position: relative; }
 .g.tee + span.cv::before, .g.end + span.cv::before { content: ""; position: absolute; left: 0; right: 3px; top: 16px; border-top: 1.5px solid var(--guide); }
 .cv { flex: 0 0 22px; height: 32px; display: flex; align-items: center; justify-content: center; color: var(--tx2); font-size: 9px; }
+/* 開閉のある行は 2 行ぶんの高さを持つ。開いた根元の罫線を、子の行まで途切れさせない。 */
+button.cv { height: auto; align-self: stretch; position: relative; align-items: flex-start; padding-top: 9px; }
+button.cv[aria-expanded="true"]::after { content: ""; position: absolute; left: 11px; top: 25px; bottom: 0; border-left: 1.5px solid var(--guide); }
 button.cv::before { content: "▶"; }
 button.cv[aria-expanded="true"]::before { content: "▼"; }
 .ic { flex: 0 0 18px; height: 32px; display: flex; align-items: center; color: var(--tx2); }
@@ -91,7 +97,22 @@ button.cv[aria-expanded="true"]::before { content: "▼"; }
 .needs > .ic { color: var(--nd); }
 .running > .ic { color: var(--ac); }
 .done > .ic { color: var(--ok); }
-.rb { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; padding: 5px 8px; }
+.rb { flex: 1; min-width: 0; padding: 5px 8px; }
+.head { display: flex; align-items: flex-start; gap: 8px; }
+/* 2 行目は右端から数えた固定の枠。題名の長さ、階層の深さ、値の有無で位置が変わらない。左端の枠だけが縮む。 */
+.meta { display: grid; grid-template-columns: minmax(0, 48px) 84px 84px 116px 32px 112px 18px; grid-template-areas: "num flags progress agent age people bell"; justify-content: end; align-items: center; column-gap: 8px; min-height: 22px; }
+.meta > * { min-width: 0; }
+.meta .num { grid-area: num; text-align: right; }
+.flags { grid-area: flags; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.meta .progress { grid-area: progress; }
+.agent { grid-area: agent; color: var(--tx2); font-size: 12px; text-align: right; overflow-wrap: anywhere; }
+.meta .ag { grid-area: age; text-align: right; }
+.meta .people { grid-area: people; }
+.bell-slot { grid-area: bell; display: flex; }
+/* 1 行に並ばない幅では 2 段にする。考え方は同じで、右端の枠から位置が決まる。 */
+@container (max-width: 700px) {
+  .meta { grid-template-columns: minmax(0, 116px) 40px 88px 18px; grid-template-areas: "flags num progress progress" "agent age people bell"; column-gap: 6px; }
+}
 .t { min-width: 0; overflow-wrap: anywhere; }
 .t:hover { text-decoration: underline; }
 .row.root .t { font-weight: 700; font-size: 15px; }
@@ -99,7 +120,8 @@ button.cv[aria-expanded="true"]::before { content: "▼"; }
 .row.done .t { font-weight: 400; }
 .num, .ag, .progress { color: var(--tx2); font-size: 12px; white-space: nowrap; }
 .ag.old { color: var(--old); }
-.people { display: inline-flex; align-items: center; gap: 3px; }
+/* 人が多いときは枠の中で折り返す。省かず、ほかの枠もずらさない。 */
+.people { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 3px; padding-left: 2px; }
 .who { display: inline-flex; position: relative; border-radius: 50%; }
 .who img, .who i { width: 18px; height: 18px; border-radius: 50%; }
 .who i { display: flex; align-items: center; justify-content: center; background: var(--ln); color: var(--tx2); font-size: 10px; font-style: normal; font-weight: 700; }
@@ -185,6 +207,7 @@ main .panel { margin: 20px 0; }
   .g { flex-basis: 16px; }
   .g.v::before, .g.tee::before, .g.end::before { left: 7px; }
   .g.tee::after, .g.end::after { left: 7px; }
+  button.cv[aria-expanded="true"]::after { left: 7px; }
   .cv { flex-basis: 18px; }
   .sec { grid-template-columns: 1fr; }
 }

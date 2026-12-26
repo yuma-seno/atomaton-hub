@@ -70,6 +70,17 @@ afterEach(() => {
 });
 
 describe("following a tree", () => {
+  it("following from the row does not close the tree", async () => {
+    fakeWorker();
+    await mount();
+    await until(() => expect(followLabel(rootRow)).toBe("Follow"));
+    const rows = () => host.querySelectorAll(".row").length;
+    const before = rows();
+    await click(followButton(rootRow));
+    await until(() => expect(followLabel(rootRow)).toBe("Following"));
+    expect(rows()).toBe(before);
+  });
+
   it("offers Follow only on root issues that the user opened", async () => {
     fakeWorker();
     await mount();
