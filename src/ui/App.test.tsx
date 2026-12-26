@@ -18,7 +18,7 @@ const API = "acme/api-gateway-service";
 const W = "acme/widgets";
 const ACTIVE_ROWS = [
   `${API}#issue9`, `${API}#issue12`,
-  `${W}#issue1`, `${W}#issue2`, `${W}#pr20`, `${W}#issue3`, `${W}#issue4`, `${W}#issue5`, `${W}#pr21`,
+  `${W}#issue1`, `${W}#issue2`, `${W}#pr20`, `${W}#issue3`, `${W}#issue4`,
   `${W}#issue40`,
 ];
 const toggle = (k: string, label: "Expand" | "Collapse") => click(button(label, row(k)!));
@@ -31,12 +31,30 @@ describe("tabs", () => {
     expect(currentTab()).toEqual(["Active"]);
   });
 
-  it("Active shows every tree that still has something to do, with all of its rows, done ones included", async () => {
+  it("Active shows every tree that still has something to do, with its finished rows folded away", async () => {
     await mount();
     expect(rowKeys()).toEqual(ACTIVE_ROWS);
-    expect(row(`${W}#issue5`)!.classList.contains("done")).toBe(true);
-    expect(row(`${W}#pr21`)!.classList.contains("done")).toBe(true);
-    expect(row(`${W}#issue1`)!.classList.contains("done")).toBe(false);
+    expect(more(1)).not.toBeNull();
+  });
+
+  it("Active folds the finished PRs and Issues under one parent into one line that opens them", async () => {
+    await mount(only([node("issue", 1, "open", [node("issue", 3, "done"), node("issue", 5, "needs"), node("pr", 2, "done"), node("pr", 4, "open")])]));
+    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr4", "acme/x#issue5"]);
+    await click(more(2));
+    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr2", "acme/x#pr4", "acme/x#issue3", "acme/x#issue5"]);
+  });
+
+  it("Active keeps a finished row that leads to an unfinished one", async () => {
+    await mount(only([node("issue", 1, "open", [node("issue", 2, "done", [node("issue", 3, "open"), node("issue", 4, "done")])])]));
+    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#issue2", "acme/x#issue3"]);
+    expect(more(1)).not.toBeNull();
+  });
+
+  it("All shows the finished rows of an unfinished tree without folding", async () => {
+    await mount(only([node("issue", 1, "open", [node("issue", 2, "done"), node("pr", 3, "done")])]));
+    await click(tab("All"));
+    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr3", "acme/x#issue2"]);
+    expect(more(2)).toBeNull();
   });
 
   it("Done holds only the trees that are all done, and All holds every tree", async () => {
@@ -44,7 +62,11 @@ describe("tabs", () => {
     await click(tab("Done"));
     expect(rowKeys()).toEqual(["acme/legacy#issue7"]);
     await click(tab("All"));
-    expect(rowKeys()).toEqual([...ACTIVE_ROWS, "acme/legacy#issue7"]);
+    expect(rowKeys()).toEqual([
+      `${API}#issue9`, `${API}#issue12`,
+      `${W}#issue1`, `${W}#issue2`, `${W}#pr20`, `${W}#issue3`, `${W}#issue4`, `${W}#issue5`, `${W}#pr21`,
+      `${W}#issue40`, "acme/legacy#issue7",
+    ]);
   });
 
   it("a tree that is all done starts closed and can be opened; nothing inside it is removed", async () => {
@@ -194,6 +216,7 @@ describe("tree rows", () => {
   ] as const)("shows a %s PR and Issue with their own state, not their children's", async (state, word) => {
     const other = state === "open" ? "needs" : "open";
     await mount(only([node("issue", 1, other, [node("issue", 2, state, [node("issue", 4, other)]), node("pr", 3, state)])]));
+    await click(tab("All"));
     for (const k of ["acme/x#issue2", "acme/x#pr3"]) expect(row(k)!.querySelector(`[aria-label="${word}"]`)).not.toBeNull();
   });
 
@@ -245,6 +268,7 @@ describe("tree rows", () => {
     const H = 3_600_000;
     const at = (number: number, state: Node["state"], age: number) => node("issue", number, state, [], { updatedAt: NOW - age });
     await mount(only([at(1, "needs", 24 * H), at(2, "needs", 24 * H + 1), node("issue", 3, "open", [at(4, "done", 48 * H)])]));
+    await click(tab("All"));
     const old = (n: number) => row(`acme/x#issue${n}`)!.querySelector(".ag")!.classList.contains("old");
     expect([old(1), old(2), old(4)]).toEqual([false, true, false]);
   });
@@ -261,6 +285,7 @@ describe("tree rows", () => {
     let current = build(NOW);
     const listeners = new Set<() => void>();
     const src: StoreSource = { subscribe: (l) => (listeners.add(l), () => listeners.delete(l)), getState: () => current.getState(), refreshNow: vi.fn() };
+    history.replaceState(null, "", "/?view=all");
     await mount(src);
     await toggle(`${W}#issue5`, "Collapse");
     current = build(NOW + 1);
