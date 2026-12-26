@@ -6489,8 +6489,8 @@
     {
       "path": "sessions/issue-174/reviewer.json",
       "agent": "reviewer",
-      "messages": 108,
-      "calls": 39,
+      "messages": 115,
+      "calls": 42,
       "failed": 0,
       "refused": 0,
       "skills": [],
@@ -6499,9 +6499,9 @@
         "read": 15,
         "grep": 5,
         "glob": 1,
-        "check_merge_readiness": 8,
-        "get_pr_diff": 5,
-        "merge_pr": 1,
+        "check_merge_readiness": 9,
+        "get_pr_diff": 6,
+        "merge_pr": 2,
         "get_workflow_run": 1,
         "get_job_log": 1,
         "get_pr": 1,
@@ -6621,6 +6621,23 @@
             "github": {
               "check_merge_readiness": 1,
               "get_pr_diff": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T17:21:51Z",
+          "ended": "2026-12-26T17:22:13Z",
+          "seconds": 22,
+          "ended_because": "completed",
+          "messages": 115,
+          "compactions": 0,
+          "iterations": 3,
+          "server_calls": {
+            "github": {
+              "check_merge_readiness": 1,
+              "get_pr_diff": 1,
+              "merge_pr": 1
             }
           },
           "loop_recoveries": 0
@@ -6898,8 +6915,8 @@
     {
       "path": "sessions/issue-179/reviewer.json",
       "agent": "reviewer",
-      "messages": 83,
-      "calls": 35,
+      "messages": 100,
+      "calls": 42,
       "failed": 0,
       "refused": 0,
       "skills": [
@@ -6909,17 +6926,17 @@
       ],
       "reported": true,
       "tools": {
-        "get_workflow_run": 3,
+        "get_workflow_run": 4,
         "load_skill": 3,
         "read": 12,
         "get_pr_reviews": 1,
-        "get_job_log": 5,
-        "grep": 4,
-        "check_merge_readiness": 2,
+        "get_job_log": 8,
+        "grep": 5,
+        "check_merge_readiness": 3,
         "get_pr_diff": 1,
         "get_pr": 1,
         "list_workflow_runs": 1,
-        "get_branch": 1,
+        "get_branch": 2,
         "get_check_runs": 1
       },
       "acts": {},
@@ -6967,6 +6984,27 @@
               "get_pr_diff": 1,
               "get_workflow_run": 2,
               "list_workflow_runs": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T17:21:02Z",
+          "ended": "2026-12-26T17:21:27Z",
+          "seconds": 25,
+          "ended_because": "completed",
+          "messages": 100,
+          "compactions": 0,
+          "iterations": 4,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 1
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_branch": 1,
+              "get_job_log": 3,
+              "get_workflow_run": 1
             }
           },
           "loop_recoveries": 0
