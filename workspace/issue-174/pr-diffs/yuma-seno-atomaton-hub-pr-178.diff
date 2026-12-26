@@ -69,10 +69,10 @@ index b3591489..be1a38ae 100644
  6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_WEBHOOK_SECRET`、`GITHUB_CLIENT_SECRET` を設定する
 diff --git a/bin/atomaton-hub.js b/bin/atomaton-hub.js
 new file mode 100755
-index 00000000..9790803a
+index 00000000..c88defdc
 --- /dev/null
 +++ b/bin/atomaton-hub.js
-@@ -0,0 +1,475 @@
+@@ -0,0 +1,477 @@
 +#!/usr/bin/env node
 +// `npm run build:cli` が作る。直接編集しない。
 +
@@ -201,6 +201,7 @@ index 00000000..9790803a
 +  check(Number.isFinite(time), "updatedAt must be a date string");
 +  check(agent === void 0 || agent === null || typeof agent === "string", "agent must be a string");
 +  check(Array.isArray(commenters), "commenters must be an array");
++  const people = [...author === void 0 || author === null ? [] : [author], ...commenters];
 +  return {
 +    kind,
 +    number,
@@ -211,6 +212,7 @@ index 00000000..9790803a
 +    agent: agent ?? null,
 +    agentLive: state === "running",
 +    commenters: commenters.map(login),
++    avatars: Object.fromEntries(people.flatMap((p) => isRecord(p) && typeof p.avatarUrl === "string" ? [[login(p), p.avatarUrl]] : [])),
 +    children: []
 +  };
 +}
@@ -1478,13 +1480,13 @@ index 214bd47f..42495c3d 100644
      "vitest": "^5.1.2",
 diff --git a/scripts/build-cli.js b/scripts/build-cli.js
 new file mode 100644
-index 00000000..95287425
+index 00000000..18314e3a
 --- /dev/null
 +++ b/scripts/build-cli.js
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,25 @@
 +// CLI を依存なしの 1 ファイルにまとめる。`npx github:` は呼んだ先でビルドしないので、出力もコミットする。
 +import { build } from "esbuild";
-+import { chmodSync } from "node:fs";
++import { chmodSync, statSync } from "node:fs";
 +import { fileURLToPath } from "node:url";
 +
 +const root = fileURLToPath(new URL("..", import.meta.url));
@@ -1503,7 +1505,9 @@ index 00000000..95287425
 +
 +if (process.argv[1] === fileURLToPath(import.meta.url)) {
 +  await build(options);
-+  chmodSync(`${root}/${options.outfile}`, 0o755);
++  // chmod は所有者にしか許されないので、要るとき（新しく作ったとき）だけ呼ぶ。
++  const out = `${root}${options.outfile}`;
++  if (!(statSync(out).mode & 0o100)) chmodSync(out, 0o755);
 +}
 diff --git a/scripts/build-cli.test.ts b/scripts/build-cli.test.ts
 new file mode 100644
