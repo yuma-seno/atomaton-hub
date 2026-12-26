@@ -6,13 +6,17 @@
 
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
+import { SIGNALS_PATH, SIGNALS_PROTOCOL } from "../src/model/signals";
 import type { AppConfig } from "../src/model/types";
 import { authorize, type VisibleSnapshots } from "./access";
 import { GitHubError } from "./github";
 import { runAndNotify } from "./notify";
 import { PUSH_ROUTES } from "./push_api";
+import { connect } from "./signals";
 import { sync } from "./sync";
 import { webhook, type WebhookEnv } from "./webhook";
+
+export { Signals } from "./signals";
 
 export interface Env extends WebhookEnv {
   GITHUB_APP_SLUG: string;
@@ -132,7 +136,30 @@ async function snapshots(request: Request, env: Env, repo: string | undefined): 
   }
   if (repo === undefined) return json({ snapshots: await visible.list(), stale_after_ms: await visible.staleAfterMs() });
   const data = await visible.data(repo);
-  return data === null ? fail(404, "not_found") : raw(data);
+  if (data === null) return fail(404, "not_found");
+  if (typeof data === "string") return raw(data);
+  // 展開せずに返す。6 MB の展開は CPU 時間を数十 ms 使う。manual にしないと workerd がもう一度圧縮する。
+  return new Response(new Uint8Array(data), {
+    encodeBody: "manual",
+    headers: { "content-type": "application/json", "content-encoding": "gzip", "cache-control": "no-store" },
+  });
+}
+
+/** 合図の接続。トークンはサブプロトコルで受ける（src/model/signals.ts）。 */
+async function signals(request: Request, env: Env, origin: string): Promise<Response> {
+  // WebSocket には同一オリジン制限が無いので、Origin が無いものも拒む。
+  if (request.headers.get("origin") !== origin) return fail(403, "forbidden");
+  if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return fail(426, "upgrade_required");
+  const [protocol, token] = (request.headers.get("sec-websocket-protocol") ?? "").split(",").map((s) => s.trim());
+  if (protocol !== SIGNALS_PROTOCOL || !token) return fail(401, "unauthorized");
+  if (!env.SIGNALS) return fail(404, "not_found");
+  let viewer: string;
+  try {
+    ({ viewer } = await authorize(env.DB, token));
+  } catch (e) {
+    return unverified(e);
+  }
+  return connect(env.SIGNALS, viewer);
 }
 
 export default {
@@ -142,6 +169,8 @@ export default {
     if (!pathname.startsWith("/api/")) return new Response("Not Found", { status: 404 });
     // GitHub は Origin を付けないので、下の同一オリジンの確認より前に置く。本人確認は署名で行う。
     if (pathname === "/api/webhook" && request.method === "POST") return webhook(request, env, ctx);
+
+    if (pathname === `/api${SIGNALS_PATH}` && request.method === "GET") return signals(request, env, url.origin);
 
     const isPost = pathname === "/api/token" || pathname === "/api/refresh";
     const repo = /^\/api\/snapshots\/([^/]+\/[^/]+)$/.exec(pathname)?.[1];

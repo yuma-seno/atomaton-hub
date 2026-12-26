@@ -33,10 +33,13 @@ const state: StoreState = {
 const source: StoreSource = { subscribe: () => () => {}, getState: () => state, refreshNow: () => {} };
 const auth: AuthPort = { subscribe: (l) => (l("signed-in"), () => {}), login: vi.fn(), logout: vi.fn() };
 
-const mount = async () => {
+const mount = async (path = "/") => {
+  history.replaceState(null, "", path);
   await act(() => void render(<App source={source} auth={auth} clock={() => NOW} />, host));
-  await act(() => void host.querySelector<HTMLElement>('[aria-label="Status"] button')!.click());
 };
+const SETTINGS = "/?page=settings";
+/** 設定画面の区切り。見出しで引く。 */
+const section = (name: string) => [...host.querySelectorAll("section")].find((s) => s.querySelector("h2")?.textContent === name);
 /** 非同期の応答が画面に届くまで待つ。 */
 const until = (check: () => void) =>
   vi.waitFor(async () => {
@@ -50,6 +53,8 @@ const settle = async () => {
 };
 const click = (el: Element | null) => act(() => void (el as HTMLElement).click());
 const followButton = (key: string) => host.querySelector<HTMLElement>(`.row[data-key="${key}"] .follow`);
+// 行のボタンは鐘の形だけなので、状態は読み上げの名前（後ろの番号は除く）で見る。
+const followLabel = (key: string) => followButton(key)?.getAttribute("aria-label")?.replace(/ #\d+$/, "");
 const rootRow = "acme/widgets#issue1";
 
 beforeEach(() => {
@@ -65,10 +70,21 @@ afterEach(() => {
 });
 
 describe("following a tree", () => {
+  it("following from the row does not close the tree", async () => {
+    fakeWorker();
+    await mount();
+    await until(() => expect(followLabel(rootRow)).toBe("Follow"));
+    const rows = () => host.querySelectorAll(".row").length;
+    const before = rows();
+    await click(followButton(rootRow));
+    await until(() => expect(followLabel(rootRow)).toBe("Following"));
+    expect(rows()).toBe(before);
+  });
+
   it("offers Follow only on root issues that the user opened", async () => {
     fakeWorker();
     await mount();
-    await until(() => expect(followButton(rootRow)?.textContent).toBe("Follow"));
+    await until(() => expect(followLabel(rootRow)).toBe("Follow"));
     // bob が作った根と、alice が作った子には出さない。
     expect(host.querySelector('.row[data-key="acme/widgets#issue40"]')).not.toBeNull();
     expect(followButton("acme/widgets#issue40")).toBeNull();
@@ -78,26 +94,25 @@ describe("following a tree", () => {
     expect(followButton("acme/widgets#pr90")).toBeNull();
   });
 
-  it("follows and unfollows with the root key, without opening the row", async () => {
+  it("follows and unfollows with the root key", async () => {
     const worker = fakeWorker();
     await mount();
     await until(() => expect(followButton(rootRow)).not.toBeNull());
     await click(followButton(rootRow));
-    await until(() => expect(followButton(rootRow)!.textContent).toBe("Following"));
+    await until(() => expect(followLabel(rootRow)).toBe("Following"));
     expect(followButton(rootRow)!.getAttribute("aria-pressed")).toBe("true");
     await click(followButton(rootRow));
-    await until(() => expect(followButton(rootRow)!.textContent).toBe("Follow"));
+    await until(() => expect(followLabel(rootRow)).toBe("Follow"));
     expect(worker.writes()).toEqual([
       { method: "PUT", path: "/api/follows", body: { root_key: ROOT } },
       { method: "DELETE", path: "/api/follows", body: { root_key: ROOT } },
     ]);
-    expect(host.querySelector(".det")).toBeNull();
   });
 
   it("shows a saved follow as the current state", async () => {
     fakeWorker({ follows: [ROOT] });
     await mount();
-    await until(() => expect(followButton(rootRow)?.textContent).toBe("Following"));
+    await until(() => expect(followLabel(rootRow)).toBe("Following"));
   });
 
   it("shows a refused follow in a banner and keeps the button as it was", async () => {
@@ -106,29 +121,24 @@ describe("following a tree", () => {
     await until(() => expect(followButton(rootRow)).not.toBeNull());
     await click(followButton(rootRow));
     await until(() => expect(host.querySelector(".banners")!.textContent).toContain("403"));
-    expect(followButton(rootRow)!.textContent).toBe("Follow");
+    expect(followLabel(rootRow)).toBe("Follow");
   });
 });
 
-describe("the notification switch in the menu", () => {
-  const openMenu = () => click(host.querySelector('button[aria-label="Menu"]'));
-  const toggle = () => host.querySelector('[role="menuitemcheckbox"]');
+describe("the notification switch in settings", () => {
+  const toggle = () => section("Notifications")?.querySelector('[role="switch"]');
 
   it("turns push on and off", async () => {
     fakePushBrowser();
     const worker = fakeWorker();
-    await mount();
-    await openMenu();
+    await mount(SETTINGS);
     await until(() => expect(toggle()?.getAttribute("aria-checked")).toBe("false"));
-    expect(toggle()!.textContent).toContain("Receive notifications");
-    await click(toggle());
-    await until(() => expect(worker.writes().map((w) => w.method)).toEqual(["POST"]));
-    await openMenu();
+    await click(toggle()!);
     await until(() => expect(toggle()!.getAttribute("aria-checked")).toBe("true"));
-    await click(toggle());
-    await until(() => expect(worker.writes()[1]).toEqual({ method: "DELETE", path: "/api/push/subscribe", body: { endpoint: ENDPOINT } }));
-    await openMenu();
+    expect(worker.writes().map((w) => w.method)).toEqual(["POST"]);
+    await click(toggle()!);
     await until(() => expect(toggle()!.getAttribute("aria-checked")).toBe("false"));
+    expect(worker.writes()[1]).toEqual({ method: "DELETE", path: "/api/push/subscribe", body: { endpoint: ENDPOINT } });
   });
 
   it.each([
@@ -137,21 +147,20 @@ describe("the notification switch in the menu", () => {
   ])("is not offered when %s", async (_, supported, vapidPublicKey) => {
     if (supported) fakePushBrowser();
     const worker = fakeWorker({ vapidPublicKey });
-    await mount();
-    await until(() => expect(followButton(rootRow)).not.toBeNull());
-    await openMenu();
+    await mount(SETTINGS);
     // 鍵の有無は /api/config を読むまで分からない。
     if (supported) await until(() => expect(worker.sent.map((s) => s.path)).toContain("/api/config"));
     await settle();
+    expect(section("Notifications")).toBeDefined();
     expect(toggle()).toBeNull();
   });
 });
 
 describe("logging out", () => {
   const logOut = async () => {
+    history.replaceState(null, "", SETTINGS);
     await act(() => void render(<App source={source} auth={{ ...auth, logout }} clock={() => NOW} />, host));
-    await click(host.querySelector('button[aria-label="Menu"]'));
-    await click([...host.querySelectorAll('[role="menuitem"]')].find((el) => el.textContent === "Log out")!);
+    await click([...section("Account")!.querySelectorAll("button")].find((el) => el.textContent === "Log out")!);
   };
   const signedIn = () => localStorage.getItem("hub.auth.v1") !== null;
 

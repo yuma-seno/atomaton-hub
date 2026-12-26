@@ -1,117 +1,122 @@
-import type { RepoGroup, TreeEntry } from "../model/derive";
-import type { State } from "../model/types";
-import { ANY_ROW, type Filter, matchesCondition, matchesFilter, type RowCondition } from "./filter";
+// 絞り込みの単位はツリー（根の Issue）。ここは「どのツリーを出すか」と「ツリーをどの行に並べるか」。
+import { nodeKey as changedKey, type RepoGroup, type TreeEntry } from "../model/derive";
+import type { Node } from "../model/types";
+import { STATE_WORD } from "./states";
 
-export const nodeKey = (repo: string, n: { kind: string; number: number }) => `${repo}#${n.kind}${n.number}`;
+export const VIEWS = [
+  ["active", "Active"],
+  ["needs", STATE_WORD.needs],
+  ["running", STATE_WORD.running],
+  ["done", STATE_WORD.done],
+  ["all", "All"],
+] as const;
+export type View = (typeof VIEWS)[number][0];
+
+/** 行の識別子。 */
+export const nodeKey = (repo: string, n: Pick<Node, "kind" | "number">) => `${repo}#${n.kind}${n.number}`;
 /** フォローの単位。根 Issue の "owner/repo#番号"（Worker の root_key と同じ形）。 */
-export const rootKey = (repo: string, n: { number: number }) => `${repo}#${n.number}`;
-export const repoKey = (repo: string) => `repo:${repo}`;
+export const rootKey = changedKey;
 
-/**
- * 条件・検索・リポジトリに合う行を残す。合わないノードは、下に合う行があるときだけ
- * 子の位置を示すために faded で残す。並びと入れ子は変えない。
- */
-export function filterGroups(groups: RepoGroup[], f: Filter, cond: RowCondition = ANY_ROW): RepoGroup[] {
-  const picked = f.repos.length ? groups.filter((g) => f.repos.includes(g.repo)) : groups;
-  // リポを選ぶだけなら行は落とさない。下の処理に入ると 0 件のリポのカードと「+ Issue」が消える。
-  if (!f.q && cond.status === "all" && cond.kind === "all" && !cond.hideDone) return picked;
-  const prune = (repo: string, e: TreeEntry): TreeEntry | null => {
-    const children = e.children.map((c) => prune(repo, c)).filter((c): c is TreeEntry => c !== null);
-    const hit = matchesCondition(e.node, cond) && matchesFilter({ repo, node: e.node }, f);
-    return children.length || hit ? { ...e, children, faded: !hit } : null;
-  };
-  return picked
-    .map((g) => ({ ...g, trees: g.trees.map((t) => prune(g.repo, t)).filter((t): t is TreeEntry => t !== null) }))
-    .filter((g) => g.trees.length > 0);
+/** 検索語はすべて当たること。対象は題名・#番号・リポ名・エージェント・作成者。 */
+function matches(repo: string, n: Node, q: string): boolean {
+  const hay = `${n.title} #${n.number} ${repo} ${n.agent ?? ""} ${n.author ?? ""}`.toLowerCase();
+  return q.toLowerCase().split(/\s+/).every((word) => hay.includes(word));
 }
 
-export interface Counts {
-  needs: number;
-  running: number;
-  total: number;
+const some = (e: TreeEntry, test: (n: Node) => boolean): boolean => test(e.node) || e.children.some((c) => some(c, test));
+
+export function inView(tree: TreeEntry, view: View): boolean {
+  switch (view) {
+    case "all":
+      return true;
+    case "active":
+      return tree.aggregate !== "done";
+    case "done":
+      return tree.aggregate === "done";
+    default:
+      return some(tree, (n) => n.state === view);
+  }
 }
 
-/** 部分木に含まれるノード（Issue と PR）の件数。 */
-export function countEntries(trees: TreeEntry[]): Counts {
-  const c: Counts = { needs: 0, running: 0, total: 0 };
-  const visit = (e: TreeEntry) => {
-    c.total += 1;
-    const { state } = e.node;
-    if (state === "needs" || state === "running") c[state] += 1;
-    e.children.forEach(visit);
-  };
-  trees.forEach(visit);
-  return c;
+/** タブと検索に当たるツリーだけを残す。ツリーの中身は削らない。 */
+export function findTrees(groups: RepoGroup[], view: View, q: string): RepoGroup[] {
+  return groups.map((g) => ({ ...g, trees: g.trees.filter((t) => inView(t, view) && some(t, (n) => matches(g.repo, n, q))) }));
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const countTrees = (groups: RepoGroup[]): number => groups.reduce((sum, g) => sum + g.trees.length, 0);
 
-/** 直下の子 Issue と PR の数。 */
-export function childCounts(e: TreeEntry): { issues: number; prs: number } {
-  const prs = e.children.filter((c) => c.node.kind === "pr").length;
-  return { issues: e.children.length - prs, prs };
-}
+/** 罫線の 1 マス。v=縦線、blank=空き、tee=途中の枝、end=最後の枝。 */
+export type Guide = "v" | "blank" | "tee" | "end";
 
-export const prLabel = (n: number) => plural(n, "PR", "PRs");
-export interface TreeItem {
+export interface RowLine {
+  kind: "row";
   key: string;
   parentKey: string | null;
-  depth: number;
   repo: string;
-  /** リポ行のときは null。 */
-  entry: TreeEntry | null;
-  aggregate: State;
+  entry: TreeEntry;
+  guides: Guide[];
   hasChildren: boolean;
   expanded: boolean;
-  /** 直下の PR の数と、そのうち今の並びに出ていない数。 */
-  prs: number;
-  hiddenPrs: number;
+  /** 当たった行を探している間の、当たっていない行。 */
+  dimmed: boolean;
+}
+
+/** 当たった経路の外の枝をまとめた 1 行。key は親の行。 */
+export interface MoreLine {
+  kind: "more";
+  key: string;
+  guides: Guide[];
+  count: number;
+}
+
+export type Line = RowLine | MoreLine;
+
+/** 手で開閉した分と、まとめた枝を開いた分。 */
+export interface Folding {
+  toggled: Readonly<Record<string, boolean>>;
+  unfolded: ReadonlySet<string>;
 }
 
 /**
- * 開閉は key → 開閉の上書きで持つ。上書きがなければ「needs を含む枝だけ開く」。
- * 検索や状態の絞り込み中（expandAll）は、結果が見えるよう全部開く。
+ * 手の開閉を覚える範囲。当たった行を探している間（検索・Needs you・In progress）の開閉は
+ * その条件だけのものにする。共通にすると、前に畳んだ枝の下の当たりが出ないままになる。
  */
-const isOpen = (key: string, aggregate: State, overrides: Record<string, boolean>, expandAll: boolean) =>
-  overrides[key] ?? (expandAll || aggregate === "needs");
+export const foldScope = (view: View, q: string): string => (q ? `q=${q}` : view === "needs" || view === "running" ? view : "");
 
-/**
- * 親の下に PR を出すか。PR は既定で畳み、PR 自身か配下が needs のときだけ出す。
- * 親ごとの上書き（prs）があればそれが先。絞り込み中（prsOpen）は結果が見えるよう出す。
- */
-const showsPr = (parentKey: string, pr: TreeEntry, prs: Record<string, boolean>, prsOpen: boolean) =>
-  prs[parentKey] ?? (prsOpen || pr.aggregate === "needs");
+export const foldKey = (scope: string, key: string) => `${scope} ${key}`;
 
-/** ツリーの本体（リポ行は含まない）を上から順に並べる。 */
-export function flattenEntries(
-  repo: string,
-  trees: TreeEntry[],
-  overrides: Record<string, boolean>,
-  expandAll: boolean,
-  depth: number,
-  parentKey: string | null,
-  prs: Record<string, boolean> = {},
-): TreeItem[] {
-  const out: TreeItem[] = [];
-  const walk = (e: TreeEntry, d: number, parent: string | null) => {
+/** 1 ツリーを上から順の行にする。PR は子 Issue より上。 */
+export function treeLines(repo: string, tree: TreeEntry, view: View, q: string, folding: Folding): Line[] {
+  const scope = foldScope(view, q);
+  const focus: ((n: Node) => boolean) | null = q
+    ? (n) => matches(repo, n, q)
+    : view === "needs" || view === "running"
+      ? (n) => n.state === view
+      : view === "active"
+        ? (n) => n.state !== "done"
+        : null;
+  // Active は、子が全部 done でも親を開いて「+ N more」を出す。検索や状態のタブは当たりがある枝だけ畳む。
+  const finishedFolds = !q && view === "active";
+  const leads = (e: TreeEntry) => focus !== null && some(e, focus);
+  const out: Line[] = [];
+  // below は、この行の子の行が引き継ぐ罫線。
+  const walk = (e: TreeEntry, parentKey: string | null, guides: Guide[], below: Guide[]) => {
     const key = nodeKey(repo, e.node);
-    const hasChildren = e.children.length > 0;
-    const expanded = hasChildren && isOpen(key, e.aggregate, overrides, expandAll);
-    const shown = e.children.filter((c) => c.node.kind !== "pr" || showsPr(key, c, prs, expandAll));
-    const prCount = childCounts(e).prs;
-    out.push({ key, parentKey: parent, depth: d, repo, entry: e, aggregate: e.aggregate, hasChildren, expanded, prs: prCount, hiddenPrs: prCount - shown.filter((c) => c.node.kind === "pr").length });
-    if (expanded) for (const c of shown) walk(c, d + 1, key);
+    const children = [...e.children.filter((c) => c.node.kind === "pr"), ...e.children.filter((c) => c.node.kind !== "pr")];
+    const onPath = children.some(leads);
+    // 探していないときは、全部 done のツリーの根だけ閉じる。
+    const byDefault = finishedFolds || (focus ? onPath : !(parentKey === null && e.aggregate === "done"));
+    const expanded = children.length > 0 && (folding.toggled[foldKey(scope, key)] ?? byDefault);
+    out.push({ kind: "row", key, parentKey, repo, entry: e, guides, hasChildren: children.length > 0, expanded, dimmed: focus !== null && !focus(e.node) });
+    if (!expanded) return;
+    const shown = (finishedFolds || onPath) && !folding.unfolded.has(foldKey(scope, key)) ? children.filter(leads) : children;
+    const rest = children.length - shown.length;
+    shown.forEach((child, i) => {
+      const last = rest === 0 && i === shown.length - 1;
+      walk(child, key, [...below, last ? "end" : "tee"], [...below, last ? "blank" : "v"]);
+    });
+    if (rest) out.push({ kind: "more", key, guides: [...below, "end"], count: rest });
   };
-  for (const t of trees) walk(t, depth, parentKey);
+  walk(tree, null, [], []);
   return out;
-}
-
-/** リポ行の下にそのツリー。 */
-export function flattenTree(groups: RepoGroup[], overrides: Record<string, boolean>, expandAll = false, prs: Record<string, boolean> = {}): TreeItem[] {
-  return groups.flatMap((g) => {
-    const key = repoKey(g.repo);
-    const expanded = isOpen(key, g.aggregate, overrides, expandAll);
-    const head: TreeItem = { key, parentKey: null, depth: 0, repo: g.repo, entry: null, aggregate: g.aggregate, hasChildren: g.trees.length > 0, expanded, prs: 0, hiddenPrs: 0 };
-    return expanded ? [head, ...flattenEntries(g.repo, g.trees, overrides, expandAll, 1, key, prs)] : [head];
-  });
 }

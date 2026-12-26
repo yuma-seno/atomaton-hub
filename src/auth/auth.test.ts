@@ -46,7 +46,7 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", local);
   vi.stubGlobal("sessionStorage", session);
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubGlobal("location", { origin: "https://hub.test", search: "", assign });
+  vi.stubGlobal("location", { origin: "https://hub.test", href: "https://hub.test/", protocol: "https:", host: "hub.test", search: "", assign });
   vi.stubGlobal("history", { replaceState });
   vi.stubGlobal("addEventListener", (_: string, l: typeof storageListener) => (storageListener = l));
   // 直列に実行するだけの Web Locks スタブ。
@@ -108,6 +108,17 @@ describe("login", () => {
     expect(JSON.parse(init.body)).toEqual({ code: "c1", code_verifier: "v1", redirect_uri: "https://hub.test/auth/callback" });
     expect(JSON.parse(local.getItem(KEY)!)).toEqual(tokens(1));
     expect(states).toEqual(["signed-out", "signed-in"]);
+  });
+
+  it("ログイン前に開いていた画面のクエリを、戻ってきた後に戻す", async () => {
+    fetchMock.mockResolvedValueOnce(json({ clientId: "cid" })).mockResolvedValueOnce(json(tokens(1)));
+    (location as any).search = "?repo=acme/widgets&view=done&q=fix";
+    const auth = await load();
+    await auth.startLogin();
+    const state = new URL(assign.mock.calls[0][0]).searchParams.get("state");
+    (location as any).search = `?code=c1&state=${state}`;
+    await auth.completeLogin();
+    expect(decodeURIComponent(replaceState.mock.calls.at(-1)![2])).toBe("/?repo=acme/widgets&view=done&q=fix");
   });
 
   it("state が一致しなければ拒否し、交換しない（code は消す）", async () => {
@@ -245,10 +256,50 @@ describe("workerFetch", () => {
   });
 });
 
-describe("トークンの秘匿", () => {
-  it("公開 export は githubFetch・ログイン/ログアウト・状態の購読だけ", async () => {
+describe("workerSocket", () => {
+  /** 作られた接続の、宛先とサブプロトコル。 */
+  let opened: { url: URL; protocols: unknown }[];
+  beforeEach(() => {
+    opened = [];
+    vi.stubGlobal(
+      "WebSocket",
+      class {
+        constructor(url: string | URL, protocols: unknown) {
+          opened.push({ url: new URL(url, "https://hub.test/"), protocols });
+        }
+      },
+    );
+  });
+
+  it("同じオリジンの /api に接続し、トークンは URL ではなくサブプロトコルで送る。他のホストには接続しない", async () => {
+    local.setItem(KEY, JSON.stringify({ ...tokens(1), access_token: "good-1" }));
     const auth = await load();
-    expect(Object.keys(auth).sort()).toEqual(["completeLogin", "githubFetch", "logout", "startLogin", "subscribeAuthState", "workerFetch"]);
+    await auth.workerSocket("/signals", "hub.v1");
+    expect(opened).toHaveLength(1);
+    const [{ url, protocols }] = opened;
+    expect(["wss:", "https:"]).toContain(url.protocol);
+    expect([url.host, url.pathname]).toEqual(["hub.test", "/api/signals"]);
+    expect(url.href).not.toContain("good-1");
+    expect(protocols).toEqual(["hub.v1", "good-1"]);
+    await expect(auth.workerSocket("//evil.test/x", "hub.v1")).rejects.toThrow();
+    await expect(auth.workerSocket("https://evil.test/x", "hub.v1")).rejects.toThrow();
+    expect(opened).toHaveLength(1);
+  });
+
+  it("期限の 5 分前を過ぎていれば、更新してから接続する", async () => {
+    local.setItem(KEY, JSON.stringify(tokens(1, 4 * 60_000)));
+    stubApi(() => true);
+    const auth = await load();
+    await auth.workerSocket("/signals", "hub.v1");
+    expect(refreshCalls()).toHaveLength(1);
+    expect(opened.map((o) => o.protocols)).toEqual([["hub.v1", "at-2"]]);
+  });
+});
+
+describe("トークンの秘匿", () => {
+  it("公開 export は要求・ログイン/ログアウト・状態の購読だけ", async () => {
+    const auth = await load();
+    expect(Object.keys(auth).sort()).toEqual(["completeLogin", "githubFetch", "logout", "startLogin", "subscribeAuthState", "workerFetch", "workerSocket"]);
   });
 
   it("ログイン・更新・失敗を通しても console にトークンが出ない", async () => {

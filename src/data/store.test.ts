@@ -5,7 +5,42 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const githubMock = vi.fn();
 const workerMock = vi.fn();
 let authListener: ((s: string) => void) | null = null;
+/** ブラウザの WebSocket。開く・届く・切れるはテストが起こす。on* と addEventListener のどちらにも届く。 */
+class FakeSocket extends EventTarget {
+  onopen: ((e: Event) => void) | null = null;
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onclose: ((e: Event) => void) | null = null;
+  readyState = 0;
+  sent: string[] = [];
+  closed = false;
+  send(data: string) {
+    this.sent.push(data);
+  }
+  close() {
+    this.closed = true;
+    this.readyState = 3;
+  }
+  open() {
+    this.readyState = 1;
+    this.emit(new Event("open"), this.onopen);
+  }
+  receive(data: string) {
+    this.emit(new MessageEvent("message", { data }), this.onmessage);
+  }
+  drop() {
+    this.readyState = 3;
+    this.emit(new Event("close"), this.onclose);
+  }
+  private emit<E extends Event>(e: E, handler: ((e: E) => void) | null) {
+    this.dispatchEvent(e);
+    handler?.call(this, e);
+  }
+}
+let sockets: FakeSocket[];
+/** 接続の試み。既定はつながらない。 */
+const socketMock = vi.fn();
 vi.mock("../auth", () => ({
+  workerSocket: (path: string, protocol: string) => socketMock(path, protocol),
   githubFetch: (path: string) => githubMock(path),
   workerFetch: (path: string) => workerMock(path),
   subscribeAuthState: (l: (s: string) => void) => {
@@ -88,6 +123,8 @@ beforeEach(async () => {
   override = {};
   login = "me";
   githubMock.mockReset().mockImplementation(async () => json({ login }));
+  sockets = [];
+  socketMock.mockReset().mockRejectedValue(new Error("unavailable"));
   workerMock.mockReset().mockImplementation(async (path: string) => serve(path));
   setHidden(false);
   await reload();
@@ -442,7 +479,7 @@ describe("周期", () => {
 
 describe("表示の差し替えとキャッシュ", () => {
   const cached = {
-    version: 2,
+    version: 3,
     login: "me",
     syncedAt: 900_000,
     repos: {
@@ -459,12 +496,23 @@ describe("表示の差し替えとキャッシュ", () => {
   const saved = () => JSON.parse(localStorage.getItem("hub.cache.v1")!);
 
   it("壊れた JSON・版違いは無視して空から始める", async () => {
-    for (const raw of ["{oops", JSON.stringify({ ...cached, version: 1 }), JSON.stringify({ ...cached, repos: 1 })]) {
+    for (const raw of ["{oops", JSON.stringify({ ...cached, version: 2 }), JSON.stringify({ ...cached, repos: 1 })]) {
       localStorage.setItem("hub.cache.v1", raw);
       await reload();
       expect(state().repos).toEqual({});
       expect(state().fromCache).toBe(false);
     }
+  });
+
+  // 版 2 の保存値には avatars が無い。hash が同じでも読み直さないと、アイコンが出ないままになる。
+  it("版 2 の保存値は使わず、本文を読み直して avatars を持つ", async () => {
+    oneRepo();
+    const doc = JSON.parse(held["o/a"].body);
+    doc.issues[0].author = { login: "alice", avatarUrl: "https://avatars.githubusercontent.com/u/1" };
+    held["o/a"].body = JSON.stringify(doc);
+    await withCache({ ...cached, version: 2, repos: { "o/a": { ...cached.repos["o/a"], contentHash: "h1" } } });
+    await started();
+    expect(repo().snapshot!.roots[0].avatars).toEqual({ alice: "https://avatars.githubusercontent.com/u/1" });
   });
 
   it("repos は本文が揃った時に 1 回だけ差し替わり、それまではキャッシュが見える", async () => {
@@ -518,5 +566,115 @@ describe("表示の差し替えとキャッシュ", () => {
     held["o/a"] = { hash: "h2", body: data([1, "needs"], [2, "open"]) };
     await nextPoll();
     expect(state().changed).toEqual(["o/a#1", "o/a#2"]);
+  });
+});
+
+describe("合図（WebSocket）", () => {
+  const MINUTE = 60_000;
+  const lists = () => requests("/snapshots");
+  const socket = () => sockets[sockets.length - 1];
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  /** 生存確認に応えながら時間を進める。 */
+  async function alive(ms: number) {
+    for (let t = 0; t < ms; t += 10_000) {
+      await pass(10_000);
+      socket().receive("pong");
+    }
+  }
+  async function open() {
+    socket().open();
+    await flush();
+  }
+
+  beforeEach(async () => {
+    socketMock.mockImplementation(async () => {
+      sockets.push(new FakeSocket());
+      return sockets[sockets.length - 1];
+    });
+    oneRepo();
+    await started();
+  });
+
+  it("合図を受けると、定期の取得を待たずに取り直す", async () => {
+    expect(socketMock).toHaveBeenCalledWith("/signals", "hub.v1");
+    await open();
+    held["o/a"] = { hash: "h2", body: data([1, "needs"]) };
+    socket().receive("changed");
+    await flush();
+    expect(repo().snapshot?.roots[0].state).toBe("needs");
+  });
+
+  it("接続できたら一度取り直し、接続中の定期の取得は 5 分ごと", async () => {
+    await open();
+    expect(lists()).toBe(2);
+    await alive(5 * MINUTE - 10_000);
+    expect(lists()).toBe(2);
+    await alive(10_000);
+    expect(lists()).toBe(3);
+  });
+
+  it("切れたら 60 秒ごとに戻り、つなぎ直せたら取り直す", async () => {
+    await open();
+    socketMock.mockRejectedValue(new Error("unavailable"));
+    socket().drop();
+    await pass(MINUTE);
+    expect(lists()).toBe(3);
+    await pass(MINUTE);
+    expect(lists()).toBe(4);
+    socketMock.mockImplementation(async () => (sockets.push(new FakeSocket()), socket()));
+    await pass(MINUTE);
+    const before = lists();
+    await open();
+    expect(lists()).toBe(before + 1);
+  });
+
+  it("つながらない間は、間隔を延ばしながら試し、60 秒ごとに更新する", async () => {
+    socketMock.mockRejectedValue(new Error("unavailable"));
+    socket().drop();
+    socketMock.mockClear();
+    await pass(1000 + 2000 + 4000);
+    expect(socketMock).toHaveBeenCalledTimes(3);
+    await pass(10 * MINUTE);
+    expect(socketMock.mock.calls.length).toBeLessThan(20);
+    expect(lists()).toBeGreaterThanOrEqual(10);
+  });
+
+  it("取得の実行中に来た合図は、その取得の後にもう一度読む", async () => {
+    await open();
+    let release!: (r: Response) => void;
+    override["/snapshots"] = () => new Promise<Response>((resolve) => (release = resolve));
+    socket().receive("changed");
+    await flush();
+    socket().receive("changed");
+    const stale = serve.bind(null, "/snapshots");
+    delete override["/snapshots"];
+    const before = lists();
+    release((await stale()) as Response);
+    await flush();
+    expect(lists()).toBe(before + 1);
+  });
+
+  it("生存確認に応えが無ければ切って、つなぎ直す", async () => {
+    await open();
+    const first = socket();
+    await pass(30_000);
+    expect(first.sent).toEqual(["ping"]);
+    await pass(30_000);
+    expect(first.closed).toBe(true);
+    await pass(1000);
+    expect(socket()).not.toBe(first);
+  });
+
+  it.each([
+    ["画面が隠れる", () => setHidden(true)],
+    ["ログアウトする", () => authListener!("signed-out")],
+    ["停止する", () => store.stop()],
+  ])("%sと切断し、つなぎ直さない", async (_label, leave) => {
+    await open();
+    const first = socket();
+    leave();
+    await pass(5 * MINUTE);
+    expect(first.closed).toBe(true);
+    expect(sockets).toHaveLength(1);
   });
 });

@@ -1,9 +1,16 @@
 {
   "name": "atomaton-hub",
   "version": "0.0.0",
+  "bin": {
+    "atomaton-hub": "bin/atomaton-hub.js"
+  },
+  "files": [
+    "bin"
+  ],
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build:web": "tsc --noEmit && vite build",
+    "build:cli": "node scripts/build-cli.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
@@ -16,13 +23,14 @@
     "url": "https://github.com/yuma-seno/atomaton-hub/issues"
   },
   "homepage": "https://github.com/yuma-seno/atomaton-hub#readme",
-  "dependencies": {
-    "preact": "^11.3.0"
-  },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261214.1",
     "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
+    "miniflare": "^5.20261210.0",
+    "preact": "^11.3.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",

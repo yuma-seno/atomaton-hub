@@ -63,6 +63,14 @@ describe("parseDataJson (atomaton schemaVersion 2)", () => {
     expect(find(3)).toMatchObject({ author: null, agent: null, agentLive: true, commenters: [] });
   });
 
+  it("keeps the avatar URL of the author and of each commenter, by login", () => {
+    const doc = JSON.parse(json);
+    const url = (n: number) => `https://avatars.githubusercontent.com/u/${n}?v=4`;
+    doc.issues[0].author = { login: "alice", avatarUrl: url(1) };
+    doc.issues[0].commenters = [{ login: "bob", avatarUrl: url(2) }, { login: "dan" }];
+    expect(snapshotOf(JSON.stringify(doc)).roots[0].avatars).toEqual({ alice: url(1), bob: url(2) });
+  });
+
   it("reads a repository with nothing in it", () => {
     expect(snapshotOf(JSON.stringify({ schemaVersion: 2, issues: [], unlinkedPrs: [] })).roots).toEqual([]);
   });

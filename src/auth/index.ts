@@ -1,4 +1,4 @@
-// 公開 API は githubFetch・workerFetch・startLogin・completeLogin・logout・subscribeAuthState だけ。
+// 公開 API は githubFetch・workerFetch・workerSocket・startLogin・completeLogin・logout・subscribeAuthState だけ。
 // トークンを返す関数は作らない: 呼び出し側がログや画面に出す経路を型の上で断つため。
 // 更新トークンは 1 回限りなので、更新は必ず Web Lock の中で保存値を読み直してから行う。
 
@@ -116,7 +116,7 @@ export async function startLogin(): Promise<void> {
   const state = randomString();
   const verifier = randomString();
   const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier }));
+  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier, search: location.search }));
 
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", clientId);
@@ -141,6 +141,8 @@ export async function completeLogin(): Promise<void> {
   if (!code || !state) throw new Error("missing code or state");
   const pending = raw ? JSON.parse(raw) : null;
   if (!pending || pending.state !== state) throw new Error("state mismatch");
+  // ログイン前に開いていた画面（リポ・タブ・検索・設定）へ戻す。
+  history.replaceState(null, "", `/${pending.search ?? ""}`);
 
   const res = await fetch(`${apiBase()}/token`, {
     method: "POST",
@@ -214,4 +216,12 @@ export async function workerFetch(path: string, init: RequestInit = {}): Promise
   // "//host" や URL を通すと、API の根が空の設定でトークンが他のホストへ出る。
   if (!/^\/(?![\/\\])/.test(path)) throw new Error("workerFetch only reaches the Worker API");
   return authorized(apiBase() + path, init);
+}
+
+/** Worker の API への WebSocket。トークンは URL ではなくサブプロトコルで送る。 */
+export async function workerSocket(path: string, protocol: string): Promise<WebSocket> {
+  if (!/^\/(?![\/\\])/.test(path)) throw new Error("workerSocket only reaches the Worker API");
+  const url = new URL(apiBase() + path, location.href);
+  url.protocol = url.protocol === "http:" ? "ws:" : "wss:";
+  return new WebSocket(url, [protocol, (await currentTokens()).access_token]);
 }

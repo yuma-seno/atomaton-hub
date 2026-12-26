@@ -1,4 +1,12 @@
-データ取得。Worker の `/api/snapshots` を 60 秒ごとに読み、`content_hash` が変わったリポジトリだけ本文（`data.json`）を取る。
+データ取得。Worker の `/api/snapshots` を読み、`content_hash` が変わったリポジトリだけ本文（`data.json`）を取る。
+
+読むのは次のとき。
+
+- Worker の合図（WebSocket `/api/signals`、`signals.ts`）を受けたときと、接続・再接続できたとき。取得の実行中に来た合図は、その後にもう 1 周する。
+- 定期の取得。接続中は 5 分ごと（内容が変わらなくても `checked_at` は進むため）、切断中は 60 秒ごと。
+- 画面を開きなおしたとき。
+
+接続は、画面が表示中でログインしている間だけ持つ。切れたら 1 秒から最長 60 秒まで間隔を延ばしてつなぎ直す。30 秒ごとの `ping` に応えが無ければ、切ってつなぎ直す。
 
 公開 API は `src/data/store.ts`: `subscribeStore(listener)`、`getStoreState()`、`start()` / `stop()` / `refreshNow()`。
 `getStoreState()` は変更のたびに新しいオブジェクトを返す（同じ状態の間は同一参照）。

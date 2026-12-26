@@ -8,7 +8,7 @@ export function shortAge(ms: number): string {
   return `${Math.floor(h / 24)}d`;
 }
 
-/** "42s ago" のような文。ヘッダ・取得失敗・行の詳細の更新時刻に使う。 */
+/** "42s ago" のような文。取得失敗と通知の時刻に使う。 */
 export function ago(ms: number): string {
   const s = Math.floor(Math.max(0, ms) / 1000);
   if (s < 60) return `${s}s ago`;
@@ -18,8 +18,5 @@ export function ago(ms: number): string {
   if (h < 24) return `${h}h ago`;
   return `${Math.floor(h / 24)}d ago`;
 }
-
-/** 時刻を 12:04 の形で。 */
-export const clockTime = (ms: number): string => new Date(ms).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 export const repoShort = (repo: string): string => repo.slice(repo.indexOf("/") + 1);

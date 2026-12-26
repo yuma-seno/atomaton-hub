@@ -1,6 +1,7 @@
 // Cron の同期。D1 は本物（wrangler のローカル D1 + 本番と同じ migrations/）、GitHub だけを偽物にする。
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
+import { gunzip, incompressibleDataJson, largeDataJson, storedText } from "./fixtures/data";
 import { FakeGitHub, type Sent } from "./fixtures/github";
 import worker, { type Env } from "./index";
 
@@ -73,7 +74,7 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  await db.batch(["repos", "sync_state", "data_writes"].map((t) => db.prepare(`DELETE FROM ${t}`)));
+  await db.batch(["repos", "sync_state", "data_writes", "access_cache", "follows"].map((t) => db.prepare(`DELETE FROM ${t}`)));
 });
 
 /** その時刻に Cron を 1 回起こし、この回に GitHub へ送ったものを返す。 */
@@ -104,7 +105,11 @@ interface Row {
   excluded: number;
 }
 
-const rows = async () => (await db.prepare("SELECT * FROM repos ORDER BY full_name").all<Row>()).results;
+/** data は、保存の形によらず原文にして返す。 */
+const rows = async () => {
+  const { results } = await db.prepare("SELECT * FROM repos ORDER BY full_name").all<Row>();
+  return Promise.all(results.map(async (r) => ({ ...r, data: await storedText(r.data) })));
+};
 const row = async (name: string) => (await rows()).find((r) => r.full_name === name)!;
 const names = async () => (await rows()).map((r) => r.full_name);
 const dataWrites = async () =>
@@ -256,13 +261,16 @@ describe("data.json の取得", () => {
   it("D1 の行に入らない大きさなら、前回の data を残して last_error に記録する", async () => {
     github.install(1, "o/a");
     await cron(NOW);
-    // 文字数では 2,000,000 未満だが、UTF-8 では超える。
-    Object.assign(github.repo("o/a"), { data: "あ".repeat(700_000), etag: '"big"' });
+    Object.assign(github.repo("o/a"), { data: incompressibleDataJson(3_000_000), etag: '"big"' });
 
     await cron(NOW + CYCLE);
 
-    expect(await row("o/a")).toMatchObject({ data: '{"repo":"o/a"}', checked_at: NOW + CYCLE });
-    expect((await row("o/a")).last_error).toBeTruthy();
+    expect(await row("o/a")).toMatchObject({
+      data: '{"repo":"o/a"}',
+      etag: '"o/a-1"',
+      checked_at: NOW + CYCLE,
+      last_error: "data.json is too large for D1",
+    });
   });
 
   it("data.json が無い（404）リポは excluded にし、現れたら戻す", async () => {
@@ -480,5 +488,63 @@ describe("秘密の扱い", () => {
     expect((await row("o/a")).last_error).toBeTruthy();
     expect((await row("o/a")).last_error).not.toMatch(/ghs_|PRIVATE KEY/);
     expect(consoleSpies.flatMap((s) => s.mock.calls)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- 大きい data.json
+
+/** その repo が見える利用者に /api/snapshots/{owner}/{repo} が返す本文。ブラウザと同じく gzip は展開して読む。 */
+async function served(name: string): Promise<string> {
+  github.fail = (s) => {
+    if (s.url.pathname === "/user/installations") return Response.json({ installations: [{ id: 1 }] });
+    if (s.url.pathname === "/user/installations/1/repositories") return Response.json({ repositories: [{ id: 1000 }] });
+    return null;
+  };
+  const handler: ExportedHandler<Env> = worker;
+  const res = await handler.fetch!(
+    new Request(`https://hub.example.com/api/snapshots/${name}`, { headers: { authorization: "Bearer ghu_viewer" } }) as never,
+    env,
+    {} as ExecutionContext,
+  );
+  github.fail = () => null;
+  expect(res.status).toBe(200);
+  return res.headers.get("content-encoding") === "gzip" ? gunzip(await res.arrayBuffer()) : res.text();
+}
+
+describe("大きい data.json", () => {
+  const LARGE = largeDataJson(6_500_000);
+  const follows = async () => (await db.prepare("SELECT login, root_key FROM follows").all()).results;
+
+  it("約 6 MB を取り込み、同じ内容を返して、根の作成者をフォローにする", async () => {
+    github.install(1, "o/a");
+    github.repo("o/a").data = LARGE;
+
+    await cron(NOW);
+
+    expect((await row("o/a")).last_error).toBeNull();
+    expect(await served("o/a")).toBe(LARGE);
+    expect(await follows()).toEqual([{ login: "alice", root_key: "o/a#1" }]);
+  });
+
+  it("大きすぎて取り込めずにいた行は、次の Cron で最新になる", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    await db.prepare("UPDATE repos SET last_error = 'data.json is too large for D1'").run();
+    Object.assign(github.repo("o/a"), { data: LARGE, etag: '"o/a-2"' });
+
+    await cron(NOW + CYCLE);
+
+    expect(await row("o/a")).toMatchObject({ etag: '"o/a-2"', last_error: null, changed_at: NOW + CYCLE });
+    expect(await served("o/a")).toBe(LARGE);
+  });
+
+  it("原文のまま保存されている行も、304 のまま読める", async () => {
+    github.install(1, "o/a");
+    await cron(NOW);
+    await db.prepare("UPDATE repos SET data = ?").bind('{"repo":"o/a"}').run();
+
+    await cron(NOW + CYCLE);
+
+    expect(await served("o/a")).toBe('{"repo":"o/a"}');
   });
 });

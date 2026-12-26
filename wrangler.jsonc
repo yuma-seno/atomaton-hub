@@ -23,5 +23,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // 開いている画面への合図を持つ。無料プランで使えるのは SQLite のクラスだけ。
+  "durable_objects": { "bindings": [{ "name": "SIGNALS", "class_name": "Signals" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Signals"] }],
   "triggers": { "crons": ["*/30 * * * *"] }
 }

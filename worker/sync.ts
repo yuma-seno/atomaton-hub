@@ -1,12 +1,16 @@
 // GitHub の data.json を D1 に写す。Cron は installations の発見 → 古い順に条件付きで取得 → 根の作成者を自動でフォロー、の順。
 // Webhook は知らせにあるリポジトリだけを同じ取得にかける。
+import type { RepoId } from "./access";
 import { Budget, BudgetExhausted, metered } from "./budget";
 import { appJwt, GitHubError, RateLimited, Requests } from "./github";
+import { announce } from "./signals";
+import { pack, rootIssues } from "./stored_data";
 
 export interface SyncEnv {
   DB: D1Database;
   GITHUB_CLIENT_ID: string;
   HUB_GITHUB_APP_PRIVATE_KEY?: string; // secret。PKCS#8 PEM
+  SIGNALS?: DurableObjectNamespace; // 開いている画面への合図（signals.ts）
 }
 
 // 発見が 1 回の実行で使える予算。残りは取得に使う。収まらなかった installation は次の回の先頭になる。
@@ -18,7 +22,7 @@ const MAX_REPO_PAGES = 10;
 const FAILURE_RECORD = 2;
 // Cron の間隔（30 分）より少し短くする。起動の揺れで 1 回おきにならないように。
 const DISCOVERY_AFTER_MS = 25 * 60_000;
-// D1 の行の上限は 2,000,000 バイト。他の列の分を空ける。
+// D1 の行の上限は 2,000,000 バイト。他の列の分を空ける。圧縮した data と root_issues の合計にかける。
 const MAX_DATA_BYTES = 1_900_000;
 
 interface Installation {
@@ -39,6 +43,8 @@ interface Repo {
 }
 
 class Run {
+  /** この実行で data.json の内容が変わったリポジトリ。 */
+  readonly changed: RepoId[] = [];
   private readonly db: D1Database;
   private readonly requests: Requests;
   private readonly tokens = new Map<number, string>();
@@ -196,18 +202,16 @@ class Run {
   /**
    * 人が作った根 Issue を作成者のフォローにする。作成者が外したもの（follow_opt_outs）は足さない。
    * 読み直した data.json だけを対象にしないのは、改名の後の 304 や、この機能より前に保存した行も拾うため。
-   * SQL の中で読むのは Worker の CPU を使わないため。1 件の壊れた値で文全体が失敗しないように CASE で除く。
+   * SQL の中で読むのは Worker の CPU を使わないため。
    */
   async followRootAuthors(): Promise<void> {
     await this.db
       .prepare(
         "INSERT OR IGNORE INTO follows (login, root_key, created_at) " +
           "SELECT author, full_name || '#' || number, ?1 FROM (" +
-          "SELECT repo_id, full_name, issue ->> '$.number' AS number, issue ->> '$.author.login' AS author, " +
-          "coalesce(issue ->> '$.author.avatarUrl', '') AS avatar FROM (" +
-          "SELECT r.repo_id, r.full_name, CASE WHEN i.type = 'object' THEN i.value ELSE '{}' END AS issue " +
-          "FROM repos r, json_each(CASE WHEN json_valid(r.data) THEN r.data ELSE '{}' END, '$.issues') i " +
-          "WHERE r.excluded = 0)) AS root " +
+          "SELECT r.repo_id, r.full_name, i.value ->> '$.number' AS number, i.value ->> '$.author.login' AS author, " +
+          "coalesce(i.value ->> '$.author.avatarUrl', '') AS avatar " +
+          "FROM repos r, json_each(r.root_issues) i WHERE r.excluded = 0) AS root " +
           "WHERE author IS NOT NULL AND number IS NOT NULL " +
           // bot の login は data.json では [bot] が付かないことがある。GitHub App のアイコンは /in/ の下にある。
           "AND author NOT LIKE '%[bot]' AND avatar NOT LIKE 'https://avatars.githubusercontent.com/in/%' " +
@@ -237,41 +241,56 @@ class Run {
     if (res.status === 304) return this.record(repo, "excluded = 0, last_error = NULL");
 
     const bytes = await res.arrayBuffer();
-    // etag を残さない。残すと次の 304 でこの失敗が消える。
-    if (bytes.byteLength > MAX_DATA_BYTES) return this.record(repo, "last_error = ?", "data.json is too large for D1");
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
     const hash = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
     const etag = res.headers.get("etag");
     if (hash === repo.content_hash) return this.record(repo, "excluded = 0, last_error = NULL, etag = ?", etag);
+    const data = await pack(bytes);
+    const roots = rootIssues(bytes);
+    // etag を残さない。残すと次の 304 でこの失敗が消える。
+    if (data.byteLength + new TextEncoder().encode(roots).byteLength > MAX_DATA_BYTES) {
+      return this.record(repo, "last_error = ?", "data.json is too large for D1");
+    }
     await this.record(
       repo,
-      "excluded = 0, last_error = NULL, etag = ?, content_hash = ?, data = ?, changed_at = ?",
+      "excluded = 0, last_error = NULL, etag = ?, content_hash = ?, data = ?, root_issues = ?, changed_at = ?",
       etag,
       hash,
-      new TextDecoder().decode(bytes),
+      data,
+      roots,
       Date.now(),
     );
+    this.changed.push([repo.installation_id, repo.repo_id]);
   }
 }
 
-async function start(env: SyncEnv, budget: Budget): Promise<Run | null> {
-  if (!env.HUB_GITHUB_APP_PRIVATE_KEY) return null;
-  return new Run(env.DB, await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now()), budget);
+/** 同期を 1 回進め、内容が変わっていれば画面に合図する。途中で失敗しても、書けた分は知らせる。 */
+async function run(env: SyncEnv, budget: Budget, steps: (run: Run) => Promise<void>): Promise<void> {
+  if (!env.HUB_GITHUB_APP_PRIVATE_KEY) return;
+  const jwt = await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now());
+  // 合図の 1 件を先に取り分ける。
+  const current = new Run(env.DB, jwt, env.SIGNALS ? budget.sub(budget.left - 1) : budget);
+  try {
+    await steps(current);
+  } finally {
+    if (env.SIGNALS) await announce(env.SIGNALS, budget, current.changed);
+  }
 }
 
 export async function sync(env: SyncEnv, budget = new Budget()): Promise<void> {
-  const run = await start(env, budget);
-  if (run === null) return;
-  await run.discover();
-  await run.fetchOldest();
-  await run.followRootAuthors();
+  await run(env, budget, async (current) => {
+    await current.discover();
+    await current.fetchOldest();
+    await current.followRootAuthors();
+  });
 }
 
 /** 知らせのあったリポジトリをその場で取得する。予算に収まらない分は Cron が先頭から続ける。 */
 export async function syncRepos(env: SyncEnv, installationId: number, repos: RepoRef[], budget = new Budget()): Promise<void> {
-  const run = await start(env, budget);
-  if (run === null || repos.length === 0) return;
-  await run.add(installationId, repos);
-  await run.fetchOldest({ installationId, repos });
-  await run.followRootAuthors();
+  if (repos.length === 0) return;
+  await run(env, budget, async (current) => {
+    await current.add(installationId, repos);
+    await current.fetchOldest({ installationId, repos });
+    await current.followRootAuthors();
+  });
 }

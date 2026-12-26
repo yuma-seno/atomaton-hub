@@ -1,243 +1,258 @@
 import type { ComponentChildren } from "preact";
-import { isOutdated, nodeKey as changedKey, newIssueUrl, nodeUrl, type TreeEntry } from "../model/derive";
-import type { State } from "../model/types";
-import { ago, repoShort, shortAge } from "./format";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { isOutdated, nodeKey as changedKey, newIssueUrl, nodeUrl } from "../model/derive";
+import type { Node, State } from "../model/types";
+import { shortAge } from "./format";
 import type { Follows } from "./notifySettings";
 import { STATE_WORD } from "./states";
-import { childCounts, countEntries, prLabel, rootKey, type Counts, type TreeItem } from "./tree";
+import { type Guide, type MoreLine, rootKey, type RowLine } from "./tree";
 
-/** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先は repo/kind/number から作った URL だけ。 */
-export function ExtLink(props: { href: string; class?: string; title?: string; onClick?: (e: MouseEvent) => void; children: ComponentChildren }) {
+/** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先はここで URL を組み立てたものだけ。 */
+export function ExtLink(props: { href: string; class?: string; title?: string; label?: string; children: ComponentChildren }) {
   return (
-    <a class={props.class} href={props.href} title={props.title} onClick={props.onClick} target="_blank" rel="noopener noreferrer">
+    <a class={props.class} href={props.href} title={props.title} aria-label={props.label} target="_blank" rel="noopener noreferrer">
       {props.children}
     </a>
   );
 }
 
+/** img-src の CSP が許すのはこのホストだけ。ほかは壊れた画像になるので描かない。 */
+function avatarSrc(url: string | undefined): string | null {
+  try {
+    const u = new URL(url ?? "");
+    if (u.protocol !== "https:" || u.host !== "avatars.githubusercontent.com") return null;
+    u.searchParams.set("s", "40");
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+/** data.json の bot は [bot] が付かないことがある。GitHub App のアイコンは /in/ の下にある。 */
+function profileUrl(login: string, avatar: string | null): string {
+  const name = login.replace(/\[bot\]$/, "");
+  const app = name !== login || (avatar !== null && new URL(avatar).pathname.startsWith("/in/"));
+  return `https://github.com/${app ? "apps/" : ""}${encodeURIComponent(name)}`;
+}
+
+/** 名前の吹き出しが画面の右にはみ出すと横スクロールが出るので、出すときに左へ寄せる。 */
+function keepInView(e: { currentTarget: HTMLElement }) {
+  const tip = e.currentTarget.querySelector<HTMLElement>(".nm")!;
+  tip.style.marginLeft = "";
+  const over = tip.getBoundingClientRect().right + 4 - document.documentElement.clientWidth;
+  if (over > 0) tip.style.marginLeft = `${-over}px`;
+}
+
+function Person({ login, node }: { login: string; node: Node }) {
+  const author = login === node.author;
+  const label = `${login} (${author ? "author" : "commenter"})`;
+  const src = avatarSrc(node.avatars?.[login]);
+  return (
+    <a class={author ? "who author" : "who"} href={profileUrl(login, src)} aria-label={label} target="_blank" rel="noopener noreferrer" onPointerEnter={keepInView} onFocus={keepInView}>
+      {src ? <img src={src} alt="" width="18" height="18" loading="lazy" /> : <i aria-hidden="true">{login.slice(0, 1).toUpperCase()}</i>}
+      <span class="nm">{label}</span>
+    </a>
+  );
+}
+
+/** 列に入らない人。「+N」で一覧を開く。 */
+function Rest({ logins, node }: { logins: string[]; node: Node }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // ボタンの focusout は使わない。Safari はクリックしたボタンにフォーカスを移さない。
+    const leave = (e: Event) => {
+      if (!box.current!.contains(e.target as globalThis.Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // App の Esc まで届くと、検索と行の選択も消える。
+      e.stopPropagation();
+      box.current!.querySelector("button")!.focus();
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", leave);
+    document.addEventListener("focusin", leave);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", leave);
+      document.removeEventListener("focusin", leave);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  return (
+    <span class="rest" ref={box}>
+      <button type="button" aria-label={`${logins.length} more people`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        +{logins.length}
+      </button>
+      {open ? (
+        <span class="list">
+          {logins.map((login) => <Person key={login} login={login} node={node} />)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** 作成者、コメントした人の順。1 人 1 回。列の幅に入るのは 6 人までで、超える行は 4 人と「+N」にする。 */
+function People({ node }: { node: Node }) {
+  const logins = [...new Set([...(node.author === null ? [] : [node.author]), ...node.commenters])];
+  const shown = logins.length > 6 ? 4 : logins.length;
+  return (
+    <>
+      {logins.slice(0, shown).map((login) => <Person key={login} login={login} node={node} />)}
+      {shown < logins.length ? <Rest logins={logins.slice(shown)} node={node} /> : null}
+    </>
+  );
+}
+
 /** 状態の形。色だけに頼らないよう形を状態ごとに変え、読み上げには状態の語を付ける。 */
 function StateIcon({ state }: { state: State }) {
-  const ring = <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />;
   return (
-    <svg viewBox="0 0 16 16" role="img" aria-label={STATE_WORD[state]}>
+    <svg viewBox="0 0 16 16" role="img" aria-label={STATE_WORD[state]} fill="none" stroke="currentColor" stroke-width="1.8">
       {state === "needs" ? (
         <>
-          <rect x="2" y="2" width="12" height="12" rx="2" fill="currentColor" />
-          <rect x="7.2" y="4.5" width="1.6" height="4.6" fill="var(--sf)" />
-          <rect x="7.2" y="10.4" width="1.6" height="1.6" fill="var(--sf)" />
+          <rect x="1" y="1" width="14" height="14" rx="3" fill="currentColor" stroke="none" />
+          <path d="M8 4v5M8 11v1.6" stroke="var(--bg)" stroke-width="2" />
         </>
+      ) : state === "done" ? (
+        <path d="m3 8.5 3.2 3.2L13 4.8" stroke-width="2" />
       ) : (
         <>
-          {ring}
-          {state === "running" ? <path d="M8 8V4.5" stroke="currentColor" stroke-width="1.8" /> : null}
-          {state === "done" ? <path d="m5.5 8.2 1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6" /> : null}
+          <circle cx="8" cy="8" r="6" />
+          {state === "running" ? <path d="M8 8V4.5M8 8h3" /> : null}
         </>
       )}
     </svg>
   );
 }
 
-function Chevron(props: { item: TreeItem; onToggle?: (key: string) => void }) {
-  const { item } = props;
-  if (!item.hasChildren || !props.onToggle) return <span class="cv e" />;
-  const toggle = props.onToggle;
-  return (
-    <button
-      type="button"
-      class={`cv${item.expanded ? " o" : ""}`}
-      aria-label={item.expanded ? "Collapse" : "Expand"}
-      aria-expanded={item.expanded}
-      onClick={(e) => {
-        e.stopPropagation();
-        toggle(item.key);
-      }}
-    />
-  );
-}
-
 /** PR の印。紫は PR 専用の色。 */
-export function PrTag(props: { children?: ComponentChildren }) {
+function PrTag() {
   return (
     <span class="prt">
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="4.5" cy="3.5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5" />
-        <circle cx="4.5" cy="12.5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5" />
-        <circle cx="11.5" cy="12.5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5" />
-        <path d="M4.5 5.2v5.6M11.5 10.8V6.5a2 2 0 0 0-2-2H8" fill="none" stroke="currentColor" stroke-width="1.5" />
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="4" cy="3.5" r="1.8" />
+        <circle cx="4" cy="12.5" r="1.8" />
+        <circle cx="12" cy="12.5" r="1.8" />
+        <path d="M4 5.3v5.4M12 10.7V6a2 2 0 0 0-2-2H8" />
       </svg>
-      {props.children ?? "PR"}
+      PR
     </span>
-  );
-}
-
-/** 行の補足。子 Issue の進み具合と、畳んでいる間は PR の件数、開いている間は作業中のエージェントと PR の開閉。 */
-function Note(props: { item: TreeItem; onTogglePrs: (key: string) => void }) {
-  const { item } = props;
-  const e = item.entry!;
-  const progress = e.progress.total ? <span>{e.progress.done}/{e.progress.total} done</span> : null;
-  if (item.hasChildren && !item.expanded) {
-    const { prs } = childCounts(e);
-    return (
-      <>
-        {progress}
-        {prs ? <PrTag>{prLabel(prs)}</PrTag> : null}
-      </>
-    );
-  }
-  const pressed = item.hiddenPrs === 0;
-  return (
-    <>
-      {progress}
-      {e.node.agentLive && e.node.agent ? <span>{e.node.agent} working</span> : null}
-      {item.prs ? (
-        <button type="button" class="prb" aria-pressed={pressed} aria-label={`${pressed ? "Hide" : "Show"} ${prLabel(item.prs)}`} onClick={(ev) => { ev.stopPropagation(); props.onTogglePrs(item.key); }}>
-          <PrTag>{prLabel(item.prs)}</PrTag>
-        </button>
-      ) : null}
-    </>
   );
 }
 
 function FollowButton(props: { follows: Follows; rootKey: string; number: number }) {
   const following = props.follows.keys.has(props.rootKey);
-  const label = following ? "Following" : "Follow";
   return (
     <button
       type="button"
       class="follow"
-      aria-label={`${label} #${props.number}`}
+      aria-label={`${following ? "Following" : "Follow"} #${props.number}`}
       aria-pressed={following}
-      title={following ? "Unfollow" : undefined}
-      onClick={(ev) => {
-        ev.stopPropagation();
-        props.follows.toggle(props.rootKey);
-      }}
+      title={following ? "Unfollow" : "Follow"}
+      onClick={() => props.follows.toggle(props.rootKey)}
     >
-      {label}
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill={following ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.5">
+        <path d="M4 11V7a4 4 0 0 1 8 0v4l1 1H3zM6.5 14h3" />
+      </svg>
     </button>
   );
 }
 
+const Guides = ({ guides }: { guides: Guide[] }) => <>{guides.map((g, i) => <i class={`g ${g}`} key={i} />)}</>;
+
 export function Row(props: {
-  item: TreeItem;
-  /** 字下げの段数。カードの直下が 0。 */
-  level: number;
+  line: RowLine;
   now: number;
   selected: boolean;
-  /** 詳細を開いているか。 */
-  open: boolean;
   changed: ReadonlySet<string>;
-  onActivate: (key: string) => void;
-  onToggle: (key: string) => void;
-  onTogglePrs: (key: string) => void;
   follows: Follows | null;
+  onToggle: (line: RowLine) => void;
 }) {
-  const { item } = props;
-  const e = item.entry!;
-  const n = e.node;
-  const { follows } = props;
-  const ownRoot = props.level === 0 && n.kind === "issue" && follows?.author === n.author;
+  const { line, follows, now } = props;
+  const { entry, repo } = line;
+  const n = entry.node;
+  const root = line.parentKey === null;
+  // 三角のほか、行の余白でも開閉する。リンクやボタンは自分の動作を持ち、文字を選んだドラッグの終わりは開閉ではない。
+  const toggleFromRow = (e: MouseEvent) => {
+    if ((e.target as Element).closest("a, button, .rest") || getSelection()?.isCollapsed === false) return;
+    props.onToggle(line);
+  };
   return (
     <div
-      class={`row ${n.state}${n.kind === "pr" ? " pr-row" : ""}${props.level === 0 ? " root" : ""}${props.selected ? " selected" : ""}${e.faded ? " faded" : ""}`}
-      data-key={item.key}
-      role="button"
-      tabIndex={0}
-      aria-expanded={props.open}
-      onClick={() => props.onActivate(item.key)}
-      onKeyDown={(ev) => {
-        if ((ev.key === "Enter" || ev.key === " ") && ev.target === ev.currentTarget) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          props.onActivate(item.key);
-        }
-      }}
+      class={`row ${n.state}${root ? " root" : ""}${line.hasChildren ? " toggles" : ""}${line.dimmed ? " dimmed" : ""}${props.selected ? " selected" : ""}`}
+      data-key={line.key}
+      onClick={line.hasChildren ? toggleFromRow : undefined}
     >
+      <Guides guides={line.guides} />
+      {line.hasChildren ? (
+        <button
+          type="button"
+          class="cv"
+          aria-label={line.expanded ? "Collapse" : "Expand"}
+          aria-expanded={line.expanded}
+          onClick={() => props.onToggle(line)}
+        />
+      ) : (
+        <span class="cv" />
+      )}
       <span class="ic">
         <StateIcon state={n.state} />
       </span>
-      <span class="lead">
-        {Array.from({ length: props.level }, (_, i) => <i class="g" key={i} />)}
-        <Chevron item={item} onToggle={props.onToggle} />
-        <span class="ref">#{n.number}</span>
-      </span>
-      <span class="mn">
-        <ExtLink class="t" title={n.title} href={nodeUrl(item.repo, n)} onClick={(ev) => ev.stopPropagation()}>{n.title}</ExtLink>
-        {props.changed.has(changedKey(item.repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
-        {n.kind === "pr" ? <PrTag /> : null}
-      </span>
-      <span class="rt">
-        {follows && ownRoot ? <FollowButton follows={follows} rootKey={rootKey(item.repo, n)} number={n.number} /> : null}
-        {n.state === "needs" ? <span class="st">{STATE_WORD.needs}</span> : null}
-        <span class="nt"><Note item={item} onTogglePrs={props.onTogglePrs} /></span>
-        <span class={`ag${isOutdated(n, props.now) ? " old" : ""}`}>{shortAge(props.now - n.updatedAt)}</span>
-      </span>
-    </div>
-  );
-}
-
-/** 行を開くと下に出る詳細。子の Issue と PR は、この下に行として並ぶ。 */
-export function Details(props: { itemKey: string; entry: TreeEntry; now: number }) {
-  const { entry: e, now } = props;
-  const n = e.node;
-  const below = countEntries(e.children).needs;
-  const items = `${below} item${below === 1 ? "" : "s"}`;
-  const verb = below === 1 ? "needs" : "need";
-  const why =
-    n.state === "needs"
-      ? `This ${n.kind === "pr" ? "pull request" : "issue"} is waiting for your input.${below ? ` ${items} below also ${verb} you.` : ""}`
-      : below
-        ? `${items} below ${verb} you.`
-        : null;
-  return (
-    <div class="det" data-for={props.itemKey}>
-      {why ? <p class="ask">{why}</p> : null}
-      <ul class="act">
-        {e.progress.total ? <li>{e.progress.done} of {e.progress.total} sub-issues done</li> : null}
-        <li class={isOutdated(n, now) ? "old" : undefined}>Updated {ago(now - n.updatedAt)}</li>
-        {n.author ? <li>Opened by @{n.author}</li> : null}
-        {n.agentLive && n.agent ? <li>Agent: {n.agent} (working now)</li> : null}
-        {n.commenters.length ? <li>Comments from {n.commenters.map((c) => `@${c}`).join(", ")}</li> : null}
-      </ul>
-    </div>
-  );
-}
-
-/** カードの見出し。件数は状態の語つきの小さなピル。 */
-export function RepoHead(props: {
-  item: TreeItem;
-  counts: Counts;
-  selected: boolean;
-  /** 取得に失敗して前回のデータを出している。最後に取れた時刻（無ければ null）。 */
-  failedAt?: number | null;
-  /** 本文がまだ届いていない。件数の代わりに読み込み中と出す。 */
-  loading: boolean;
-  now: number;
-  onToggle: (key: string) => void;
-}) {
-  const c = props.counts;
-  const { item } = props;
-  const { repo } = item;
-  return (
-    <div
-      class={`rh${props.selected ? " selected" : ""}`}
-      data-key={item.key}
-      // リンクの click は開閉に数えない。伝播は止めず、document 側で拾う処理には届かせる。
-      onClick={(ev) => (ev.target as Element).closest("a") || props.onToggle(item.key)}
-    >
-      <Chevron item={item} onToggle={props.onToggle} />
-      <h2 class="rn" title={repo}>{repoShort(repo)}</h2>
-      <span class="meta">
-        <span class="pls">
-          {c.needs ? <em class="pl n">{STATE_WORD.needs} {c.needs}</em> : null}
-          {c.running ? <em class="pl">{STATE_WORD.running} {c.running}</em> : null}
-          {props.failedAt !== undefined ? (
-            <em class="pl warn">Showing data from {props.failedAt === null ? "an earlier fetch" : ago(props.now - props.failedAt)}</em>
-          ) : null}
+      <span class="rb">
+        <span class="head">
+          {n.kind === "pr" ? <PrTag /> : null}
+          <ExtLink class="t" title={n.title} href={nodeUrl(repo, n)}>{n.title}</ExtLink>
+          {props.changed.has(changedKey(repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
         </span>
-        <span class="cnt">{props.loading ? "Loading…" : `${c.total} ${c.total === 1 ? "item" : "items"}`}</span>
+        {/* 値が無くても枠は残す。どの行でも同じ横位置に出すため。 */}
+        <span class="meta">
+          <span class="num">#{n.number}</span>
+          <span class="agent">{n.agentLive && n.agent ? n.agent : ""}</span>
+          <span class="progress" title={entry.progress.total ? "Child issues done" : undefined}>
+            {entry.progress.total ? (
+              <>
+                <i aria-hidden="true">
+                  <b style={{ width: `${(entry.progress.done / entry.progress.total) * 100}%` }} />
+                </i>
+                {entry.progress.done}/{entry.progress.total}
+              </>
+            ) : null}
+          </span>
+          <span class={`ag${n.state !== "done" && isOutdated(n, now) ? " old" : ""}`}>{shortAge(now - n.updatedAt)}</span>
+          <span class="people">
+            <People node={n} />
+          </span>
+          <span class="bell-slot">
+            {follows && root && n.kind === "issue" && follows.author === n.author ? <FollowButton follows={follows} rootKey={rootKey(repo, n)} number={n.number} /> : null}
+          </span>
+        </span>
       </span>
-      <a class="ni" href={newIssueUrl(repo)} target="_blank" rel="noopener noreferrer" aria-label={`New Issue in ${repo}`}>+ Issue</a>
+    </div>
+  );
+}
+
+export function More(props: { line: MoreLine; onUnfold: (key: string) => void }) {
+  return (
+    <div class="more">
+      <Guides guides={props.line.guides} />
+      <span class="cv" />
+      <button type="button" onClick={() => props.onUnfold(props.line.key)}>+ {props.line.count} more in this tree</button>
+    </div>
+  );
+}
+
+/** リポの区切り線。取得の具合（失敗・停滞・読み込み中）はここに添える。 */
+export function RepoLine(props: { repo: string; notes: string[] }) {
+  const { repo } = props;
+  return (
+    <div class="rh" data-key={`repo:${repo}`}>
+      <h3>{repo}</h3>
+      {props.notes.map((note) => <span class="warn" key={note}>{note}</span>)}
+      <span class="rule" />
+      <ExtLink href={newIssueUrl(repo)} label={`New Issue in ${repo}`}>+ New issue</ExtLink>
     </div>
   );
 }

@@ -8,7 +8,7 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ�
 
 - `src/<module>/` — モジュールの境界（auth / data / model / pwa / ui）。各フォルダに README がある
 - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
-- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）、GitHub からの知らせを受ける `/api/webhook` を扱う
+- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` `/api/signals`（開いている画面への合図）と、30 分ごとの同期と Push 通知（Cron）、GitHub からの知らせを受ける `/api/webhook` を扱う
 - `migrations/` — D1 のテーブル定義
 - `public/` — 中身は `dist/` にそのままコピーされる。CSP とキャッシュ指定の `_headers`、PWA の `manifest.webmanifest` と `sw.js`
 - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
@@ -50,14 +50,23 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用�
 - `POST /api/webhook` が GitHub の知らせを受け、`atomaton-dashboard` ブランチへの push、インストール、対象リポジトリの追加があれば、そのリポジトリだけをすぐ取得する。署名（`X-Hub-Signature-256`）が合わなければ 401。
 - Cron は 30 分ごとに、知らせの取りこぼしを拾う。アンインストールやリポジトリの除外も、ここで反映する。
 
-- 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json` の原文。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
+- 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json`（gzip で圧縮する。圧縮後が 1,900,000 バイトを超える場合は前の内容を残し、同期エラーにする）と、その根の Issue の番号と作成者。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
 - あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。閲覧の認可結果として、利用者トークンの SHA-256 と見えるリポジトリの ID を 10 分間の期限付きで保存する（期限切れの行は、次に誰かの認可を確認したときに削除する）。
-- 根の Issue を作った人（bot を除く）は、そのツリーを自動でフォローする。外したツリーは、「Follow」を押すまで自動では戻らない。フォローと解除の記録は、アンインストールしても残る。
+- 根の Issue を作った人（bot を除く）は、そのツリーを自動でフォローする。外したツリーは、「Follow」を押すまで自動では戻らず、そのツリーの「手が必要」もコメントも通知しない。フォローと解除の記録は、アンインストールしても残る。
 - 行のキーはアカウント（installation）ごとに分ける。
 - アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
 - `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
 - 無料プランの上限に合わせ、1 回の実行の外部要求は、D1 の文を 1 つずつ数えて 49 まで。超える発見・取得・通知は次の回に続ける。続きの位置は D1 にある（発見は `sync_state`、取得は `repos.checked_at`、通知は `notify_queue`）。通知が有効な配置では、1 回の Cron で取り直すのは 2〜10 リポジトリほど。
 - リポジトリが 1,000 を超える installation は一覧を読み切れないため、新しいリポジトリは追加されず、削除も反映されない。
+
+## 開いている画面への合図
+
+同期で `data.json` の内容が変わると、そのリポジトリが見える利用者の画面に合図を送る。画面は合図を受けて `/api/snapshots` を取り直すので、合図にはリポジトリ名も本文も載せない。
+
+- `GET /api/signals` は WebSocket。同一オリジンだけを受け付ける。利用者トークンは URL に載せず、サブプロトコル（`Sec-WebSocket-Protocol: hub.v1, <token>`）で送る。
+- 接続は Durable Object（`Signals`、SQLite のクラス、WebSocket Hibernation API）が持つ。接続に残すのはトークンの SHA-256 だけ。
+- 閲覧の確認は下の API と同じ 10 分の期限を使う。期限が切れた接続は次の合図のときに閉じ、画面がつなぎ直して確認し直される。権限を外した利用者に合図が届くのは、最長で約 10 分。
+- 合図の送信は、1 回の実行の外部要求に 1 件として数える。失敗しても同期と通知は進み、画面は定期の取得で追いつく。
 
 ## 保存した内容の閲覧
 
@@ -68,13 +77,59 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用�
 
 確認結果は 10 分使い回すので、権限を外してもその間は読める。GitHub がトークンを拒めば 401、ほかの理由で確認できなければ 502。1 回の確認で GitHub に送る要求は 45 件までで、超える利用者は 502 になる。
 
+## CLI（AI エージェント向け）
+
+atomaton を入れたリポジトリの状況を読み、コマンドを送る。npm には公開していないので、GitHub から入れる。GitHub の操作には `gh` を使うため、人のアカウントで `gh auth login` を済ませておく。
+
+```sh
+npm install -g --allow-git=root github:yuma-seno/atomaton-hub
+atomaton-hub <コマンド>
+```
+
+入れた版は自動では更新されない。更新するときは、同じ `npm install -g` をもう一度実行する。使い方は `atomaton-hub --help` で出る。
+
+入れずに `npx -y --allow-git=root github:yuma-seno/atomaton-hub <コマンド>` でも呼べるが、呼ぶたびに GitHub へ取りに行く。1 回に 2〜3 分かかったという報告がある。原因は分かっておらず、入れてから使う形で直るかも、その環境では確かめていない。
+
+`--allow-git=root` は、git からの取得を既定で禁じる npm 12 に必要（無いと `EALLOWGIT` で止まる）。npm 10.9 と 11.21 は、付けても動く。
+
+| コマンド | 返すもの |
+| --- | --- |
+| `list [--repo owner/name]` | `{ repos: [{repo, generatedAt, truncated}], items: [...], errors: [{repo, code, message}] }` |
+| `tree <owner/name#番号>` | `{ repo, generatedAt, root, report }`。`root` は最上位からの木、`report` は指定した番号の最後の報告（`{agent, url, createdAt, body}` か `null`） |
+| `send <owner/name#番号> <agent> (--body 文 \| --body-file パスか -) [--wait 分]` | `{ outcome, commentUrl, runUrl, notice }` |
+
+標準出力は JSON 1 つ、途中経過は標準エラー。目的を果たせば終了コード 0、それ以外は 1。引数の誤りや `gh` の失敗は `{ "error": { "code", "message" } }` になる。`list` は、読めないリポジトリがあっても、1 つでも読めれば 0。
+
+`items` は開いている Issue と PR で、`tree` のノード（閉じたものも含み、`children` を持つ）と同じ項目を持つ。
+
+| 項目 | 値 |
+| --- | --- |
+| `repo` `number` `kind` `title` `url` `parent` `agent` `updatedAt` | `kind` は `issue` か `pr`。`agent` は最後に報告した agent |
+| `turn` | `person`（人の番）、`agent`（run が走っている）、`none`、`done` |
+| `stall` | `turn` が `none` で配下にも番が無いときだけ、`not-started`（報告がまだ無い Issue）か `stopped`。ほかは `null` |
+
+値は各リポジトリの `atomaton-dashboard` ブランチの `data.json` から読むので、最新とは限らない。`generatedAt` で確かめる。
+
+`send` は、対象の番号の run が終わるのを待ってから（既定は 30 分）、1 行目に `/<agent>`、2 行目以降に指示を置いて投稿し、最長 3 分で結果を確かめる。
+
+| `outcome` | 意味 |
+| --- | --- |
+| `started` | atomaton が受け取った。`runUrl` が run |
+| `removed` | ガードがコメントを消した。`notice` が通知文 |
+| `busy` | 待っても run が終わらなかったので、送っていない |
+| `unconfirmed` | 投稿したが、開始も削除も確かめられなかった。二重に送らないよう、送り直す前にスレッドを見る |
+| `invalid` | 対象が閉じている、agent が無い、本文に別のコマンドの行がある（いずれも送っていない）。または `gh` が bot のトークン |
+
+CLI を変えたら `npm run build:cli` で `bin/atomaton-hub.js` を作り直してコミットする。atomaton の決まりに依存する値は `cli/protocol.ts` にあり、`npm test` が `.github/` の実物と比べる。
+
 ## ローカル開発
 
 ```sh
 npm ci
 npm run dev      # Vite の開発サーバー
 npm test         # vitest
-npm run build    # 型チェック + dist/ を生成
+npm run build:web # 型チェック + dist/ を生成
+npm run build:cli # CLI を bin/atomaton-hub.js にまとめる
 npx wrangler dev # ビルド後、Worker + assets をローカルで確認
 npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 にテーブルを作る
 ```
@@ -85,7 +140,7 @@ npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 に�
 
 1. `VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`HUB_GITHUB_WEBHOOK_SECRET` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
 2. D1 データベース `atomaton-hub` を探し、無ければ作る。その ID を配置先の `wrangler.jsonc` に書く
-3. `npm run build`
+3. `npm run build:web`
 4. `wrangler d1 migrations apply DB --remote`
 5. `wrangler deploy`
 6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_WEBHOOK_SECRET`、`GITHUB_CLIENT_SECRET` を設定する
