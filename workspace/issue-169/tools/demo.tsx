@@ -12,9 +12,11 @@ window.fetch = async (input) => {
 Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { ready: Promise.resolve({ pushManager: { getSubscription: async () => ({}) } }), getRegistration: async () => undefined, addEventListener() {}, removeEventListener() {} } });
 
 const NOW = Date.now();
+const av = (id: string) => `https://avatars.githubusercontent.com/${id}?v=4`;
 const H = 3_600_000, M = 60_000, D = 24 * H;
 const n = (number: number, title: string, state: Node["state"], age: number, extra: Partial<Node> = {}): Node => ({
-  kind: "issue", number, title, state, updatedAt: NOW - age, author: "bob", agent: null, agentLive: false, commenters: [], children: [], ...extra,
+  kind: "issue", number, title, state, updatedAt: NOW - age, author: "yuma-seno", agent: null, agentLive: false, commenters: [], children: [], ...extra,
+  avatars: { "yuma-seno": av("u/583231"), "github-actions": av("in/15368"), alice: av("u/6154722"), bob: av("u/69631"), carol: av("u/1342004") },
 });
 const pr = (number: number, title: string, state: Node["state"], age: number, extra: Partial<Node> = {}) => n(number, title, state, age, { kind: "pr", ...extra });
 const live = (agent: string) => ({ agent, agentLive: true });
@@ -24,7 +26,12 @@ const data = [
   snap("yuma-seno/atomaton-hub", [
     n(143, "画面を IDE として 0 から作り直す", "open", 3 * H, { author: "yuma-seno", children: [
       done(146, "絞り込みの表示規則を直す", 2 * D),
-      n(147, "画面を組み立てる（左メニューと木、スマートフォン、通知）", "open", 2 * H, { children: [pr(149, "左メニューと木を組み立てる", "needs", 2 * H)] }),
+      n(147, "画面を組み立てる（左メニューと木、スマートフォン、通知）", "open", 2 * H, { commenters: ["github-actions"], children: [
+        pr(149, "左メニューと木を組み立てる", "needs", 2 * H, { author: "github-actions", commenters: ["yuma-seno"] }),
+        n(160, "左メニューの開閉状態を保存する", "open", 3 * H, { commenters: ["alice"], children: [
+          pr(161, "開閉状態を localStorage に保存し、読み込み直しても同じ枝が開いたままになるようにする", "needs", 40 * D, { author: "github-actions", commenters: ["yuma-seno", "alice", "bob", "carol", "dave", "erin"] }),
+        ] }),
+      ] }),
       n(153, "キーボード操作を新しい木に合わせる", "running", 12 * M, { ...live("engineer"), children: [pr(155, "キーボードの移動先を木の行にする", "running", 12 * M, live("engineer"))] }),
       n(154, "ダークテーマの配色を見直す", "open", D + H),
     ] }),

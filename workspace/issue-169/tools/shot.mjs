@@ -18,6 +18,7 @@ for (const j of JSON.parse(fs.readFileSync(jobsFile))) {
   await p.addStyleTag({ url: "/__fonts.css" });
   await p.addStyleTag({ content: "body,button,input,select{font-family:'Noto Sans JP',system-ui,sans-serif}" });
   for (const s of j.click ?? []) await p.click(s);
+  if (j.hover) await p.hover(j.hover);
   await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
   await p.screenshot({ path: path.join(out, j.name), fullPage: !!j.full });
   if (errs.length) console.log(j.name, errs);
