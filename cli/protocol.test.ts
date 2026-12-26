@@ -29,7 +29,7 @@ describe("コマンドの形と印", () => {
   });
 
   it("走行中を決めるワークフローが同じ", () => {
-    const value = (name: string) => new RegExp(`var ${name} = "([^"]+)";`).exec(guard)![1];
+    const value = (name: string) => new RegExp(`var ${name} = (?:dispatchableWorkflow\\()?"([^"]+)"`).exec(guard)![1];
     const list = /var TURN_WORKFLOWS = \[(.*)\];/.exec(guard)![1].split(", ");
     const workflows = list.map((entry) => (entry.startsWith('"') ? entry.slice(1, -1) : value(entry)));
     expect(workflows.sort()).toEqual([...protocol.TURN_WORKFLOWS].sort());
