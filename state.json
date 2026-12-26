@@ -1421,7 +1421,10 @@
       "parentReadAt": "2026-12-26T18:07:06.029Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T18:50:01Z"
+      },
       "number": 189,
       "title": "閉じた Issue がダッシュボードに開いたまま出る",
       "labels": [
