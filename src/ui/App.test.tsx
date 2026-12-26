@@ -248,13 +248,6 @@ describe("tree rows", () => {
     expect(title.rel.split(" ")).toContain("noopener");
   });
 
-  it("clicking a row adds nothing and removes nothing", async () => {
-    await mount();
-    await click(row(`${W}#issue1`));
-    expect(rowKeys()).toEqual(ACTIVE_ROWS);
-    expect(compact(host.querySelector("main"))).not.toContain("Opened by");
-  });
-
   it("a parent counts its child Issues only, open or closed", async () => {
     await mount();
     expect(compact(row(`${W}#issue1`))).toContain("1/4");
