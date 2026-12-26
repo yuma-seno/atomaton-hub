@@ -68,13 +68,54 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用�
 
 確認結果は 10 分使い回すので、権限を外してもその間は読める。GitHub がトークンを拒めば 401、ほかの理由で確認できなければ 502。1 回の確認で GitHub に送る要求は 45 件までで、超える利用者は 502 になる。
 
+## CLI（AI エージェント向け）
+
+atomaton を入れたリポジトリの状況を読み、コマンドを送る。npm には公開していないので、GitHub から呼ぶ。GitHub の操作には `gh` を使うため、人のアカウントで `gh auth login` を済ませておく。
+
+```sh
+npx -y --allow-git=root github:yuma-seno/atomaton-hub <コマンド>
+```
+
+`--allow-git=root` は、git からの取得を既定で禁じる npm 12 に必要（無いと `EALLOWGIT` で止まる）。npm 10.9 と 11.21 は、付けても動く。
+
+| コマンド | 返すもの |
+| --- | --- |
+| `list [--repo owner/name]` | `{ repos: [{repo, generatedAt, truncated}], items: [...], errors: [{repo, code, message}] }` |
+| `tree <owner/name#番号>` | `{ repo, generatedAt, root, report }`。`root` は最上位からの木、`report` は指定した番号の最後の報告（`{agent, url, createdAt, body}` か `null`） |
+| `send <owner/name#番号> <agent> (--body 文 \| --body-file パスか -) [--wait 分]` | `{ outcome, commentUrl, runUrl, notice }` |
+
+標準出力は JSON 1 つ、途中経過は標準エラー。目的を果たせば終了コード 0、それ以外は 1。引数の誤りや `gh` の失敗は `{ "error": { "code", "message" } }` になる。`list` は、読めないリポジトリがあっても、1 つでも読めれば 0。
+
+`items` は開いている Issue と PR で、`tree` のノード（閉じたものも含み、`children` を持つ）と同じ項目を持つ。
+
+| 項目 | 値 |
+| --- | --- |
+| `repo` `number` `kind` `title` `url` `parent` `agent` `updatedAt` | `kind` は `issue` か `pr`。`agent` は最後に報告した agent |
+| `turn` | `person`（人の番）、`agent`（run が走っている）、`none`、`done` |
+| `stall` | `turn` が `none` で配下にも番が無いときだけ、`not-started`（報告がまだ無い Issue）か `stopped`。ほかは `null` |
+
+値は各リポジトリの `atomaton-dashboard` ブランチの `data.json` から読むので、最新とは限らない。`generatedAt` で確かめる。
+
+`send` は、対象の番号の run が終わるのを待ってから（既定は 30 分）、1 行目に `/<agent>`、2 行目以降に指示を置いて投稿し、最長 3 分で結果を確かめる。
+
+| `outcome` | 意味 |
+| --- | --- |
+| `started` | atomaton が受け取った。`runUrl` が run |
+| `removed` | ガードがコメントを消した。`notice` が通知文 |
+| `busy` | 待っても run が終わらなかったので、送っていない |
+| `unconfirmed` | 投稿したが、開始も削除も確かめられなかった。二重に送らないよう、送り直す前にスレッドを見る |
+| `invalid` | 対象が閉じている、agent が無い、本文に別のコマンドの行がある（いずれも送っていない）。または `gh` が bot のトークン |
+
+CLI を変えたら `npm run build:cli` で `bin/atomaton-hub.js` を作り直してコミットする。atomaton の決まりに依存する値は `cli/protocol.ts` にあり、`npm test` が `.github/` の実物と比べる。
+
 ## ローカル開発
 
 ```sh
 npm ci
 npm run dev      # Vite の開発サーバー
 npm test         # vitest
-npm run build    # 型チェック + dist/ を生成
+npm run build:web # 型チェック + dist/ を生成
+npm run build:cli # CLI を bin/atomaton-hub.js にまとめる
 npx wrangler dev # ビルド後、Worker + assets をローカルで確認
 npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 にテーブルを作る
 ```
@@ -85,7 +126,7 @@ npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 に�
 
 1. `VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`HUB_GITHUB_WEBHOOK_SECRET` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
 2. D1 データベース `atomaton-hub` を探し、無ければ作る。その ID を配置先の `wrangler.jsonc` に書く
-3. `npm run build`
+3. `npm run build:web`
 4. `wrangler d1 migrations apply DB --remote`
 5. `wrangler deploy`
 6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_WEBHOOK_SECRET`、`GITHUB_CLIENT_SECRET` を設定する

@@ -96,7 +96,7 @@ describe("scripts/deploy.sh", () => {
     expect(deploy(required).status).toBe(0);
     expect(calls()).toEqual([
       "npx wrangler d1 list --json",
-      "npm run build",
+      "npm run build:web",
       "npx wrangler d1 migrations apply DB --remote",
       "npx wrangler deploy",
       "npx wrangler secret put HUB_GITHUB_APP_PRIVATE_KEY",
@@ -119,7 +119,7 @@ describe("scripts/deploy.sh", () => {
     expect(deploy(required).status).toBe(0);
     const made = calls().indexOf("npx wrangler d1 create atomaton-hub");
     expect(made).toBeGreaterThanOrEqual(0);
-    expect(made).toBeLessThan(calls().indexOf("npm run build"));
+    expect(made).toBeLessThan(calls().indexOf("npm run build:web"));
     expect(read("wrangler.jsonc")).toBe(withDbId);
   });
 

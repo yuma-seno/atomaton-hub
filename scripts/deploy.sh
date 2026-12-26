@@ -47,7 +47,7 @@ if ! grep -qF "\"database_id\": \"$database_id\"" wrangler.jsonc; then
   sed -i -E "s/(\"database_id\": *\")[^\"]*/\1$database_id/" wrangler.jsonc
 fi
 
-npm run build
+npm run build:web
 # 適用するマイグレーションがあると wrangler が ID を出すので伏せる。
 npx wrangler d1 migrations apply DB --remote 2>&1 | sed "s/$database_id/***/g"
 npx wrangler deploy
