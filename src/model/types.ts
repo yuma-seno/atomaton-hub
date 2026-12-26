@@ -19,6 +19,8 @@ export interface Node {
   agent: string | null;
   agentLive: boolean; // エージェントが作業中
   commenters: string[];
+  /** login → アイコンの URL。作成者とコメントした人の分。 */
+  avatars?: Record<string, string>;
   children: Node[]; // PR と子 Issue を kind で区別して 1 本にまとめる
 }
 

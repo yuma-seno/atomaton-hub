@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { isOutdated, nodeKey as changedKey, newIssueUrl, nodeUrl } from "../model/derive";
-import type { State } from "../model/types";
+import type { Node, State } from "../model/types";
 import { shortAge } from "./format";
 import type { Follows } from "./notifySettings";
 import { STATE_WORD } from "./states";
@@ -12,6 +12,54 @@ export function ExtLink(props: { href: string; class?: string; title?: string; l
     <a class={props.class} href={props.href} title={props.title} aria-label={props.label} target="_blank" rel="noopener noreferrer">
       {props.children}
     </a>
+  );
+}
+
+/** img-src の CSP が許すのはこのホストだけ。ほかは壊れた画像になるので描かない。 */
+function avatarSrc(url: string | undefined): string | null {
+  try {
+    const u = new URL(url ?? "");
+    if (u.protocol !== "https:" || u.host !== "avatars.githubusercontent.com") return null;
+    u.searchParams.set("s", "40");
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+/** data.json の bot は [bot] が付かないことがある。GitHub App のアイコンは /in/ の下にある。 */
+function profileUrl(login: string, avatar: string | null): string {
+  const name = login.replace(/\[bot\]$/, "");
+  const app = name !== login || (avatar !== null && new URL(avatar).pathname.startsWith("/in/"));
+  return `https://github.com/${app ? "apps/" : ""}${encodeURIComponent(name)}`;
+}
+
+/** 名前の吹き出しが画面の右にはみ出すと横スクロールが出るので、出すときに左へ寄せる。 */
+function keepInView(e: { currentTarget: HTMLElement }) {
+  const tip = e.currentTarget.querySelector<HTMLElement>(".nm")!;
+  tip.style.marginLeft = "";
+  const over = tip.getBoundingClientRect().right + 4 - document.documentElement.clientWidth;
+  if (over > 0) tip.style.marginLeft = `${-over}px`;
+}
+
+/** 作成者、コメントした人の順。1 人 1 回。 */
+function People({ node }: { node: Node }) {
+  const logins = [...new Set([...(node.author === null ? [] : [node.author]), ...node.commenters])];
+  if (!logins.length) return null;
+  return (
+    <span class="people">
+      {logins.map((login) => {
+        const author = login === node.author;
+        const label = `${login} (${author ? "author" : "commenter"})`;
+        const src = avatarSrc(node.avatars?.[login]);
+        return (
+          <a key={login} class={author ? "who author" : "who"} href={profileUrl(login, src)} aria-label={label} target="_blank" rel="noopener noreferrer" onPointerEnter={keepInView} onFocus={keepInView}>
+            {src ? <img src={src} alt="" width="18" height="18" loading="lazy" /> : <i aria-hidden="true">{login.slice(0, 1).toUpperCase()}</i>}
+            <span class="nm">{label}</span>
+          </a>
+        );
+      })}
+    </span>
   );
 }
 
@@ -118,6 +166,7 @@ export function Row(props: {
           {n.agentLive && n.agent ? `${n.agent} working · ` : ""}
           {shortAge(now - n.updatedAt)}
         </span>
+        <People node={n} />
         {follows && root && n.kind === "issue" && follows.author === n.author ? <FollowButton follows={follows} rootKey={rootKey(repo, n)} number={n.number} /> : null}
       </span>
     </div>

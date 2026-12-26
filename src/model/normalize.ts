@@ -88,6 +88,7 @@ function node(kind: Node["kind"], raw: unknown, state: unknown): Node {
   check(Number.isFinite(time), "updatedAt must be a date string");
   check(agent === undefined || agent === null || typeof agent === "string", "agent must be a string");
   check(Array.isArray(commenters), "commenters must be an array");
+  const people = [...(author === undefined || author === null ? [] : [author]), ...commenters];
   return {
     kind,
     number: number as number,
@@ -98,6 +99,7 @@ function node(kind: Node["kind"], raw: unknown, state: unknown): Node {
     agent: agent ?? null,
     agentLive: state === "running",
     commenters: commenters.map(login),
+    avatars: Object.fromEntries(people.flatMap((p) => (isRecord(p) && typeof p.avatarUrl === "string" ? [[login(p), p.avatarUrl]] : []))),
     children: [],
   };
 }

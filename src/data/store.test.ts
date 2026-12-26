@@ -442,7 +442,7 @@ describe("周期", () => {
 
 describe("表示の差し替えとキャッシュ", () => {
   const cached = {
-    version: 2,
+    version: 3,
     login: "me",
     syncedAt: 900_000,
     repos: {
@@ -459,12 +459,23 @@ describe("表示の差し替えとキャッシュ", () => {
   const saved = () => JSON.parse(localStorage.getItem("hub.cache.v1")!);
 
   it("壊れた JSON・版違いは無視して空から始める", async () => {
-    for (const raw of ["{oops", JSON.stringify({ ...cached, version: 1 }), JSON.stringify({ ...cached, repos: 1 })]) {
+    for (const raw of ["{oops", JSON.stringify({ ...cached, version: 2 }), JSON.stringify({ ...cached, repos: 1 })]) {
       localStorage.setItem("hub.cache.v1", raw);
       await reload();
       expect(state().repos).toEqual({});
       expect(state().fromCache).toBe(false);
     }
+  });
+
+  // 版 2 の保存値には avatars が無い。hash が同じでも読み直さないと、アイコンが出ないままになる。
+  it("版 2 の保存値は使わず、本文を読み直して avatars を持つ", async () => {
+    oneRepo();
+    const doc = JSON.parse(held["o/a"].body);
+    doc.issues[0].author = { login: "alice", avatarUrl: "https://avatars.githubusercontent.com/u/1" };
+    held["o/a"].body = JSON.stringify(doc);
+    await withCache({ ...cached, version: 2, repos: { "o/a": { ...cached.repos["o/a"], contentHash: "h1" } } });
+    await started();
+    expect(repo().snapshot!.roots[0].avatars).toEqual({ alice: "https://avatars.githubusercontent.com/u/1" });
   });
 
   it("repos は本文が揃った時に 1 回だけ差し替わり、それまではキャッシュが見える", async () => {
