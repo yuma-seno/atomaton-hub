@@ -364,6 +364,7 @@ export function stop() {
   unsubscribeAuth?.();
   unsubscribeAuth = null;
   if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+  listen();
   schedule();
 }
 

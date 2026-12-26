@@ -668,6 +668,7 @@ describe("合図（WebSocket）", () => {
   it.each([
     ["画面が隠れる", () => setHidden(true)],
     ["ログアウトする", () => authListener!("signed-out")],
+    ["停止する", () => store.stop()],
   ])("%sと切断し、つなぎ直さない", async (_label, leave) => {
     await open();
     const first = socket();
