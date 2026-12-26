@@ -25,6 +25,13 @@ async function fakeGitHub(input: RequestInfo | URL, init?: RequestInit): Promise
   if (/^\/app\/installations\/1\/access_tokens$/.test(pathname)) return Response.json({ token: "ghs_1" }, { status: 201 });
   const login = /^\/(?:repos\/o\/a|repositories\/10)\/collaborators\/([^/]+)\/permission$/.exec(pathname)?.[1];
   if (pathname === "/app/installations") return Response.json([{ id: 1 }]);
+  // 鐘の操作（/api/follows）が使う。ユーザーのトークンは `ghu_<login>`。
+  if (pathname === "/user") {
+    const token = new Request(input, init).headers.get("authorization") ?? "";
+    return Response.json({ login: token.replace(/^.*ghu_/, "") });
+  }
+  if (pathname === "/user/installations") return Response.json({ installations: [{ id: 1 }] });
+  if (pathname === "/user/installations/1/repositories") return Response.json({ repositories: [{ id: 10 }] });
   if (pathname === "/installation/repositories") return Response.json({ repositories: [{ id: 10, full_name: "o/a" }] });
   if (pathname === "/repositories/10/contents/data.json" && dashboard !== null) return new Response(dashboard);
   if (login === undefined) return new Response(null, { status: 404 });
@@ -87,7 +94,10 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  await db.batch(["repos", "sync_state", "push_subscriptions", "follows", "notify_seen"].map((t) => db.prepare(`DELETE FROM ${t}`)));
+  const tables = await db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
+    .all<{ name: string }>();
+  await db.batch(tables.results.map((t) => db.prepare(`DELETE FROM ${t.name}`)));
 });
 
 // ---------------------------------------------------------------- 土台
@@ -149,6 +159,20 @@ const subscribe = (login: string, endpoint = `https://push.example.com/${login}`
 
 const follow = (login: string, rootKey: string) =>
   db.prepare("INSERT INTO follows (login, root_key, created_at) VALUES (?, ?, ?)").bind(login, rootKey, at(NOW)).run();
+
+/** 画面の鐘ボタンと同じ呼び出し。外すのは DELETE、戻すのは PUT。 */
+async function bell(login: string, state: "on" | "off", rootKey: string) {
+  const res = await worker.fetch(
+    new Request("https://hub.example.com/api/follows", {
+      method: state === "on" ? "PUT" : "DELETE",
+      headers: { authorization: `Bearer ghu_${login}`, origin: "https://hub.example.com", "content-type": "application/json" },
+      body: JSON.stringify({ root_key: rootKey }),
+    }),
+    env as Parameters<typeof worker.fetch>[1],
+    {} as ExecutionContext,
+  );
+  expect(res.status).toBe(200);
+}
 
 const endpoints = async () =>
   (await db.prepare("SELECT endpoint FROM push_subscriptions ORDER BY endpoint").all<{ endpoint: string }>()).results.map(
@@ -278,6 +302,60 @@ describe("cron", () => {
     );
 
     expect(sent()).toEqual([["alice", "needs:o/a#1"]]);
+  });
+});
+
+// ---------------------------------------------------------------- 鐘を外したツリー
+
+describe("鐘を外したツリー", () => {
+  beforeEach(async () => {
+    await subscribe("alice");
+    await follow("alice", "o/a#1");
+    await synced({ number: 1 });
+    await bell("alice", "off", "o/a#1");
+  });
+
+  it("根、子、PR が needs になっても、外した本人には送らない", async () => {
+    await synced({
+      number: 1,
+      state: "needs",
+      children: [{ number: 2, state: "needs", author: "bot", prs: [{ number: 5, state: "needs" }] }],
+    });
+
+    await notifyAfterSync(env);
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("同じツリーの他の宛先には届く", async () => {
+    await subscribe("carol");
+    await synced({ number: 1, children: [{ number: 2, state: "needs", author: "carol" }] });
+
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([["carol", "needs:o/a#2"]]);
+  });
+
+  it("本人の他のツリーの通知は届く", async () => {
+    await synced({ number: 1, state: "needs" }, { number: 9, state: "needs" });
+
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([["alice", "needs:o/a#9"]]);
+  });
+
+  it("鐘を戻すと、以後の「手が必要」は届く。外していた間のものは届かない", async () => {
+    await synced({ number: 1, state: "needs" });
+    await notifyAfterSync(env);
+
+    await bell("alice", "on", "o/a#1");
+    await notifyAfterSync(env);
+    expect(send).not.toHaveBeenCalled();
+
+    await synced({ number: 1, state: "needs", children: [{ number: 2, state: "needs" }] });
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([["alice", "needs:o/a#2"]]);
   });
 });
 
