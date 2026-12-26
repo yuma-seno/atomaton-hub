@@ -1348,7 +1348,10 @@
       "parentReadAt": "2026-12-26T16:07:18.348Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T16:16:14Z"
+      },
       "number": 179,
       "title": "画面との同期が即時で行われていない？",
       "labels": [
