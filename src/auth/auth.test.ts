@@ -110,6 +110,17 @@ describe("login", () => {
     expect(states).toEqual(["signed-out", "signed-in"]);
   });
 
+  it("ログイン前に開いていた画面のクエリを、戻ってきた後に戻す", async () => {
+    fetchMock.mockResolvedValueOnce(json({ clientId: "cid" })).mockResolvedValueOnce(json(tokens(1)));
+    (location as any).search = "?repo=acme/widgets&view=done&q=fix";
+    const auth = await load();
+    await auth.startLogin();
+    const state = new URL(assign.mock.calls[0][0]).searchParams.get("state");
+    (location as any).search = `?code=c1&state=${state}`;
+    await auth.completeLogin();
+    expect(decodeURIComponent(replaceState.mock.calls.at(-1)![2])).toBe("/?repo=acme/widgets&view=done&q=fix");
+  });
+
   it("state が一致しなければ拒否し、交換しない（code は消す）", async () => {
     session.setItem("hub.auth.pending", JSON.stringify({ state: "s1", verifier: "v1" }));
     (location as any).search = "?code=c1&state=evil";

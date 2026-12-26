@@ -1,6 +1,4 @@
 import type { AuthState } from "../auth";
-import { ago } from "./format";
-import type { RepoEntry } from "./source";
 
 export function LoginPanel(props: { onLogin: () => void; installUrl: string | null }) {
   return (
@@ -31,46 +29,7 @@ export function NoRepos(props: { installUrl: string | null }) {
   );
 }
 
-/** メニューの「取得状況」。読めたリポ・失敗したリポ（前回のデータを表示中）を出す。 */
-export function StatusDialog(props: { entries: [string, RepoEntry][]; failed: string[]; stale: string[]; now: number; installUrl: string | null; onClose: () => void }) {
-  const sorted = [...props.entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return (
-    <div class="dialog repo-list" role="dialog" aria-label="Fetch status">
-      <h2>Fetch status ({sorted.length})</h2>
-      <ul>
-        {sorted.map(([repo, e]) => {
-          const failed = props.failed.includes(repo);
-          const stale = props.stale.includes(repo);
-          const status = failed ? "failed" : stale ? "stale" : "ok";
-          return (
-            <li key={repo} class={status} data-status={status}>
-              <b>{repo}</b>{" "}
-              <span>
-                {failed
-                  ? e.lastSuccessAt !== null
-                    ? `Fetch failed (showing data from ${ago(props.now - e.lastSuccessAt)})`
-                    : "Could not be read (fetch failed)"
-                  : stale
-                    ? `Not synced: last checked ${ago(props.now - e.checkedAt!)}`
-                    : e.snapshot
-                      ? "Read"
-                      : "Loading"}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {props.installUrl ? (
-        <p>
-          <a href={props.installUrl} target="_blank" rel="noopener noreferrer">Add or change repositories</a>
-        </p>
-      ) : null}
-      <div class="actions"><button type="button" onClick={props.onClose}>Close</button></div>
-    </div>
-  );
-}
-
-/** 認証切れと一覧の取得失敗。リポ 1 つの取得失敗はここに積まず、ヘッダーの ⚠ 1 つにまとめる。 */
+/** 認証切れと一覧の取得失敗。リポ 1 つの取得失敗はここに積まず、そのリポの区切り線と設定画面に出す。 */
 export function Banners(props: { auth: AuthState; onLogin: () => void; lastError: string | null; actionError: string | null }) {
   return (
     <div class="banners">
@@ -104,14 +63,14 @@ export function Skeleton(props: { progress: { done: number; total: number } }) {
   );
 }
 
-const KEYS: [string, string][] = [
+/** ツリーの画面のキー操作。設定画面とヘルプが出す。 */
+export const SHORTCUTS: [string, string][] = [
   ["j / k", "Move down / up"],
-  ["Enter / o", "Open or close the selected row"],
-  ["h / l (← / →)", "Collapse / expand"],
+  ["h / l", "Collapse / expand"],
+  ["Enter", "Open on GitHub"],
   ["/", "Search"],
-  ["Esc", "Close; clear search and filters"],
+  ["Esc", "Clear search"],
   ["t", "Change theme"],
-  ["?", "This help"],
 ];
 
 export function HelpDialog(props: { onClose: () => void }) {
@@ -119,7 +78,7 @@ export function HelpDialog(props: { onClose: () => void }) {
     <div class="dialog" role="dialog" aria-label="Keyboard shortcuts">
       <h2>Keyboard shortcuts</h2>
       <dl>
-        {KEYS.map(([k, d]) => (
+        {[...SHORTCUTS, ["?", "This help"]].map(([k, d]) => (
           <div key={k}>
             <dt><kbd>{k}</kbd></dt>
             <dd>{d}</dd>
