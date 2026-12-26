@@ -126,6 +126,7 @@ function node(kind, raw, state) {
   check(Number.isFinite(time), "updatedAt must be a date string");
   check(agent === void 0 || agent === null || typeof agent === "string", "agent must be a string");
   check(Array.isArray(commenters), "commenters must be an array");
+  const people = [...author === void 0 || author === null ? [] : [author], ...commenters];
   return {
     kind,
     number,
@@ -136,6 +137,7 @@ function node(kind, raw, state) {
     agent: agent ?? null,
     agentLive: state === "running",
     commenters: commenters.map(login),
+    avatars: Object.fromEntries(people.flatMap((p) => isRecord(p) && typeof p.avatarUrl === "string" ? [[login(p), p.avatarUrl]] : [])),
     children: []
   };
 }

@@ -1,6 +1,6 @@
 // CLI を依存なしの 1 ファイルにまとめる。`npx github:` は呼んだ先でビルドしないので、出力もコミットする。
 import { build } from "esbuild";
-import { chmodSync } from "node:fs";
+import { chmodSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -19,5 +19,7 @@ export const options = {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await build(options);
-  chmodSync(`${root}/${options.outfile}`, 0o755);
+  // chmod は所有者にしか許されないので、要るとき（新しく作ったとき）だけ呼ぶ。
+  const out = `${root}${options.outfile}`;
+  if (!(statSync(out).mode & 0o100)) chmodSync(out, 0o755);
 }
