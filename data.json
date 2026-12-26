@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T17:38:58.701Z",
+  "generatedAt": "2026-12-26T17:40:26.641Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
-  "runNumber": "150",
+  "runNumber": "391",
   "truncated": [],
   "issues": [
     {
@@ -159,14 +159,14 @@
         "login": "yuma-seno",
         "at": "2026-12-26T17:37:17Z"
       },
-      "agent": "designer",
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T17:38:57Z",
+      "updatedAt": "2026-12-26T17:39:58Z",
       "prs": [
         {
           "number": 185,
@@ -255,35 +255,6 @@
       ]
     },
     {
-      "number": 189,
-      "title": "閉じた Issue がダッシュボードに開いたまま出る",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T17:38:22Z",
-      "prs": []
-    },
-    {
       "number": 179,
       "title": "画面との同期が即時で行われていない？",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/179",
@@ -313,32 +284,59 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T16:41:42Z",
+      "updatedAt": "2026-12-26T17:39:38Z",
       "prs": [
         {
           "number": 186,
           "title": "WebSocket の合図で、開いている画面に変更をすぐ反映する",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/186",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-26T17:38:24Z",
+          "labels": [],
+          "updatedAt": "2026-12-26T17:40:22Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "engineer",
+          "agent": "reviewer",
           "issues": [
             179
           ]
         }
       ]
+    },
+    {
+      "number": 189,
+      "title": "閉じた Issue がダッシュボードに開いたまま出る",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T17:38:22Z",
+      "prs": []
     },
     {
       "number": 181,
