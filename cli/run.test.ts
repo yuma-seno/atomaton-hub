@@ -94,6 +94,16 @@ describe("tree", () => {
   });
 });
 
+describe("使い方の表示", () => {
+  it.each([[["--help"]], [["-h"]], [["send", "--help"]]])("%j は、GitHub を呼ばずに使い方を返して 0 で終わる", async (argv) => {
+    const { code, output } = await call(argv, () => {
+      throw new Error("gh は呼ばない");
+    });
+    expect(code).toBe(0);
+    expect(output).toEqual({ usage: expect.stringContaining("atomaton-hub list") });
+  });
+});
+
 /** 1 本の Issue を持つ GitHub の代わり。 */
 function github(options: {
   state?: string;
