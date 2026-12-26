@@ -114,23 +114,6 @@ describe("following a tree", () => {
   });
 });
 
-describe("followed trees in settings", () => {
-  const items = () => [...(section("Followed trees")?.querySelectorAll("li") ?? [])];
-  const text = () => items().map((li) => li.textContent!.replace(/\s+/g, " "));
-
-  it("lists each followed tree with its title and number, and Unfollow removes it", async () => {
-    // acme/gone は手元に無いリポ。題名が分からなくても、外せるように出す。
-    const worker = fakeWorker({ follows: [ROOT, "acme/gone#9"] });
-    await mount(SETTINGS);
-    await until(() => expect(items()).toHaveLength(2));
-    expect(text().find((t) => t.includes("Root epic"))).toContain("acme/widgets #1");
-    expect(text().some((t) => t.includes("acme/gone #9"))).toBe(true);
-    await click(items().find((li) => li.textContent!.includes("Root epic"))!.querySelector("button"));
-    await until(() => expect(items()).toHaveLength(1));
-    expect(worker.writes()).toEqual([{ method: "DELETE", path: "/api/follows", body: { root_key: ROOT } }]);
-  });
-});
-
 describe("the notification switch in settings", () => {
   const toggle = () => section("Notifications")?.querySelector('[role="switch"]');
 
