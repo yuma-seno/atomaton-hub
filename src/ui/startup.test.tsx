@@ -76,13 +76,12 @@ describe("保存値が無いときの起動", () => {
     expect(host.querySelector('.row[data-key="o/b#issue2"]')).not.toBeNull();
     release["o/a"]();
     await flush();
-    await click(host.querySelector('[aria-label="Status"] button'));
     expect(heads()).toEqual(["repo:o/b", "repo:o/a"]);
   });
 
   it("ログイン名は、ストアが確かめたものを出し、/user は 1 回だけ呼ぶ", async () => {
-    await click(host.querySelector('button[aria-label="Menu"]'));
-    expect(host.querySelector(".user")?.textContent).toBe("@me");
+    await click([...host.querySelectorAll('nav[aria-label="Repositories"] a, nav[aria-label="Repositories"] button')].find((x) => x.textContent!.includes("Settings")));
+    expect(host.querySelector("main")!.textContent).toContain("@me");
     expect(githubMock).toHaveBeenCalledTimes(1);
   });
 });
