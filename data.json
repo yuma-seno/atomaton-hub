@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T13:24:15.661Z",
+  "generatedAt": "2026-12-26T13:26:23.076Z",
   "fullReadAt": "2026-12-26T13:05:25.216Z",
   "runNumber": "328",
   "truncated": [],
@@ -51,14 +51,36 @@
       },
       "commenters": [],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T13:24:14Z",
-      "prs": []
+      "updatedAt": "2026-12-26T13:26:06Z",
+      "prs": [
+        {
+          "number": 171,
+          "title": "実行環境に日本語フォントを入れる (#170)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/171",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T13:26:03Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            170
+          ]
+        }
+      ]
     },
     {
       "number": 143,
