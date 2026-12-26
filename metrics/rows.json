@@ -5085,9 +5085,9 @@
       ]
     },
     {
-      "path": "sessions/issue-169/designer.json",
+      "path": "sessions/issue-169/archive/designer-1.json",
       "agent": "designer",
-      "messages": 100,
+      "messages": 102,
       "calls": 48,
       "failed": 2,
       "refused": 0,
@@ -5135,6 +5135,81 @@
             },
             "shell": {
               "bash": 18
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-169/designer.json",
+      "agent": "designer",
+      "messages": 61,
+      "calls": 27,
+      "failed": 1,
+      "refused": 0,
+      "skills": [],
+      "reported": true,
+      "tools": {
+        "bash": 7,
+        "write": 1,
+        "read": 15,
+        "publish_draft": 2,
+        "create_root_issue": 1,
+        "get_issue_comments": 1
+      },
+      "acts": {
+        "other": 1,
+        "edit": 6
+      },
+      "runs": [
+        {
+          "started": "2026-12-26T13:19:57Z",
+          "ended": "2026-12-26T13:23:37Z",
+          "seconds": 220,
+          "ended_because": "completed",
+          "messages": 100,
+          "compactions": 0,
+          "iterations": 27,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "files": {
+              "read": 22,
+              "write": 1
+            },
+            "github": {
+              "create_root_issue": 1,
+              "get_issue": 1,
+              "get_issue_comments": 1
+            },
+            "shell": {
+              "bash": 18
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T13:58:22Z",
+          "ended": "2026-12-26T14:00:09Z",
+          "seconds": 107,
+          "ended_because": "completed",
+          "messages": 61,
+          "compactions": 1,
+          "iterations": 10,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "files": {
+              "read": 7
+            },
+            "github": {
+              "get_issue_comments": 1
+            },
+            "shell": {
+              "bash": 2
             }
           },
           "loop_recoveries": 0
