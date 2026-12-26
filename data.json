@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T15:19:09.592Z",
+  "generatedAt": "2026-12-26T15:20:40.615Z",
   "fullReadAt": "2026-12-26T15:05:53.757Z",
   "runNumber": "338",
   "truncated": [],
@@ -83,14 +83,14 @@
         "login": "yuma-seno",
         "at": "2026-12-26T15:10:39Z"
       },
-      "agent": "architect",
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T15:18:56Z",
+      "updatedAt": "2026-12-26T15:20:17Z",
       "prs": []
     },
     {
@@ -147,6 +147,28 @@
           ]
         }
       ]
+    },
+    {
+      "number": 175,
+      "title": "build チェックを npm run build に依存しない2行にする（#174 の前提）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/175",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T15:20:10Z",
+      "prs": []
     },
     {
       "number": 143,
