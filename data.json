@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:52:18.979Z",
+  "generatedAt": "2026-12-26T16:53:02.293Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
-  "runNumber": "371",
+  "runNumber": "370",
   "truncated": [],
   "issues": [
     {
@@ -149,11 +149,13 @@
           "title": "CLI の呼び出しを数秒以内にし、--help で使い方を出す",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/187",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:51:32Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T16:52:47Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -282,18 +284,18 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T16:51:28Z",
+          "updatedAt": "2026-12-26T16:52:23Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
+          "agent": "engineer",
           "issues": [
             169
           ]
