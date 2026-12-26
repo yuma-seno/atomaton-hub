@@ -257,9 +257,9 @@ describe("workerFetch", () => {
 });
 
 describe("トークンの秘匿", () => {
-  it("公開 export は githubFetch・ログイン/ログアウト・状態の購読だけ", async () => {
+  it("公開 export は要求・ログイン/ログアウト・状態の購読だけ", async () => {
     const auth = await load();
-    expect(Object.keys(auth).sort()).toEqual(["completeLogin", "githubFetch", "logout", "startLogin", "subscribeAuthState", "workerFetch"]);
+    expect(Object.keys(auth).sort()).toEqual(["completeLogin", "githubFetch", "logout", "startLogin", "subscribeAuthState", "workerFetch", "workerSocket"]);
   });
 
   it("ログイン・更新・失敗を通しても console にトークンが出ない", async () => {

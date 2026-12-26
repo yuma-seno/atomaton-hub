@@ -172,6 +172,31 @@ describe("Cron 1 回の外部要求は 50 未満", () => {
     expect(new Set(delivered()).size).toBe(repos.length);
   }, 60_000);
 
+  it("画面への合図も数えて超えず、合図に失敗しても取得と通知は進む", async () => {
+    let signals = 0;
+    env.SIGNALS = {
+      idFromName: () => null,
+      get: () => ({
+        fetch: async () => {
+          signals++;
+          throw new Error("unavailable");
+        },
+      }),
+    } as unknown as DurableObjectNamespace;
+    github.install(1, "o/a");
+    github.repo("o/a").data = needs(80);
+    await subscribe("https://push.example.com/1");
+
+    let run = 0;
+    for (; run < 10 && send.mock.calls.length < 80; run++) {
+      const before = signals;
+      expect((await cron(run)) + signals - before).toBeLessThan(50);
+    }
+
+    expect(send.mock.calls).toHaveLength(80);
+    expect(signals).toBe(1);
+  }, 30_000);
+
   // 画面の「not synced」のしきい値は、この下限を前提にする（worker/access.ts の CHECKED_PER_RUN）。
   it("発見が予算を使い切り、通知がある回でも、2 件は確認する", async () => {
     const names = Array.from({ length: 12 }, (_, i) => `u${i + 1}/a`);
