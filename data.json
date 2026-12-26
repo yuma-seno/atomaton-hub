@@ -1,11 +1,95 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T21:26:11.144Z",
+  "generatedAt": "2026-12-26T21:28:05.909Z",
   "fullReadAt": "2026-12-26T21:05:17.582Z",
   "runNumber": "412",
   "truncated": [],
   "issues": [
+    {
+      "number": 189,
+      "title": "閉じた Issue がダッシュボードに開いたまま出る",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T18:50:01Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T21:28:03Z",
+      "prs": [
+        {
+          "number": 194,
+          "title": "D1 の読み取り行数を 1 日約 600 万行から約 40 万行に減らす",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/194",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T21:25:28Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-26T21:20:40Z"
+          },
+          "agent": "reviewer",
+          "issues": [
+            189
+          ]
+        },
+        {
+          "number": 191,
+          "title": "約 6 MB の data.json を取り込めるようにする（閉じた Issue が開いたまま出る）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/191",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T18:17:03Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            189
+          ]
+        }
+      ]
+    },
     {
       "number": 169,
       "title": "絞り込みが使いづらい",
@@ -196,90 +280,6 @@
           "agent": "reviewer",
           "issues": [
             179
-          ]
-        }
-      ]
-    },
-    {
-      "number": 189,
-      "title": "閉じた Issue がダッシュボードに開いたまま出る",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T18:50:01Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T21:26:02Z",
-      "prs": [
-        {
-          "number": 194,
-          "title": "D1 の読み取り行数を 1 日約 600 万行から約 40 万行に減らす",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/194",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T21:25:28Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-26T21:20:40Z"
-          },
-          "agent": "reviewer",
-          "issues": [
-            189
-          ]
-        },
-        {
-          "number": 191,
-          "title": "約 6 MB の data.json を取り込めるようにする（閉じた Issue が開いたまま出る）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/191",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T18:17:03Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            189
           ]
         }
       ]
