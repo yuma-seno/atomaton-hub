@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:33:51.509Z",
+  "generatedAt": "2026-12-26T16:34:21.420Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
-  "runNumber": "361",
+  "runNumber": "362",
   "truncated": [],
   "issues": [
     {
@@ -269,11 +269,13 @@
           "title": "鐘を外したツリーの通知をすべて止め、設定の「Followed trees」を削除する (テスト)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/184",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:32:44Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T16:34:03Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
