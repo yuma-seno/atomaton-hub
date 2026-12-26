@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:34:53.585Z",
+  "generatedAt": "2026-12-26T16:36:28.965Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
-  "runNumber": "363",
+  "runNumber": "362",
   "truncated": [],
   "issues": [
     {
@@ -152,11 +152,13 @@
           "title": "README のリンク先の記述に通知の行を足す (#169)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/185",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:33:29Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T16:35:06Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -275,13 +277,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T16:34:03Z",
+          "updatedAt": "2026-12-26T16:35:48Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             181
           ]
@@ -324,11 +327,11 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "FAILURE",
+          "checks": "NONE",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T16:34:31Z",
+          "updatedAt": "2026-12-26T16:35:57Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
