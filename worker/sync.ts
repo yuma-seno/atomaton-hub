@@ -1,12 +1,15 @@
 // GitHub の data.json を D1 に写す。Cron は installations の発見 → 古い順に条件付きで取得 → 根の作成者を自動でフォロー、の順。
 // Webhook は知らせにあるリポジトリだけを同じ取得にかける。
+import type { RepoId } from "./access";
 import { Budget, BudgetExhausted, metered } from "./budget";
 import { appJwt, GitHubError, RateLimited, Requests } from "./github";
+import { announce } from "./signals";
 
 export interface SyncEnv {
   DB: D1Database;
   GITHUB_CLIENT_ID: string;
   HUB_GITHUB_APP_PRIVATE_KEY?: string; // secret。PKCS#8 PEM
+  SIGNALS?: DurableObjectNamespace; // 開いている画面への合図（signals.ts）
 }
 
 // 発見が 1 回の実行で使える予算。残りは取得に使う。収まらなかった installation は次の回の先頭になる。
@@ -39,6 +42,8 @@ interface Repo {
 }
 
 class Run {
+  /** この実行で data.json の内容が変わったリポジトリ。 */
+  readonly changed: RepoId[] = [];
   private readonly db: D1Database;
   private readonly requests: Requests;
   private readonly tokens = new Map<number, string>();
@@ -251,27 +256,37 @@ class Run {
       new TextDecoder().decode(bytes),
       Date.now(),
     );
+    this.changed.push([repo.installation_id, repo.repo_id]);
   }
 }
 
-async function start(env: SyncEnv, budget: Budget): Promise<Run | null> {
-  if (!env.HUB_GITHUB_APP_PRIVATE_KEY) return null;
-  return new Run(env.DB, await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now()), budget);
+/** 同期を 1 回進め、内容が変わっていれば画面に合図する。途中で失敗しても、書けた分は知らせる。 */
+async function run(env: SyncEnv, budget: Budget, steps: (run: Run) => Promise<void>): Promise<void> {
+  if (!env.HUB_GITHUB_APP_PRIVATE_KEY) return;
+  const jwt = await appJwt(env.GITHUB_CLIENT_ID, env.HUB_GITHUB_APP_PRIVATE_KEY, Date.now());
+  // 合図の 1 件を先に取り分ける。
+  const current = new Run(env.DB, jwt, env.SIGNALS ? budget.sub(budget.left - 1) : budget);
+  try {
+    await steps(current);
+  } finally {
+    if (env.SIGNALS) await announce(env.SIGNALS, budget, current.changed);
+  }
 }
 
 export async function sync(env: SyncEnv, budget = new Budget()): Promise<void> {
-  const run = await start(env, budget);
-  if (run === null) return;
-  await run.discover();
-  await run.fetchOldest();
-  await run.followRootAuthors();
+  await run(env, budget, async (current) => {
+    await current.discover();
+    await current.fetchOldest();
+    await current.followRootAuthors();
+  });
 }
 
 /** 知らせのあったリポジトリをその場で取得する。予算に収まらない分は Cron が先頭から続ける。 */
 export async function syncRepos(env: SyncEnv, installationId: number, repos: RepoRef[], budget = new Budget()): Promise<void> {
-  const run = await start(env, budget);
-  if (run === null || repos.length === 0) return;
-  await run.add(installationId, repos);
-  await run.fetchOldest({ installationId, repos });
-  await run.followRootAuthors();
+  if (repos.length === 0) return;
+  await run(env, budget, async (current) => {
+    await current.add(installationId, repos);
+    await current.fetchOldest({ installationId, repos });
+    await current.followRootAuthors();
+  });
 }
