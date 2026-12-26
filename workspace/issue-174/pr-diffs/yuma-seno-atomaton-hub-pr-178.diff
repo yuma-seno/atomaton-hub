@@ -1,0 +1,1612 @@
+diff --git a/README.md b/README.md
+index b3591489..be1a38ae 100644
+--- a/README.md
++++ b/README.md
+@@ -68,13 +68,54 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用
+ 
+ 確認結果は 10 分使い回すので、権限を外してもその間は読める。GitHub がトークンを拒めば 401、ほかの理由で確認できなければ 502。1 回の確認で GitHub に送る要求は 45 件までで、超える利用者は 502 になる。
+ 
++## CLI（AI エージェント向け）
++
++atomaton を入れたリポジトリの状況を読み、コマンドを送る。npm には公開していないので、GitHub から呼ぶ。GitHub の操作には `gh` を使うため、人のアカウントで `gh auth login` を済ませておく。
++
++```sh
++npx -y --allow-git=root github:yuma-seno/atomaton-hub <コマンド>
++```
++
++`--allow-git=root` は、git からの取得を既定で禁じる npm 12 に必要（無いと `EALLOWGIT` で止まる）。npm 10.9 と 11.21 は、付けても動く。
++
++| コマンド | 返すもの |
++| --- | --- |
++| `list [--repo owner/name]` | `{ repos: [{repo, generatedAt, truncated}], items: [...], errors: [{repo, code, message}] }` |
++| `tree <owner/name#番号>` | `{ repo, generatedAt, root, report }`。`root` は最上位からの木、`report` は指定した番号の最後の報告（`{agent, url, createdAt, body}` か `null`） |
++| `send <owner/name#番号> <agent> (--body 文 \| --body-file パスか -) [--wait 分]` | `{ outcome, commentUrl, runUrl, notice }` |
++
++標準出力は JSON 1 つ、途中経過は標準エラー。目的を果たせば終了コード 0、それ以外は 1。引数の誤りや `gh` の失敗は `{ "error": { "code", "message" } }` になる。`list` は、読めないリポジトリがあっても、1 つでも読めれば 0。
++
++`items` は開いている Issue と PR で、`tree` のノード（閉じたものも含み、`children` を持つ）と同じ項目を持つ。
++
++| 項目 | 値 |
++| --- | --- |
++| `repo` `number` `kind` `title` `url` `parent` `agent` `updatedAt` | `kind` は `issue` か `pr`。`agent` は最後に報告した agent |
++| `turn` | `person`（人の番）、`agent`（run が走っている）、`none`、`done` |
++| `stall` | `turn` が `none` で配下にも番が無いときだけ、`not-started`（報告がまだ無い Issue）か `stopped`。ほかは `null` |
++
++値は各リポジトリの `atomaton-dashboard` ブランチの `data.json` から読むので、最新とは限らない。`generatedAt` で確かめる。
++
++`send` は、対象の番号の run が終わるのを待ってから（既定は 30 分）、1 行目に `/<agent>`、2 行目以降に指示を置いて投稿し、最長 3 分で結果を確かめる。
++
++| `outcome` | 意味 |
++| --- | --- |
++| `started` | atomaton が受け取った。`runUrl` が run |
++| `removed` | ガードがコメントを消した。`notice` が通知文 |
++| `busy` | 待っても run が終わらなかったので、送っていない |
++| `unconfirmed` | 投稿したが、開始も削除も確かめられなかった。二重に送らないよう、送り直す前にスレッドを見る |
++| `invalid` | 対象が閉じている、agent が無い、本文に別のコマンドの行がある（いずれも送っていない）。または `gh` が bot のトークン |
++
++CLI を変えたら `npm run build:cli` で `bin/atomaton-hub.js` を作り直してコミットする。atomaton の決まりに依存する値は `cli/protocol.ts` にあり、`npm test` が `.github/` の実物と比べる。
++
+ ## ローカル開発
+ 
+ ```sh
+ npm ci
+ npm run dev      # Vite の開発サーバー
+ npm test         # vitest
+-npm run build    # 型チェック + dist/ を生成
++npm run build:web # 型チェック + dist/ を生成
++npm run build:cli # CLI を bin/atomaton-hub.js にまとめる
+ npx wrangler dev # ビルド後、Worker + assets をローカルで確認
+ npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 にテーブルを作る
+ ```
+@@ -85,7 +126,7 @@ npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 に
+ 
+ 1. `VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`HUB_GITHUB_WEBHOOK_SECRET` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
+ 2. D1 データベース `atomaton-hub` を探し、無ければ作る。その ID を配置先の `wrangler.jsonc` に書く
+-3. `npm run build`
++3. `npm run build:web`
+ 4. `wrangler d1 migrations apply DB --remote`
+ 5. `wrangler deploy`
+ 6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_WEBHOOK_SECRET`、`GITHUB_CLIENT_SECRET` を設定する
+diff --git a/bin/atomaton-hub.js b/bin/atomaton-hub.js
+new file mode 100755
+index 00000000..9790803a
+--- /dev/null
++++ b/bin/atomaton-hub.js
+@@ -0,0 +1,475 @@
++#!/usr/bin/env node
++// `npm run build:cli` が作る。直接編集しない。
++
++// cli/main.ts
++import { text } from "node:stream/consumers";
++import { setTimeout as sleep } from "node:timers/promises";
++
++// cli/github.ts
++import { spawn } from "node:child_process";
++var spawnGh = (args, input) => new Promise((resolve) => {
++  const child = spawn("gh", args, { stdio: ["pipe", "pipe", "pipe"] });
++  let stdout = "";
++  let stderr = "";
++  child.stdout.setEncoding("utf8").on("data", (chunk) => stdout += chunk);
++  child.stderr.setEncoding("utf8").on("data", (chunk) => stderr += chunk);
++  child.on("error", (error) => resolve({ code: 127, stdout, stderr: `gh を実行できません: ${error.message}` }));
++  child.on("close", (code2) => resolve({ code: code2 ?? 1, stdout, stderr }));
++  child.stdin.on("error", () => {
++  });
++  child.stdin.end(input ?? "");
++});
++var Failure = class extends Error {
++  constructor(code2, message) {
++    super(message);
++    this.code = code2;
++  }
++  code;
++};
++async function read(gh, args, input) {
++  const result = await gh(args, input);
++  if (result.code === 0) return result.stdout;
++  const message = (result.stderr || result.stdout || `gh exited ${result.code}`).trim();
++  throw new Failure(message.includes("HTTP 404") ? "not-found" : "gh", message);
++}
++function toComment(raw) {
++  return { id: raw.id, body: raw.body ?? "", url: raw.html_url, createdAt: raw.created_at, byBot: raw.user?.type === "Bot" };
++}
++async function comments(gh, repo, number, since) {
++  const query = since ? `?since=${since}` : "";
++  const out = await read(gh, ["api", `repos/${repo}/issues/${number}/comments${query}`, "--paginate", "--jq", ".[]"]);
++  return out.split("\n").filter((line) => line.trim() !== "").map((line) => toComment(JSON.parse(line)));
++}
++
++// cli/run.ts
++import { readFile } from "node:fs/promises";
++import { parseArgs } from "node:util";
++
++// src/model/derive.ts
++var STRENGTH = { done: 0, open: 1, running: 2, needs: 3 };
++function aggregateState(node2) {
++  let best = node2.state;
++  for (const child of node2.children) {
++    const s = aggregateState(child);
++    if (STRENGTH[s] > STRENGTH[best]) best = s;
++  }
++  return best;
++}
++var OUTDATED_MS = 24 * 60 * 60 * 1e3;
++function nodeUrl(repo, node2) {
++  return `https://github.com/${repo}/${node2.kind === "pr" ? "pull" : "issues"}/${node2.number}`;
++}
++
++// src/model/normalize.ts
++var STATES = ["needs", "running", "open", "done"];
++var SCHEMA_VERSION = 2;
++var MAX_DEPTH = 64;
++var fail = (reason, message) => ({ ok: false, reason, message });
++var Invalid = class extends Error {
++};
++function check(cond, message) {
++  if (!cond) throw new Invalid(message);
++}
++function parseDataJson(text2, context) {
++  let raw;
++  try {
++    raw = JSON.parse(text2);
++  } catch {
++    return fail("invalid-json", "data.json is not valid JSON");
++  }
++  if (!isRecord(raw)) return fail("invalid-shape", "data.json is not an object");
++  if (raw.schemaVersion !== SCHEMA_VERSION) return fail("unsupported-version", "data.json schemaVersion is not 2");
++  try {
++    const roots = readRoots(raw.issues, raw.unlinkedPrs);
++    return { ok: true, snapshot: { version: 1, repo: context.repo, source: "data.json", fetchedAt: context.fetchedAt, roots } };
++  } catch (e) {
++    if (e instanceof Invalid) return fail("invalid-shape", e.message);
++    throw e;
++  }
++}
++function readRoots(issues, unlinkedPrs) {
++  const hosts = /* @__PURE__ */ new Map();
++  const collect = (list2, depth) => {
++    check(depth <= MAX_DEPTH, "tree is too deep");
++    check(Array.isArray(list2), "issues must be an array");
++    for (const issue of list2) {
++      check(isRecord(issue) && Array.isArray(issue.prs), "issue.prs must be an array");
++      for (const pr of issue.prs) {
++        check(isRecord(pr), "pull request is not an object");
++        hosts.set(pr.number, [...hosts.get(pr.number) ?? [], issue.number]);
++      }
++      collect(issue.children, depth + 1);
++    }
++  };
++  collect(issues, 0);
++  check(Array.isArray(unlinkedPrs), "unlinkedPrs must be an array");
++  const home = (pr) => {
++    const on = hosts.get(pr.number);
++    return (Array.isArray(pr.issues) ? pr.issues.find((n) => on.includes(n)) : void 0) ?? on[0];
++  };
++  const issueNode = (issue) => ({
++    ...node("issue", issue, issue.state),
++    children: [
++      ...issue.prs.filter((pr) => home(pr) === issue.number).map((pr) => node("pr", pr, pr.turnState)),
++      ...issue.children.map(issueNode)
++    ]
++  });
++  return [...issues.map(issueNode), ...unlinkedPrs.map((pr) => node("pr", pr, isRecord(pr) ? pr.turnState : void 0))];
++}
++function node(kind, raw, state) {
++  check(isRecord(raw), "node is not an object");
++  const { number, title, updatedAt, author, agent, commenters } = raw;
++  check(Number.isSafeInteger(number) && number > 0, "number must be a positive integer");
++  check(typeof title === "string", "title must be a string");
++  check(STATES.includes(state), "state is not a known state");
++  const time = typeof updatedAt === "string" ? Date.parse(updatedAt) : NaN;
++  check(Number.isFinite(time), "updatedAt must be a date string");
++  check(agent === void 0 || agent === null || typeof agent === "string", "agent must be a string");
++  check(Array.isArray(commenters), "commenters must be an array");
++  return {
++    kind,
++    number,
++    title,
++    state,
++    updatedAt: time,
++    author: author === void 0 || author === null ? null : login(author),
++    agent: agent ?? null,
++    agentLive: state === "running",
++    commenters: commenters.map(login),
++    children: []
++  };
++}
++function login(person) {
++  check(isRecord(person) && typeof person.login === "string", "a person must have a login");
++  return person.login;
++}
++function isRecord(v) {
++  return typeof v === "object" && v !== null && !Array.isArray(v);
++}
++
++// cli/protocol.ts
++var DASHBOARD_BRANCH = "atomaton-dashboard";
++var DASHBOARD_DATA_PATH = "data.json";
++var AGENT_DEFINITIONS_DIR = ".github/atomaton/agent-definitions";
++var AGENT_NAME_PATTERN = "[a-z][a-z0-9-]*";
++var COMMAND_RE = new RegExp(`^\\/(${AGENT_NAME_PATTERN})(?:\\s+(.*))?$`);
++var CONTROL_RE = /^!([a-z][a-z0-9_-]*)(?:\s+(.*))?$/;
++var CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch"];
++var DISPATCH_RE = new RegExp(`^<!--\\s*atomaton:dispatch\\s*=\\s*(${AGENT_NAME_PATTERN})\\s*-->`);
++var FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
++var TAG_PREFIX = "atomaton:";
++var TOOK_VALUE = String.raw`(\d+) run=(\d+)(?: head=([0-9a-f]{7,64}))?`;
++var ENDED_VALUE = String.raw`(stopped|limit|done|handoff|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}))?`;
++var tag = (key, value) => new RegExp(`<!--\\s*${TAG_PREFIX}${key}=(${value})\\s*-->`);
++var TOOK_TAG = tag("took", TOOK_VALUE);
++var ENDED_TAG = tag("ended", ENDED_VALUE);
++var AGENT_TAG = tag("agent", AGENT_NAME_PATTERN);
++var QUOTES_TAG = tag("quotes", "\\d+");
++var RUN_TITLE_RE = /^(?:(\S+) on )?#(\d+)(?: \[([a-z-]+)\])?$/;
++var TURN_WORKFLOWS = [
++  "atomaton-runner.yml",
++  "atomaton-entry.yml",
++  "atomaton-manual-comment.yml",
++  "atomaton-validate-pr.yml"
++];
++var RUN_FINISHED_STATUS = "completed";
++var QUEUED_ALERT_MINUTES = 15;
++function runNumber(title) {
++  const match = RUN_TITLE_RE.exec(title.trim());
++  if (!match) return;
++  const [, agent, number, suffix] = match;
++  if (suffix !== void 0 && !(suffix === "manual-comment" && agent === void 0)) return;
++  return Number(number) || void 0;
++}
++function prose(body) {
++  let open = null;
++  return body.split("\n").map((line) => {
++    const fence = FENCE_RE.exec(line.replace(/\r$/, ""));
++    if (open === null) {
++      if (!fence || fence[1].startsWith("`") && fence[2].includes("`")) return line;
++      open = fence[1];
++    } else if (fence && fence[1].startsWith(open) && fence[2].trim() === "") {
++      open = null;
++    }
++    return "";
++  }).join("\n");
++}
++function commandLines(body) {
++  return prose(body).split("\n").map((line) => line.trim()).filter((line) => {
++    const control = CONTROL_RE.exec(line);
++    return control !== null && CONTROL_COMMAND_NAMES.includes(control[1]) || COMMAND_RE.test(line) || DISPATCH_RE.test(line);
++  });
++}
++function reportAgent(body) {
++  const text2 = prose(body);
++  if (QUOTES_TAG.test(body) && !ENDED_TAG.test(text2)) return;
++  return AGENT_TAG.exec(text2)?.[1];
++}
++
++// cli/board.ts
++var TURNS = { needs: "person", running: "agent", open: "none", done: "done" };
++function treeNode(repo, node2, parent) {
++  const stalled = node2.state === "open" && aggregateState(node2) === "open";
++  return {
++    repo,
++    number: node2.number,
++    kind: node2.kind,
++    title: node2.title,
++    url: nodeUrl(repo, node2),
++    parent,
++    turn: TURNS[node2.state],
++    stall: !stalled ? null : node2.kind === "issue" && node2.agent === null ? "not-started" : "stopped",
++    agent: node2.agent,
++    updatedAt: new Date(node2.updatedAt).toISOString(),
++    children: node2.children.map((child) => treeNode(repo, child, node2.number))
++  };
++}
++async function board(gh, repo) {
++  const text2 = await read(gh, [
++    "api",
++    `repos/${repo}/contents/${DASHBOARD_DATA_PATH}?ref=${DASHBOARD_BRANCH}`,
++    "-H",
++    "Accept: application/vnd.github.raw+json"
++  ]);
++  const result = parseDataJson(text2, { repo, fetchedAt: Date.now() });
++  if (!result.ok) throw new Failure(result.reason, result.message);
++  const { generatedAt, truncated } = JSON.parse(text2);
++  return {
++    repo,
++    generatedAt: typeof generatedAt === "string" ? generatedAt : null,
++    truncated: Array.isArray(truncated) ? truncated : [],
++    roots: result.snapshot.roots.map((node2) => treeNode(repo, node2, null))
++  };
++}
++var REPOSITORIES = `query($endCursor: String) {
++  viewer {
++    repositories(first: 100, after: $endCursor, affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) {
++      pageInfo { hasNextPage endCursor }
++      nodes { nameWithOwner ref(qualifiedName: "refs/heads/${DASHBOARD_BRANCH}") { name } }
++    }
++  }
++}`;
++async function repositories(gh) {
++  const out = await read(gh, [
++    "api",
++    "graphql",
++    "--paginate",
++    "-f",
++    `query=${REPOSITORIES}`,
++    "--jq",
++    ".data.viewer.repositories.nodes[] | select(.ref != null) | .nameWithOwner"
++  ]);
++  return out.split("\n").filter(Boolean);
++}
++function flatten(node2) {
++  const { children, ...item } = node2;
++  return [item, ...children.flatMap(flatten)];
++}
++async function list(gh, only) {
++  const names = only ? [only] : await repositories(gh);
++  const errors = [];
++  const boards = [];
++  await Promise.all(
++    names.map(async (repo) => {
++      try {
++        boards.push(await board(gh, repo));
++      } catch (error) {
++        if (!(error instanceof Failure)) throw error;
++        errors.push({ repo, code: error.code, message: error.message });
++      }
++    })
++  );
++  boards.sort((a, b) => a.repo.localeCompare(b.repo));
++  return {
++    repos: boards.map(({ repo, generatedAt, truncated }) => ({ repo, generatedAt, truncated })),
++    items: boards.flatMap((b) => b.roots.flatMap(flatten)).filter((item) => item.turn !== "done"),
++    errors: errors.sort((a, b) => a.repo.localeCompare(b.repo))
++  };
++}
++var contains = (node2, number) => node2.number === number || node2.children.some((child) => contains(child, number));
++async function tree(gh, repo, number) {
++  const { generatedAt, roots } = await board(gh, repo);
++  const root = roots.find((node2) => contains(node2, number));
++  if (!root) throw new Failure("not-found", `${repo}#${number} は data.json にありません（生成: ${generatedAt}）`);
++  let report = null;
++  for (const comment of (await comments(gh, repo, number)).reverse()) {
++    const agent = reportAgent(comment.body);
++    if (agent === void 0) continue;
++    report = { agent, url: comment.url, createdAt: comment.createdAt, body: comment.body };
++    break;
++  }
++  return { repo, generatedAt, root, report };
++}
++
++// cli/send.ts
++var BUSY_POLL_MS = 2e4;
++var CONFIRM_POLL_MS = 1e4;
++var CONFIRM_MS = 3 * 6e4;
++var sent = (outcome, rest = {}) => ({
++  outcome,
++  commentUrl: null,
++  runUrl: null,
++  notice: null,
++  ...rest
++});
++async function refusal(gh, { repo, number, agent, body }) {
++  const extra = commandLines(body);
++  if (extra.length > 0) {
++    return `本文に別のコマンドとして読まれる行があります: ${extra.join(", ")}。コードの囲みに入れるか、書き換えてください。`;
++  }
++  const target2 = JSON.parse(await read(gh, ["api", `repos/${repo}/issues/${number}`]));
++  if (target2.state !== "open") return `${repo}#${number} は閉じています。`;
++  const files = await read(gh, ["api", `repos/${repo}/contents/${AGENT_DEFINITIONS_DIR}`, "--jq", ".[].name"]);
++  const agents = files.split("\n").filter((name) => name.endsWith(".md")).map((name) => name.slice(0, -3));
++  if (!agents.includes(agent)) return `${repo} に agent '${agent}' はありません。使える名前: ${agents.join(", ")}`;
++}
++async function liveRun({ gh, now }, repo, number) {
++  for (const workflow of TURN_WORKFLOWS) {
++    const runs = JSON.parse(
++      await read(gh, [
++        "run",
++        "list",
++        "--repo",
++        repo,
++        "--workflow",
++        workflow,
++        "--limit",
++        "50",
++        "--json",
++        "databaseId,displayTitle,status,createdAt,url"
++      ])
++    );
++    for (const run2 of runs) {
++      if (run2.status === RUN_FINISHED_STATUS || runNumber(run2.displayTitle) !== number) continue;
++      if (run2.status === "queued" && now() - Date.parse(run2.createdAt) >= QUEUED_ALERT_MINUTES * 6e4) {
++        const jobs = await read(gh, ["api", `repos/${repo}/actions/runs/${run2.databaseId}/jobs`, "--jq", ".total_count"]);
++        if (Number(jobs) === 0) continue;
++      }
++      return run2.url;
++    }
++  }
++}
++async function fate(gh, repo, number, posted) {
++  const later = (await comments(gh, repo, number, posted.createdAt)).filter((c) => c.byBot && c.id !== posted.id);
++  for (const comment of later) {
++    const took = TOOK_TAG.exec(comment.body);
++    if (took && Number(took[2]) === posted.id) {
++      return sent("started", { commentUrl: posted.url, runUrl: `https://github.com/${repo}/actions/runs/${took[3]}` });
++    }
++  }
++  const own = await gh(["api", `repos/${repo}/issues/comments/${posted.id}`]);
++  if (own.code === 0 || !own.stderr.includes("HTTP 404")) return;
++  const notice = later.find((c) => Number(QUOTES_TAG.exec(c.body)?.[1]) === posted.id);
++  return sent("removed", { commentUrl: posted.url, notice: notice?.body ?? null });
++}
++async function confirm({ gh, now, sleep: sleep2 }, repo, number, posted) {
++  const deadline = now() + CONFIRM_MS;
++  let last;
++  let error = null;
++  for (; ; ) {
++    try {
++      last = await fate(gh, repo, number, posted);
++    } catch (e) {
++      if (!(e instanceof Failure)) throw e;
++      error = e.message;
++    }
++    if (last && (last.outcome === "started" || last.notice !== null)) return last;
++    if (now() >= deadline) return last ?? sent("unconfirmed", { commentUrl: posted.url, notice: error });
++    await sleep2(CONFIRM_POLL_MS);
++  }
++}
++async function send(world2, request) {
++  const { gh, now, sleep: sleep2, log } = world2;
++  const { repo, number, agent, body } = request;
++  const reason = await refusal(gh, request);
++  if (reason !== void 0) return sent("invalid", { notice: reason });
++  const deadline = now() + request.waitMinutes * 6e4;
++  for (let running = await liveRun(world2, repo, number); running; running = await liveRun(world2, repo, number)) {
++    if (now() >= deadline) return sent("busy", { runUrl: running });
++    log(`run が終わるのを待っています: ${running}`);
++    await sleep2(BUSY_POLL_MS);
++  }
++  const text2 = body.trim() === "" ? `/${agent}` : `/${agent}
++${body}`;
++  const posted = toComment(
++    JSON.parse(
++      await read(gh, ["api", `repos/${repo}/issues/${number}/comments`, "--input", "-"], JSON.stringify({ body: text2 }))
++    )
++  );
++  if (posted.byBot) {
++    return sent("invalid", {
++      commentUrl: posted.url,
++      notice: "gh が bot のトークンで認証されています。atomaton は bot のコメントをコマンドとして扱いません。人のアカウントで gh にログインしてください。"
++    });
++  }
++  log(`投稿しました。開始を確かめています: ${posted.url}`);
++  return confirm(world2, repo, number, posted);
++}
++
++// cli/run.ts
++var USAGE = `使い方:
++  atomaton-hub list [--repo owner/name]
++  atomaton-hub tree <owner/name#番号>
++  atomaton-hub send <owner/name#番号> <agent> (--body 文 | --body-file パス|-) [--wait 分]`;
++function target(text2) {
++  const match = /^([\w.-]+\/[\w.-]+)#([1-9]\d*)$/.exec(text2 ?? "");
++  if (!match) throw new Failure("usage", `対象は owner/name#番号 で指定します。
++${USAGE}`);
++  return { repo: match[1], number: Number(match[2]) };
++}
++function parse(argv) {
++  try {
++    return parseArgs({
++      args: argv,
++      allowPositionals: true,
++      options: {
++        repo: { type: "string" },
++        body: { type: "string" },
++        "body-file": { type: "string" },
++        wait: { type: "string" }
++      }
++    });
++  } catch (error) {
++    throw new Failure("usage", `${error.message}
++${USAGE}`);
++  }
++}
++async function dispatch(argv, world2, stdin) {
++  const { values, positionals } = parse(argv);
++  const [command, where, agent] = positionals;
++  if (command === "list") {
++    const output2 = await list(world2.gh, values.repo);
++    return { code: output2.repos.length === 0 && output2.errors.length > 0 ? 1 : 0, output: output2 };
++  }
++  if (command === "tree") {
++    const { repo, number } = target(where);
++    return { code: 0, output: await tree(world2.gh, repo, number) };
++  }
++  if (command === "send") {
++    const { repo, number } = target(where);
++    const file = values["body-file"];
++    const waitMinutes = Number(values.wait ?? 30);
++    if (!agent || values.body === void 0 === (file === void 0) || !(waitMinutes >= 0)) {
++      throw new Failure("usage", USAGE);
++    }
++    const body = values.body ?? (file === "-" ? await stdin() : await readFile(file, "utf8"));
++    const output2 = await send(world2, { repo, number, agent, body, waitMinutes });
++    return { code: output2.outcome === "started" ? 0 : 1, output: output2 };
++  }
++  throw new Failure("usage", USAGE);
++}
++async function run(argv, world2, stdin) {
++  try {
++    return await dispatch(argv, world2, stdin);
++  } catch (error) {
++    const code2 = error instanceof Failure ? error.code : "internal";
++    return { code: 1, output: { error: { code: code2, message: error.message } } };
++  }
++}
++
++// cli/main.ts
++var world = { gh: spawnGh, now: Date.now, sleep: (ms) => sleep(ms), log: (message) => console.error(message) };
++var { code, output } = await run(process.argv.slice(2), world, () => text(process.stdin));
++process.stdout.write(`${JSON.stringify(output)}
++`);
++process.exitCode = code;
+diff --git a/cli/board.ts b/cli/board.ts
+new file mode 100644
+index 00000000..2c6814af
+--- /dev/null
++++ b/cli/board.ts
+@@ -0,0 +1,132 @@
++/** `list` と `tree`。各リポジトリの data.json を読むだけで、状態は組み立て直さない。 */
++import { aggregateState, nodeUrl } from "../src/model/derive";
++import { parseDataJson } from "../src/model/normalize";
++import type { Node, State } from "../src/model/types";
++import { comments, Failure, read, type Gh } from "./github";
++import { DASHBOARD_BRANCH, DASHBOARD_DATA_PATH, reportAgent } from "./protocol";
++
++export interface Item {
++  repo: string;
++  number: number;
++  kind: "issue" | "pr";
++  title: string;
++  url: string;
++  parent: number | null;
++  turn: "person" | "agent" | "none" | "done";
++  stall: "not-started" | "stopped" | null;
++  agent: string | null;
++  updatedAt: string;
++}
++
++export type TreeNode = Item & { children: TreeNode[] };
++
++const TURNS: Record<State, Item["turn"]> = { needs: "person", running: "agent", open: "none", done: "done" };
++
++function treeNode(repo: string, node: Node, parent: number | null): TreeNode {
++  // 自分も配下も、誰の番でもない。時間のしきい値は使わない。
++  const stalled = node.state === "open" && aggregateState(node) === "open";
++  return {
++    repo,
++    number: node.number,
++    kind: node.kind,
++    title: node.title,
++    url: nodeUrl(repo, node),
++    parent,
++    turn: TURNS[node.state],
++    stall: !stalled ? null : node.kind === "issue" && node.agent === null ? "not-started" : "stopped",
++    agent: node.agent,
++    updatedAt: new Date(node.updatedAt).toISOString(),
++    children: node.children.map((child) => treeNode(repo, child, node.number)),
++  };
++}
++
++interface Board {
++  repo: string;
++  generatedAt: string | null;
++  truncated: string[];
++  roots: TreeNode[];
++}
++
++async function board(gh: Gh, repo: string): Promise<Board> {
++  const text = await read(gh, [
++    "api",
++    `repos/${repo}/contents/${DASHBOARD_DATA_PATH}?ref=${DASHBOARD_BRANCH}`,
++    "-H",
++    "Accept: application/vnd.github.raw+json",
++  ]);
++  const result = parseDataJson(text, { repo, fetchedAt: Date.now() });
++  if (!result.ok) throw new Failure(result.reason, result.message);
++  const { generatedAt, truncated } = JSON.parse(text);
++  return {
++    repo,
++    generatedAt: typeof generatedAt === "string" ? generatedAt : null,
++    truncated: Array.isArray(truncated) ? truncated : [],
++    roots: result.snapshot.roots.map((node) => treeNode(repo, node, null)),
++  };
++}
++
++const REPOSITORIES = `query($endCursor: String) {
++  viewer {
++    repositories(first: 100, after: $endCursor, affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) {
++      pageInfo { hasNextPage endCursor }
++      nodes { nameWithOwner ref(qualifiedName: "refs/heads/${DASHBOARD_BRANCH}") { name } }
++    }
++  }
++}`;
++
++async function repositories(gh: Gh): Promise<string[]> {
++  const out = await read(gh, [
++    "api",
++    "graphql",
++    "--paginate",
++    "-f",
++    `query=${REPOSITORIES}`,
++    "--jq",
++    ".data.viewer.repositories.nodes[] | select(.ref != null) | .nameWithOwner",
++  ]);
++  return out.split("\n").filter(Boolean);
++}
++
++function flatten(node: TreeNode): Item[] {
++  const { children, ...item } = node;
++  return [item, ...children.flatMap(flatten)];
++}
++
++export async function list(gh: Gh, only?: string) {
++  const names = only ? [only] : await repositories(gh);
++  const errors: { repo: string; code: string; message: string }[] = [];
++  const boards: Board[] = [];
++  await Promise.all(
++    names.map(async (repo) => {
++      try {
++        boards.push(await board(gh, repo));
++      } catch (error) {
++        if (!(error instanceof Failure)) throw error;
++        errors.push({ repo, code: error.code, message: error.message });
++      }
++    }),
++  );
++  boards.sort((a, b) => a.repo.localeCompare(b.repo));
++  return {
++    repos: boards.map(({ repo, generatedAt, truncated }) => ({ repo, generatedAt, truncated })),
++    items: boards.flatMap((b) => b.roots.flatMap(flatten)).filter((item) => item.turn !== "done"),
++    errors: errors.sort((a, b) => a.repo.localeCompare(b.repo)),
++  };
++}
++
++const contains = (node: TreeNode, number: number): boolean =>
++  node.number === number || node.children.some((child) => contains(child, number));
++
++export async function tree(gh: Gh, repo: string, number: number) {
++  const { generatedAt, roots } = await board(gh, repo);
++  const root = roots.find((node) => contains(node, number));
++  if (!root) throw new Failure("not-found", `${repo}#${number} は data.json にありません（生成: ${generatedAt}）`);
++  let report = null;
++  for (const comment of (await comments(gh, repo, number)).reverse()) {
++    const agent = reportAgent(comment.body);
++    if (agent === undefined) continue;
++    report = { agent, url: comment.url, createdAt: comment.createdAt, body: comment.body };
++    break;
++  }
++  return { repo, generatedAt, root, report };
++}
+diff --git a/cli/github.ts b/cli/github.ts
+new file mode 100644
+index 00000000..1fa3b2a6
+--- /dev/null
++++ b/cli/github.ts
+@@ -0,0 +1,63 @@
++import { spawn } from "node:child_process";
++
++export interface GhResult {
++  code: number;
++  stdout: string;
++  stderr: string;
++}
++
++/** `gh` を 1 回呼ぶ。テストはここを差し替える。 */
++export type Gh = (args: string[], input?: string) => Promise<GhResult>;
++
++export const spawnGh: Gh = (args, input) =>
++  new Promise((resolve) => {
++    const child = spawn("gh", args, { stdio: ["pipe", "pipe", "pipe"] });
++    let stdout = "";
++    let stderr = "";
++    child.stdout.setEncoding("utf8").on("data", (chunk) => (stdout += chunk));
++    child.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
++    child.on("error", (error) => resolve({ code: 127, stdout, stderr: `gh を実行できません: ${error.message}` }));
++    child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
++    child.stdin.on("error", () => {});
++    child.stdin.end(input ?? "");
++  });
++
++/** 出力の `{error: {code, message}}` になる失敗。 */
++export class Failure extends Error {
++  constructor(
++    readonly code: string,
++    message: string,
++  ) {
++    super(message);
++  }
++}
++
++export async function read(gh: Gh, args: string[], input?: string): Promise<string> {
++  const result = await gh(args, input);
++  if (result.code === 0) return result.stdout;
++  const message = (result.stderr || result.stdout || `gh exited ${result.code}`).trim();
++  throw new Failure(message.includes("HTTP 404") ? "not-found" : "gh", message);
++}
++
++export interface Comment {
++  id: number;
++  body: string;
++  url: string;
++  createdAt: string;
++  byBot: boolean;
++}
++
++export function toComment(raw: any): Comment {
++  return { id: raw.id, body: raw.body ?? "", url: raw.html_url, createdAt: raw.created_at, byBot: raw.user?.type === "Bot" };
++}
++
++/** 投稿順。since を渡すと、それ以降に更新されたものだけ。 */
++export async function comments(gh: Gh, repo: string, number: number, since?: string): Promise<Comment[]> {
++  const query = since ? `?since=${since}` : "";
++  // --jq で 1 行 1 件にする。--paginate の生の出力はページごとの配列がつながって JSON にならない。
++  const out = await read(gh, ["api", `repos/${repo}/issues/${number}/comments${query}`, "--paginate", "--jq", ".[]"]);
++  return out
++    .split("\n")
++    .filter((line) => line.trim() !== "")
++    .map((line) => toComment(JSON.parse(line)));
++}
+diff --git a/cli/main.ts b/cli/main.ts
+new file mode 100644
+index 00000000..ac326213
+--- /dev/null
++++ b/cli/main.ts
+@@ -0,0 +1,10 @@
++import { text } from "node:stream/consumers";
++import { setTimeout as sleep } from "node:timers/promises";
++import { spawnGh } from "./github";
++import { run } from "./run";
++
++const world = { gh: spawnGh, now: Date.now, sleep: (ms: number) => sleep(ms), log: (message: string) => console.error(message) };
++const { code, output } = await run(process.argv.slice(2), world, () => text(process.stdin));
++process.stdout.write(`${JSON.stringify(output)}\n`);
++// process.exit はパイプへの出力を途中で切ることがある。
++process.exitCode = code;
+diff --git a/cli/protocol.test.ts b/cli/protocol.test.ts
+new file mode 100644
+index 00000000..1ad38b22
+--- /dev/null
++++ b/cli/protocol.test.ts
+@@ -0,0 +1,71 @@
++/** protocol.ts の値を、この hub に入っている atomaton の実物と比べる。 */
++import { readFileSync } from "node:fs";
++import { describe, expect, it } from "vitest";
++import * as protocol from "./protocol";
++
++const file = (path: string) => readFileSync(new URL(`../.github/${path}`, import.meta.url), "utf8");
++const script = (name: string) => file(`atomaton-runtime/scripts/${name}.ts`);
++
++describe("コマンドの形と印", () => {
++  const guard = script("guard-comment-during-run");
++
++  it.each([
++    `var AGENT_NAME_PATTERN = "${protocol.AGENT_NAME_PATTERN}";`,
++    "var COMMAND_RE = new RegExp(`^\\\\/(${AGENT_NAME_PATTERN})(?:\\\\s+(.*))?$`);",
++    "var DISPATCH_RE = new RegExp(`^<!--\\\\s*atomaton:dispatch\\\\s*=\\\\s*(${AGENT_NAME_PATTERN})\\\\s*-->`);",
++    `var CONTROL_RE = ${protocol.CONTROL_RE};`,
++    `var CONTROL_COMMAND_NAMES = ["${protocol.CONTROL_COMMAND_NAMES.join('", "')}"];`,
++    `var FENCE = ${protocol.FENCE_RE};`,
++    "var TAG_PREFIX = `" + protocol.TAG_PREFIX + "`;",
++    `makeCompoundTag("took", String.raw\`${protocol.TOOK_VALUE}\``,
++    `makeCompoundTag("ended", String.raw\`${protocol.ENDED_VALUE}\``,
++    `var AGENT_TAG = stringTag("agent", AGENT_NAME_PATTERN);`,
++    `var QUOTES_TAG = numericTag("quotes");`,
++    `const match = ${protocol.RUN_TITLE_RE}.exec(`,
++    `var QUEUED_ALERT_MINUTES = ${protocol.QUEUED_ALERT_MINUTES};`,
++    `var FINISHED_STATUS = "${protocol.RUN_FINISHED_STATUS}";`,
++  ])("%s", (declaration) => {
++    expect(guard).toContain(declaration);
++  });
++
++  it("走行中を決めるワークフローが同じ", () => {
++    const value = (name: string) => new RegExp(`var ${name} = "([^"]+)";`).exec(guard)![1];
++    const list = /var TURN_WORKFLOWS = \[(.*)\];/.exec(guard)![1].split(", ");
++    const workflows = list.map((entry) => (entry.startsWith('"') ? entry.slice(1, -1) : value(entry)));
++    expect(workflows.sort()).toEqual([...protocol.TURN_WORKFLOWS].sort());
++  });
++
++  it.each(protocol.TURN_WORKFLOWS)("%s の run の題名から番号が読める", (workflow) => {
++    const title = /^run-name: '(.*)'$/m.exec(file(`workflows/${workflow}`))![1];
++    const filled = title.replace("${{ inputs.agent }}", "engineer").replace(/\$\{\{[^}]*number \}\}/, "12");
++    expect(protocol.runNumber(filled)).toBe(12);
++  });
++});
++
++describe("置き場所", () => {
++  it("ダッシュボードのブランチとファイル名が同じ", () => {
++    const dashboard = script("write-issue-tree-dashboard");
++    expect(dashboard).toContain(`var DASHBOARD_BRANCH = "${protocol.DASHBOARD_BRANCH}";`);
++    expect(dashboard).toContain(`var DASHBOARD_DATA_PATH = "${protocol.DASHBOARD_DATA_PATH}";`);
++  });
++
++  it("agent の定義の場所が同じ", () => {
++    expect(script("guard-comment-during-run")).toContain("var AGENT_DEFINITIONS_DIR = `${USER_ROOT}/agent-definitions`;");
++    expect(protocol.AGENT_DEFINITIONS_DIR).toBe(".github/atomaton/agent-definitions");
++  });
++});
++
++describe("本文の読み方", () => {
++  it("コードの囲みの中は、コマンドにも印にも数えない", () => {
++    expect(protocol.commandLines("説明\n```\n/engineer\n!stop\n```\n")).toEqual([]);
++    expect(protocol.reportAgent("~~~\n<!-- atomaton:agent=engineer -->\n~~~")).toBeUndefined();
++  });
++
++  it("コマンドとして読まれる行を返し、パスは数えない", () => {
++    expect(protocol.commandLines("/tmp/x を見る\n /architect \n!stop\n!important\n/engineer recover")).toEqual([
++      "/architect",
++      "!stop",
++      "/engineer recover",
++    ]);
++  });
++});
+diff --git a/cli/protocol.ts b/cli/protocol.ts
+new file mode 100644
+index 00000000..286a2ddb
+--- /dev/null
++++ b/cli/protocol.ts
+@@ -0,0 +1,86 @@
++/**
++ * atomaton 側の決まりに依存する値は、すべてここに置く。
++ * protocol.test.ts が `.github/atomaton-runtime/` と `.github/workflows/` の実物と比べるので、
++ * 決まりが変わると atomaton の更新 PR でテストが落ちる。
++ */
++
++export const DASHBOARD_BRANCH = "atomaton-dashboard";
++export const DASHBOARD_DATA_PATH = "data.json";
++export const AGENT_DEFINITIONS_DIR = ".github/atomaton/agent-definitions";
++
++export const AGENT_NAME_PATTERN = "[a-z][a-z0-9-]*";
++export const COMMAND_RE = new RegExp(`^\\/(${AGENT_NAME_PATTERN})(?:\\s+(.*))?$`);
++export const CONTROL_RE = /^!([a-z][a-z0-9_-]*)(?:\s+(.*))?$/;
++export const CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch"];
++export const DISPATCH_RE = new RegExp(`^<!--\\s*atomaton:dispatch\\s*=\\s*(${AGENT_NAME_PATTERN})\\s*-->`);
++export const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
++
++export const TAG_PREFIX = "atomaton:";
++export const TOOK_VALUE = String.raw`(\d+) run=(\d+)(?: head=([0-9a-f]{7,64}))?`;
++export const ENDED_VALUE = String.raw`(stopped|limit|done|handoff|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}))?`;
++
++const tag = (key: string, value: string) => new RegExp(`<!--\\s*${TAG_PREFIX}${key}=(${value})\\s*-->`);
++export const TOOK_TAG = tag("took", TOOK_VALUE);
++export const ENDED_TAG = tag("ended", ENDED_VALUE);
++export const AGENT_TAG = tag("agent", AGENT_NAME_PATTERN);
++export const QUOTES_TAG = tag("quotes", "\\d+");
++
++export const RUN_TITLE_RE = /^(?:(\S+) on )?#(\d+)(?: \[([a-z-]+)\])?$/;
++/** この 4 つのワークフローの run が、ある番号を「走行中」にする。 */
++export const TURN_WORKFLOWS = [
++  "atomaton-runner.yml",
++  "atomaton-entry.yml",
++  "atomaton-manual-comment.yml",
++  "atomaton-validate-pr.yml",
++];
++export const RUN_FINISHED_STATUS = "completed";
++/** この分数を超えて queued のまま job が無い run は、atomaton も走行中とは数えない。 */
++export const QUEUED_ALERT_MINUTES = 15;
++
++/** run の題名が指す Issue・PR の番号。run の題名でなければ undefined。 */
++export function runNumber(title: string): number | undefined {
++  const match = RUN_TITLE_RE.exec(title.trim());
++  if (!match) return;
++  const [, agent, number, suffix] = match;
++  if (suffix !== undefined && !(suffix === "manual-comment" && agent === undefined)) return;
++  return Number(number) || undefined;
++}
++
++/**
++ * コードの囲みを除いた本文。atomaton はコマンドと印をここからだけ読む。
++ * 引用の中や字下げした囲みは除かないので、atomaton より厳しい側に外れる。
++ */
++export function prose(body: string): string {
++  let open: string | null = null;
++  return body
++    .split("\n")
++    .map((line) => {
++      const fence = FENCE_RE.exec(line.replace(/\r$/, ""));
++      if (open === null) {
++        if (!fence || (fence[1].startsWith("`") && fence[2].includes("`"))) return line;
++        open = fence[1];
++      } else if (fence && fence[1].startsWith(open) && fence[2].trim() === "") {
++        open = null;
++      }
++      return "";
++    })
++    .join("\n");
++}
++
++/** atomaton がコマンドとして読む行。 */
++export function commandLines(body: string): string[] {
++  return prose(body)
++    .split("\n")
++    .map((line) => line.trim())
++    .filter((line) => {
++      const control = CONTROL_RE.exec(line);
++      return (control !== null && CONTROL_COMMAND_NAMES.includes(control[1])) || COMMAND_RE.test(line) || DISPATCH_RE.test(line);
++    });
++}
++
++/** エージェントの報告なら、その名前。他人の報告を引用しただけのコメントは数えない。 */
++export function reportAgent(body: string): string | undefined {
++  const text = prose(body);
++  if (QUOTES_TAG.test(body) && !ENDED_TAG.test(text)) return;
++  return AGENT_TAG.exec(text)?.[1];
++}
+diff --git a/cli/run.test.ts b/cli/run.test.ts
+new file mode 100644
+index 00000000..d744de48
+--- /dev/null
++++ b/cli/run.test.ts
+@@ -0,0 +1,191 @@
++/** コマンドを呼び手と同じ形で呼ぶ。差し替えるのは gh と時計だけ。 */
++import { readFileSync } from "node:fs";
++import { describe, expect, it } from "vitest";
++import type { GhResult } from "./github";
++import { run } from "./run";
++
++const data = readFileSync(new URL("../src/model/fixtures/data.json", import.meta.url), "utf8");
++
++const ok = (value: unknown): GhResult => ({ code: 0, stdout: typeof value === "string" ? value : JSON.stringify(value), stderr: "" });
++const notFound: GhResult = { code: 1, stdout: "", stderr: "gh: Not Found (HTTP 404)" };
++const lines = (values: unknown[]) => values.map((v) => JSON.stringify(v)).join("\n");
++const comment = (id: number, body: string, type = "Bot") => ({
++  id,
++  body,
++  html_url: `https://github.com/acme/widgets/issues/2#issuecomment-${id}`,
++  created_at: "2026-12-26T00:00:00Z",
++  user: { type },
++});
++
++async function call(argv: string[], answer: (path: string, args: string[], input?: string) => GhResult, stdin = "") {
++  let clock = Date.parse("2026-12-26T00:00:00Z");
++  return (await run(
++    argv,
++    {
++      gh: async (args, input) => answer(args[1], args, input),
++      now: () => clock,
++      sleep: async (ms) => void (clock += ms),
++      log: () => {},
++    },
++    async () => stdin,
++  )) as { code: number; output: any };
++}
++
++describe("list", () => {
++  const repos = (path: string) => {
++    if (path === "graphql") return ok("acme/widgets\nacme/old\n");
++    if (path.startsWith("repos/acme/old/")) return ok({ schemaVersion: 1 });
++    return ok(data);
++  };
++
++  it("開いているものだけを、番と親を付けて返し、読めないリポジトリは errors に載せる", async () => {
++    const { code, output } = await call(["list"], repos);
++    expect(code).toBe(0);
++    expect(output.repos).toEqual([{ repo: "acme/widgets", generatedAt: "2026-12-15T12:00:00.000Z", truncated: [] }]);
++    expect(output.errors).toMatchObject([{ repo: "acme/old", code: "unsupported-version" }]);
++    const byNumber = Object.fromEntries(output.items.map((item: any) => [item.number, item]));
++    expect(byNumber[30]).toBeUndefined();
++    expect(byNumber[2]).toMatchObject({ kind: "issue", parent: 1, turn: "person", stall: null, agent: "architect" });
++    expect(byNumber[20]).toMatchObject({ kind: "pr", parent: 2, url: "https://github.com/acme/widgets/pull/20" });
++    expect(byNumber[3]).toMatchObject({ turn: "agent", stall: null });
++    // 自分は誰の番でもないが、配下に番がある。
++    expect(byNumber[1]).toMatchObject({ turn: "none", stall: null });
++  });
++
++  it.each([
++    [undefined, "not-started"],
++    ["engineer", "stopped"],
++  ])("誰の番でもなく配下にも番が無い Issue（agent: %s）は %s", async (agent, stall) => {
++    const issue = { number: 5, title: "t", state: "open", updatedAt: "2026-12-01T00:00:00Z", commenters: [], agent, prs: [], children: [] };
++    const { output } = await call(["list", "--repo", "acme/widgets"], () =>
++      ok({ schemaVersion: 2, generatedAt: "2026-12-01T00:00:00Z", truncated: [], issues: [issue], unlinkedPrs: [] }),
++    );
++    expect(output.items).toMatchObject([{ number: 5, turn: "none", stall }]);
++  });
++
++  it("指定した 1 つが読めなければ 1 で終わる", async () => {
++    const { code, output } = await call(["list", "--repo", "acme/none"], () => notFound);
++    expect(code).toBe(1);
++    expect(output.errors).toMatchObject([{ repo: "acme/none", code: "not-found" }]);
++  });
++});
++
++describe("tree", () => {
++  it("最上位からの木と、指定した番号の最後の報告を返す", async () => {
++    const thread = [
++      comment(1, "<!-- atomaton:agent=architect -->\n古い報告"),
++      comment(2, "<!-- atomaton:agent=engineer -->\n最後の報告"),
++      comment(3, "<!-- atomaton:quotes=9 -->\n<!-- atomaton:agent=reviewer -->\n引用"),
++      comment(4, "人のコメント", "User"),
++    ];
++    const { code, output } = await call(["tree", "acme/widgets#2"], (path) =>
++      path.includes("/comments") ? ok(lines(thread)) : ok(data),
++    );
++    expect(code).toBe(0);
++    expect(output.root.number).toBe(1);
++    expect(output.root.children.map((c: any) => c.number)).toContain(2);
++    expect(output.report).toMatchObject({ agent: "engineer", body: "<!-- atomaton:agent=engineer -->\n最後の報告" });
++  });
++
++  it("data.json に無い番号は not-found", async () => {
++    const { code, output } = await call(["tree", "acme/widgets#999"], () => ok(data));
++    expect(code).toBe(1);
++    expect(output.error.code).toBe("not-found");
++  });
++});
++
++/** 1 本の Issue を持つ GitHub の代わり。 */
++function github(options: {
++  state?: string;
++  runs?: (call: number) => unknown[];
++  author?: string;
++  later?: unknown[];
++  deleted?: boolean;
++}) {
++  const posted: string[] = [];
++  let listings = 0;
++  const answer = (path: string, args: string[], input?: string): GhResult => {
++    if (args[0] === "run") {
++      const runner = args.includes("atomaton-runner.yml");
++      return ok(runner ? (options.runs?.(listings++) ?? []) : []);
++    }
++    if (path === "repos/acme/widgets/issues/2") return ok({ state: options.state ?? "open" });
++    if (path.includes("/agent-definitions")) return ok("engineer.md\narchitect.md\n");
++    if (path.endsWith("/comments") && input) {
++      posted.push(JSON.parse(input).body);
++      return ok(comment(100, posted[0], options.author ?? "User"));
++    }
++    if (path === "repos/acme/widgets/issues/comments/100") return options.deleted ? notFound : ok({});
++    if (path.includes("/issues/2/comments?since=")) return ok(lines(options.later ?? []));
++    throw new Error(`想定していない呼び出し: ${args.join(" ")}`);
++  };
++  return { answer, posted };
++}
++
++const running = { databaseId: 7, displayTitle: "engineer on #2", status: "in_progress", createdAt: "2026-12-26T00:00:00Z", url: "https://run/7" };
++const send = ["send", "acme/widgets#2", "engineer", "--body", "直してください"];
++
++describe("send", () => {
++  const took = comment(101, "<!-- atomaton:took=100 run=555 -->\nAtomaton: claimed this turn.");
++
++  it("run が終わるのを待ち、1 行目にコマンドを置いて投稿し、印が付けば started", async () => {
++    const hub = github({ runs: (n) => (n < 2 ? [running] : [{ ...running, status: "completed" }]), later: [took] });
++    const { code, output } = await call(send, hub.answer);
++    expect(hub.posted).toEqual(["/engineer\n直してください"]);
++    expect(code).toBe(0);
++    expect(output).toEqual({
++      outcome: "started",
++      commentUrl: "https://github.com/acme/widgets/issues/2#issuecomment-100",
++      runUrl: "https://github.com/acme/widgets/actions/runs/555",
++      notice: null,
++    });
++  });
++
++  it("--body-file - は標準入力を本文にする", async () => {
++    const hub = github({ later: [took] });
++    await call(["send", "acme/widgets#2", "engineer", "--body-file", "-"], hub.answer, "標準入力の指示");
++    expect(hub.posted).toEqual(["/engineer\n標準入力の指示"]);
++  });
++
++  it("コメントが消えていれば removed とし、通知文を返す", async () => {
++    const notice = "<!-- atomaton:quotes=100 -->\nYour comment was removed because ...";
++    const { code, output } = await call(send, github({ deleted: true, later: [comment(102, notice)] }).answer);
++    expect(code).toBe(1);
++    expect(output).toMatchObject({ outcome: "removed", notice });
++  });
++
++  it("待っても run が終わらなければ、送らずに busy", async () => {
++    const hub = github({ runs: () => [running] });
++    const { code, output } = await call([...send, "--wait", "1"], hub.answer);
++    expect(code).toBe(1);
++    expect(output).toMatchObject({ outcome: "busy", runUrl: "https://run/7" });
++    expect(hub.posted).toEqual([]);
++  });
++
++  it("印も削除も無ければ unconfirmed とし、送り直さない", async () => {
++    const other = comment(101, "<!-- atomaton:took=99 run=1 -->");
++    const forged = comment(102, "<!-- atomaton:took=100 run=1 -->", "User");
++    const hub = github({ later: [other, forged] });
++    const { code, output } = await call(send, hub.answer);
++    expect(code).toBe(1);
++    expect(output.outcome).toBe("unconfirmed");
++    expect(hub.posted).toHaveLength(1);
++  });
++
++  it.each([
++    ["閉じた対象", { state: "closed" }, send],
++    ["無い agent", {}, ["send", "acme/widgets#2", "nobody", "--body", "x"]],
++    ["本文に別のコマンド", {}, ["send", "acme/widgets#2", "engineer", "--body", "先に\n!stop"]],
++  ])("%s は、送らずに invalid", async (_name, options, argv) => {
++    const hub = github(options);
++    const { code, output } = await call(argv, hub.answer);
++    expect(code).toBe(1);
++    expect(output.outcome).toBe("invalid");
++    expect(hub.posted).toEqual([]);
++  });
++
++  it("gh が bot のトークンなら、理由を付けて invalid", async () => {
++    const { output } = await call(send, github({ author: "Bot" }).answer);
++    expect(output).toMatchObject({ outcome: "invalid", notice: expect.stringContaining("bot") });
++  });
++});
+diff --git a/cli/run.ts b/cli/run.ts
+new file mode 100644
+index 00000000..c9d8e7fb
+--- /dev/null
++++ b/cli/run.ts
+@@ -0,0 +1,73 @@
++/** 引数を読んでコマンドを呼び、標準出力に出す JSON と終了コードを決める。 */
++import { readFile } from "node:fs/promises";
++import { parseArgs } from "node:util";
++import { list, tree } from "./board";
++import { Failure } from "./github";
++import { send, type World } from "./send";
++
++const USAGE = `使い方:
++  atomaton-hub list [--repo owner/name]
++  atomaton-hub tree <owner/name#番号>
++  atomaton-hub send <owner/name#番号> <agent> (--body 文 | --body-file パス|-) [--wait 分]`;
++
++export interface Result {
++  code: number;
++  output: unknown;
++}
++
++function target(text: string | undefined): { repo: string; number: number } {
++  const match = /^([\w.-]+\/[\w.-]+)#([1-9]\d*)$/.exec(text ?? "");
++  if (!match) throw new Failure("usage", `対象は owner/name#番号 で指定します。\n${USAGE}`);
++  return { repo: match[1], number: Number(match[2]) };
++}
++
++function parse(argv: string[]) {
++  try {
++    return parseArgs({
++      args: argv,
++      allowPositionals: true,
++      options: {
++        repo: { type: "string" },
++        body: { type: "string" },
++        "body-file": { type: "string" },
++        wait: { type: "string" },
++      },
++    });
++  } catch (error) {
++    throw new Failure("usage", `${(error as Error).message}\n${USAGE}`);
++  }
++}
++
++async function dispatch(argv: string[], world: World, stdin: () => Promise<string>): Promise<Result> {
++  const { values, positionals } = parse(argv);
++  const [command, where, agent] = positionals;
++  if (command === "list") {
++    const output = await list(world.gh, values.repo);
++    return { code: output.repos.length === 0 && output.errors.length > 0 ? 1 : 0, output };
++  }
++  if (command === "tree") {
++    const { repo, number } = target(where);
++    return { code: 0, output: await tree(world.gh, repo, number) };
++  }
++  if (command === "send") {
++    const { repo, number } = target(where);
++    const file = values["body-file"];
++    const waitMinutes = Number(values.wait ?? 30);
++    if (!agent || (values.body === undefined) === (file === undefined) || !(waitMinutes >= 0)) {
++      throw new Failure("usage", USAGE);
++    }
++    const body = values.body ?? (file === "-" ? await stdin() : await readFile(file!, "utf8"));
++    const output = await send(world, { repo, number, agent, body, waitMinutes });
++    return { code: output.outcome === "started" ? 0 : 1, output };
++  }
++  throw new Failure("usage", USAGE);
++}
++
++export async function run(argv: string[], world: World, stdin: () => Promise<string>): Promise<Result> {
++  try {
++    return await dispatch(argv, world, stdin);
++  } catch (error) {
++    const code = error instanceof Failure ? error.code : "internal";
++    return { code: 1, output: { error: { code, message: (error as Error).message } } };
++  }
++}
+diff --git a/cli/send.ts b/cli/send.ts
+new file mode 100644
+index 00000000..2bb4a3ba
+--- /dev/null
++++ b/cli/send.ts
+@@ -0,0 +1,153 @@
++/**
++ * `send`。ガード（走行中のコメントを消す）の判定は真似ず、run が終わるのを待って投稿し、
++ * スレッドに付く印で結果を確かめる。
++ */
++import { comments, Failure, read, toComment, type Comment, type Gh } from "./github";
++import {
++  AGENT_DEFINITIONS_DIR,
++  commandLines,
++  QUEUED_ALERT_MINUTES,
++  QUOTES_TAG,
++  RUN_FINISHED_STATUS,
++  runNumber,
++  TOOK_TAG,
++  TURN_WORKFLOWS,
++} from "./protocol";
++
++export interface World {
++  gh: Gh;
++  now: () => number;
++  sleep: (ms: number) => Promise<void>;
++  /** 途中経過。標準出力の JSON には混ぜない。 */
++  log: (message: string) => void;
++}
++
++export interface Request {
++  repo: string;
++  number: number;
++  agent: string;
++  body: string;
++  waitMinutes: number;
++}
++
++export interface Sent {
++  outcome: "started" | "removed" | "busy" | "unconfirmed" | "invalid";
++  commentUrl: string | null;
++  runUrl: string | null;
++  notice: string | null;
++}
++
++const BUSY_POLL_MS = 20_000;
++const CONFIRM_POLL_MS = 10_000;
++const CONFIRM_MS = 3 * 60_000;
++
++const sent = (outcome: Sent["outcome"], rest: Partial<Sent> = {}): Sent => ({
++  outcome,
++  commentUrl: null,
++  runUrl: null,
++  notice: null,
++  ...rest,
++});
++
++async function refusal(gh: Gh, { repo, number, agent, body }: Request): Promise<string | undefined> {
++  const extra = commandLines(body);
++  if (extra.length > 0) {
++    return `本文に別のコマンドとして読まれる行があります: ${extra.join(", ")}。コードの囲みに入れるか、書き換えてください。`;
++  }
++  const target = JSON.parse(await read(gh, ["api", `repos/${repo}/issues/${number}`]));
++  if (target.state !== "open") return `${repo}#${number} は閉じています。`;
++  const files = await read(gh, ["api", `repos/${repo}/contents/${AGENT_DEFINITIONS_DIR}`, "--jq", ".[].name"]);
++  const agents = files.split("\n").filter((name) => name.endsWith(".md")).map((name) => name.slice(0, -3));
++  if (!agents.includes(agent)) return `${repo} に agent '${agent}' はありません。使える名前: ${agents.join(", ")}`;
++}
++
++/** この番号で走っている run の URL。無ければ undefined。 */
++async function liveRun({ gh, now }: World, repo: string, number: number): Promise<string | undefined> {
++  for (const workflow of TURN_WORKFLOWS) {
++    const runs = JSON.parse(
++      await read(gh, [
++        "run",
++        "list",
++        "--repo",
++        repo,
++        "--workflow",
++        workflow,
++        "--limit",
++        "50",
++        "--json",
++        "databaseId,displayTitle,status,createdAt,url",
++      ]),
++    );
++    for (const run of runs) {
++      if (run.status === RUN_FINISHED_STATUS || runNumber(run.displayTitle) !== number) continue;
++      if (run.status === "queued" && now() - Date.parse(run.createdAt) >= QUEUED_ALERT_MINUTES * 60_000) {
++        const jobs = await read(gh, ["api", `repos/${repo}/actions/runs/${run.databaseId}/jobs`, "--jq", ".total_count"]);
++        if (Number(jobs) === 0) continue;
++      }
++      return run.url;
++    }
++  }
++}
++
++/** 投稿したコメントがどうなったか。まだ分からなければ undefined。 */
++async function fate(gh: Gh, repo: string, number: number, posted: Comment): Promise<Sent | undefined> {
++  const later = (await comments(gh, repo, number, posted.createdAt)).filter((c) => c.byBot && c.id !== posted.id);
++  for (const comment of later) {
++    const took = TOOK_TAG.exec(comment.body);
++    if (took && Number(took[2]) === posted.id) {
++      return sent("started", { commentUrl: posted.url, runUrl: `https://github.com/${repo}/actions/runs/${took[3]}` });
++    }
++  }
++  const own = await gh(["api", `repos/${repo}/issues/comments/${posted.id}`]);
++  if (own.code === 0 || !own.stderr.includes("HTTP 404")) return;
++  const notice = later.find((c) => Number(QUOTES_TAG.exec(c.body)?.[1]) === posted.id);
++  return sent("removed", { commentUrl: posted.url, notice: notice?.body ?? null });
++}
++
++async function confirm({ gh, now, sleep }: World, repo: string, number: number, posted: Comment): Promise<Sent> {
++  const deadline = now() + CONFIRM_MS;
++  let last: Sent | undefined;
++  let error: string | null = null;
++  for (;;) {
++    try {
++      last = await fate(gh, repo, number, posted);
++    } catch (e) {
++      // 投稿は済んでいる。ここで失敗を返すと呼び手が送り直すので、確認を続ける。
++      if (!(e instanceof Failure)) throw e;
++      error = e.message;
++    }
++    // 通知文は削除より少し遅れて付くので、removed は通知文が揃うまで待つ。
++    if (last && (last.outcome === "started" || last.notice !== null)) return last;
++    if (now() >= deadline) return last ?? sent("unconfirmed", { commentUrl: posted.url, notice: error });
++    await sleep(CONFIRM_POLL_MS);
++  }
++}
++
++export async function send(world: World, request: Request): Promise<Sent> {
++  const { gh, now, sleep, log } = world;
++  const { repo, number, agent, body } = request;
++  const reason = await refusal(gh, request);
++  if (reason !== undefined) return sent("invalid", { notice: reason });
++
++  const deadline = now() + request.waitMinutes * 60_000;
++  for (let running = await liveRun(world, repo, number); running; running = await liveRun(world, repo, number)) {
++    if (now() >= deadline) return sent("busy", { runUrl: running });
++    log(`run が終わるのを待っています: ${running}`);
++    await sleep(BUSY_POLL_MS);
++  }
++
++  const text = body.trim() === "" ? `/${agent}` : `/${agent}\n${body}`;
++  const posted = toComment(
++    JSON.parse(
++      await read(gh, ["api", `repos/${repo}/issues/${number}/comments`, "--input", "-"], JSON.stringify({ body: text })),
++    ),
++  );
++  if (posted.byBot) {
++    return sent("invalid", {
++      commentUrl: posted.url,
++      notice: "gh が bot のトークンで認証されています。atomaton は bot のコメントをコマンドとして扱いません。人のアカウントで gh にログインしてください。",
++    });
++  }
++  log(`投稿しました。開始を確かめています: ${posted.url}`);
++  return confirm(world, repo, number, posted);
++}
+diff --git a/package-lock.json b/package-lock.json
+index a091464b..63478669 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -7,13 +7,16 @@
+     "": {
+       "name": "atomaton-hub",
+       "version": "0.0.0",
+-      "dependencies": {
+-        "preact": "^11.3.0"
++      "bin": {
++        "atomaton-hub": "bin/atomaton-hub.js"
+       },
+       "devDependencies": {
+         "@cloudflare/workers-types": "^5.20261214.1",
+         "@preact/preset-vite": "^2.10.6",
++        "@types/node": "^24.19.5",
++        "esbuild": "^0.28.2",
+         "jsdom": "^31.3.0",
++        "preact": "^11.3.0",
+         "typescript": "^7.0.2",
+         "vite": "^8.4.4",
+         "vitest": "^5.1.2",
+@@ -2097,13 +2100,13 @@
+       "license": "MIT"
+     },
+     "node_modules/@types/node": {
+-      "version": "26.6.12",
+-      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
+-      "integrity": "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==",
++      "version": "24.19.5",
++      "resolved": "https://registry.npmjs.org/@types/node/-/node-24.19.5.tgz",
++      "integrity": "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "undici-types": "~8.9.0"
++        "undici-types": ">=7.24.0 <7.24.7"
+       }
+     },
+     "node_modules/@types/node-fetch": {
+@@ -4209,6 +4212,7 @@
+       "version": "11.3.0",
+       "resolved": "https://registry.npmjs.org/preact/-/preact-11.3.0.tgz",
+       "integrity": "sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==",
++      "dev": true,
+       "license": "MIT",
+       "funding": {
+         "type": "opencollective",
+@@ -4545,9 +4549,9 @@
+       }
+     },
+     "node_modules/undici-types": {
+-      "version": "8.9.0",
+-      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
+-      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
++      "version": "7.24.6",
++      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-7.24.6.tgz",
++      "integrity": "sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==",
+       "dev": true,
+       "license": "MIT"
+     },
+diff --git a/package.json b/package.json
+index 214bd47f..42495c3d 100644
+--- a/package.json
++++ b/package.json
+@@ -1,9 +1,16 @@
+ {
+   "name": "atomaton-hub",
+   "version": "0.0.0",
++  "bin": {
++    "atomaton-hub": "bin/atomaton-hub.js"
++  },
++  "files": [
++    "bin"
++  ],
+   "scripts": {
+     "dev": "vite",
+-    "build": "tsc --noEmit && vite build",
++    "build:web": "tsc --noEmit && vite build",
++    "build:cli": "node scripts/build-cli.js",
+     "test": "vitest run",
+     "typecheck": "tsc --noEmit"
+   },
+@@ -16,13 +23,13 @@
+     "url": "https://github.com/yuma-seno/atomaton-hub/issues"
+   },
+   "homepage": "https://github.com/yuma-seno/atomaton-hub#readme",
+-  "dependencies": {
+-    "preact": "^11.3.0"
+-  },
+   "devDependencies": {
+     "@cloudflare/workers-types": "^5.20261214.1",
+     "@preact/preset-vite": "^2.10.6",
++    "@types/node": "^24.19.5",
++    "esbuild": "^0.28.2",
+     "jsdom": "^31.3.0",
++    "preact": "^11.3.0",
+     "typescript": "^7.0.2",
+     "vite": "^8.4.4",
+     "vitest": "^5.1.2",
+diff --git a/scripts/build-cli.js b/scripts/build-cli.js
+new file mode 100644
+index 00000000..95287425
+--- /dev/null
++++ b/scripts/build-cli.js
+@@ -0,0 +1,23 @@
++// CLI を依存なしの 1 ファイルにまとめる。`npx github:` は呼んだ先でビルドしないので、出力もコミットする。
++import { build } from "esbuild";
++import { chmodSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++
++const root = fileURLToPath(new URL("..", import.meta.url));
++
++export const options = {
++  absWorkingDir: root,
++  entryPoints: ["cli/main.ts"],
++  outfile: "bin/atomaton-hub.js",
++  bundle: true,
++  platform: "node",
++  format: "esm",
++  target: "node20",
++  charset: "utf8",
++  banner: { js: "#!/usr/bin/env node\n// `npm run build:cli` が作る。直接編集しない。" },
++};
++
++if (process.argv[1] === fileURLToPath(import.meta.url)) {
++  await build(options);
++  chmodSync(`${root}/${options.outfile}`, 0o755);
++}
+diff --git a/scripts/build-cli.test.ts b/scripts/build-cli.test.ts
+new file mode 100644
+index 00000000..88b699a8
+--- /dev/null
++++ b/scripts/build-cli.test.ts
+@@ -0,0 +1,44 @@
++import { spawnSync } from "node:child_process";
++import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { delimiter, join } from "node:path";
++import { build } from "esbuild";
++import { afterEach, beforeEach, describe, expect, it } from "vitest";
++import { options } from "./build-cli.js";
++
++const bin = join(options.absWorkingDir, options.outfile);
++
++it("コミット済みの JS は、まとめ直した結果と一致する（違えば npm run build:cli）", async () => {
++  const { outputFiles } = await build({ ...options, write: false });
++  expect(readFileSync(bin, "utf8")).toBe(outputFiles![0].text);
++});
++
++describe("まとめた JS を子プロセスで動かす", () => {
++  let dir: string;
++  beforeEach(() => {
++    dir = mkdtempSync(join(tmpdir(), "cli-"));
++  });
++  afterEach(() => rmSync(dir, { recursive: true, force: true }));
++
++  const cli = (args: string[], gh: string) => {
++    writeFileSync(join(dir, "gh"), `#!/bin/sh\n${gh}\n`);
++    chmodSync(join(dir, "gh"), 0o755);
++    // 実行ビットと shebang ごと確かめるため、node を挟まずに起動する。
++    return spawnSync(bin, args, {
++      encoding: "utf8",
++      env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}` },
++    });
++  };
++
++  it("list は JSON を 1 つ出して 0 で終わる", () => {
++    const { status, stdout } = cli(["list"], "exit 0");
++    expect(status).toBe(0);
++    expect(JSON.parse(stdout)).toEqual({ repos: [], items: [], errors: [] });
++  });
++
++  it("gh が失敗すると、error の JSON を出して 1 で終わる", () => {
++    const { status, stdout } = cli(["list"], "echo 'not logged in' >&2; exit 4");
++    expect(status).toBe(1);
++    expect(JSON.parse(stdout)).toEqual({ error: { code: "gh", message: "not logged in" } });
++  });
++});
+diff --git a/scripts/deploy.sh b/scripts/deploy.sh
+index cf362e85..4ed82100 100644
+--- a/scripts/deploy.sh
++++ b/scripts/deploy.sh
+@@ -47,7 +47,7 @@ if ! grep -qF "\"database_id\": \"$database_id\"" wrangler.jsonc; then
+   sed -i -E "s/(\"database_id\": *\")[^\"]*/\1$database_id/" wrangler.jsonc
+ fi
+ 
+-npm run build
++npm run build:web
+ # 適用するマイグレーションがあると wrangler が ID を出すので伏せる。
+ npx wrangler d1 migrations apply DB --remote 2>&1 | sed "s/$database_id/***/g"
+ npx wrangler deploy
+diff --git a/scripts/deploy.test.ts b/scripts/deploy.test.ts
+index b7b335f0..44c4bd54 100644
+--- a/scripts/deploy.test.ts
++++ b/scripts/deploy.test.ts
+@@ -96,7 +96,7 @@ describe("scripts/deploy.sh", () => {
+     expect(deploy(required).status).toBe(0);
+     expect(calls()).toEqual([
+       "npx wrangler d1 list --json",
+-      "npm run build",
++      "npm run build:web",
+       "npx wrangler d1 migrations apply DB --remote",
+       "npx wrangler deploy",
+       "npx wrangler secret put HUB_GITHUB_APP_PRIVATE_KEY",
+@@ -119,7 +119,7 @@ describe("scripts/deploy.sh", () => {
+     expect(deploy(required).status).toBe(0);
+     const made = calls().indexOf("npx wrangler d1 create atomaton-hub");
+     expect(made).toBeGreaterThanOrEqual(0);
+-    expect(made).toBeLessThan(calls().indexOf("npm run build"));
++    expect(made).toBeLessThan(calls().indexOf("npm run build:web"));
+     expect(read("wrangler.jsonc")).toBe(withDbId);
+   });
+ 
+diff --git a/tsconfig.json b/tsconfig.json
+index 365d734c..4622460a 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -4,7 +4,7 @@
+     "module": "ESNext",
+     "moduleResolution": "Bundler",
+     "lib": ["ES2022", "DOM", "DOM.Iterable"],
+-    "types": ["vite/client", "@cloudflare/workers-types"],
++    "types": ["vite/client", "@cloudflare/workers-types", "node"],
+     "jsx": "react-jsx",
+     "jsxImportSource": "preact",
+     "strict": true,
+@@ -12,5 +12,5 @@
+     "skipLibCheck": true,
+     "isolatedModules": true
+   },
+-  "include": ["src", "worker", "vite.config.ts"]
++  "include": ["src", "worker", "cli", "vite.config.ts"]
+ }
