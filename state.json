@@ -1374,7 +1374,10 @@
       "parentReadAt": "2026-12-26T16:20:34.425Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T16:20:49Z"
+      },
       "number": 181,
       "title": "設定画面のFollowed treesにすべてのツリーが出てくるのが嫌",
       "labels": [
