@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:41:16.466Z",
+  "generatedAt": "2026-12-26T16:42:05.472Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
-  "runNumber": "365",
+  "runNumber": "355",
   "truncated": [],
   "issues": [
     {
@@ -56,6 +56,60 @@
           "agent": "reviewer",
           "issues": [
             170
+          ]
+        }
+      ]
+    },
+    {
+      "number": 179,
+      "title": "画面との同期が即時で行われていない？",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/179",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T16:16:14Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T16:41:42Z",
+      "prs": [
+        {
+          "number": 186,
+          "title": "WebSocket の合図で、開いている画面に変更をすぐ反映する",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/186",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T16:41:37Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            179
           ]
         }
       ]
@@ -277,13 +331,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T16:40:27Z",
+          "updatedAt": "2026-12-26T16:41:49Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "engineer",
           "issues": [
             181
           ]
@@ -343,39 +398,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 179,
-      "title": "画面との同期が即時で行われていない？",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/179",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T16:16:14Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T16:21:57Z",
-      "prs": []
     },
     {
       "number": 175,
