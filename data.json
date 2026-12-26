@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T14:23:26.098Z",
+  "generatedAt": "2026-12-26T14:30:48.450Z",
   "fullReadAt": "2026-12-26T14:05:29.251Z",
   "runNumber": "330",
   "truncated": [],
@@ -83,15 +83,36 @@
         "login": "yuma-seno",
         "at": "2026-12-26T14:18:49Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T14:23:07Z",
-      "prs": []
+      "updatedAt": "2026-12-26T14:30:28Z",
+      "prs": [
+        {
+          "number": 172,
+          "title": "絞り込みの画面を v2 案に作り直す (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/172",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T14:30:25Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            169
+          ]
+        }
+      ]
     },
     {
       "number": 143,
