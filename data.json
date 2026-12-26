@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T17:32:23.314Z",
+  "generatedAt": "2026-12-26T17:33:50.884Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
-  "runNumber": "387",
+  "runNumber": "390",
   "truncated": [],
   "issues": [
     {
@@ -161,14 +161,14 @@
         "login": "yuma-seno",
         "at": "2026-12-26T17:24:07Z"
       },
-      "agent": "atomaton",
+      "agent": "designer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T17:29:20Z",
+      "updatedAt": "2026-12-26T17:33:24Z",
       "prs": [
         {
           "number": 185,
@@ -301,7 +301,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T17:31:55Z",
+          "updatedAt": "2026-12-26T17:33:40Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -3365,12 +3365,12 @@
       "number": 188,
       "title": "Take Atomaton v0.45.49 onto this tree",
       "url": "https://github.com/yuma-seno/atomaton-hub/pull/188",
-      "state": "OPEN",
-      "turnState": "open",
+      "state": "MERGED",
+      "turnState": "done",
       "draft": false,
-      "checks": "PENDING",
+      "checks": "SUCCESS",
       "labels": [],
-      "updatedAt": "2026-12-26T17:28:35Z",
+      "updatedAt": "2026-12-26T17:33:14Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
