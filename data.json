@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:41:05.804Z",
+  "generatedAt": "2026-12-26T16:41:16.466Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
-  "runNumber": "147",
+  "runNumber": "365",
   "truncated": [],
   "issues": [
     {
@@ -284,7 +284,6 @@
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
           "issues": [
             181
           ]
