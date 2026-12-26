@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T21:23:25.837Z",
+  "generatedAt": "2026-12-26T21:25:31.441Z",
   "fullReadAt": "2026-12-26T21:05:17.582Z",
   "runNumber": "411",
   "truncated": [],
@@ -230,20 +230,18 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T18:58:10Z",
+      "updatedAt": "2026-12-26T21:24:45Z",
       "prs": [
         {
           "number": 194,
           "title": "D1 の読み取り行数を 1 日約 600 万行から約 40 万行に減らす",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/194",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-26T21:23:22Z",
+          "labels": [],
+          "updatedAt": "2026-12-26T21:25:28Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
