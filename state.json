@@ -1289,7 +1289,10 @@
       "parentReadAt": "2026-12-26T18:07:47.671Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T18:43:10Z"
+      },
       "number": 170,
       "title": "実行環境に日本語フォントがなく、画面の画像で日本語が描けない",
       "labels": [
