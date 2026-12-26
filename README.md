@@ -70,11 +70,16 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用�
 
 ## CLI（AI エージェント向け）
 
-atomaton を入れたリポジトリの状況を読み、コマンドを送る。npm には公開していないので、GitHub から呼ぶ。GitHub の操作には `gh` を使うため、人のアカウントで `gh auth login` を済ませておく。
+atomaton を入れたリポジトリの状況を読み、コマンドを送る。npm には公開していないので、GitHub から入れる。GitHub の操作には `gh` を使うため、人のアカウントで `gh auth login` を済ませておく。
 
 ```sh
-npx -y --allow-git=root github:yuma-seno/atomaton-hub <コマンド>
+npm install -g --allow-git=root github:yuma-seno/atomaton-hub
+atomaton-hub <コマンド>
 ```
+
+入れた版は自動では更新されない。更新するときは、同じ `npm install -g` をもう一度実行する。使い方は `atomaton-hub --help` で出る。
+
+入れずに `npx -y --allow-git=root github:yuma-seno/atomaton-hub <コマンド>` でも呼べるが、呼ぶたびに GitHub へ取りに行く。1 回に 2〜3 分かかったという報告がある。原因は分かっておらず、入れてから使う形で直るかも、その環境では確かめていない。
 
 `--allow-git=root` は、git からの取得を既定で禁じる npm 12 に必要（無いと `EALLOWGIT` で止まる）。npm 10.9 と 11.21 は、付けても動く。
 
