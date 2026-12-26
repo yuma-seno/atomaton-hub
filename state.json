@@ -4117,7 +4117,10 @@
       "readAt": "2026-12-26T21:05:17.582Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T21:20:40Z"
+      },
       "number": 194,
       "title": "D1 の読み取り行数を 1 日約 600 万行から約 40 万行に減らす",
       "state": "OPEN",
