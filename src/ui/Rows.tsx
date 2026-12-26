@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { isOutdated, nodeKey as changedKey, newIssueUrl, nodeUrl } from "../model/derive";
 import type { Node, State } from "../model/types";
 import { shortAge } from "./format";
@@ -42,22 +43,66 @@ function keepInView(e: { currentTarget: HTMLElement }) {
   if (over > 0) tip.style.marginLeft = `${-over}px`;
 }
 
-/** 作成者、コメントした人の順。1 人 1 回。 */
+function Person({ login, node }: { login: string; node: Node }) {
+  const author = login === node.author;
+  const label = `${login} (${author ? "author" : "commenter"})`;
+  const src = avatarSrc(node.avatars?.[login]);
+  return (
+    <a class={author ? "who author" : "who"} href={profileUrl(login, src)} aria-label={label} target="_blank" rel="noopener noreferrer" onPointerEnter={keepInView} onFocus={keepInView}>
+      {src ? <img src={src} alt="" width="18" height="18" loading="lazy" /> : <i aria-hidden="true">{login.slice(0, 1).toUpperCase()}</i>}
+      <span class="nm">{label}</span>
+    </a>
+  );
+}
+
+/** 列に入らない人。「+N」で一覧を開く。 */
+function Rest({ logins, node }: { logins: string[]; node: Node }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // ボタンの focusout は使わない。Safari はクリックしたボタンにフォーカスを移さない。
+    const leave = (e: Event) => {
+      if (!box.current!.contains(e.target as globalThis.Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // App の Esc まで届くと、検索と行の選択も消える。
+      e.stopPropagation();
+      box.current!.querySelector("button")!.focus();
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", leave);
+    document.addEventListener("focusin", leave);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", leave);
+      document.removeEventListener("focusin", leave);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  return (
+    <span class="rest" ref={box}>
+      <button type="button" aria-label={`${logins.length} more people`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        +{logins.length}
+      </button>
+      {open ? (
+        <span class="list">
+          {logins.map((login) => <Person key={login} login={login} node={node} />)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** 作成者、コメントした人の順。1 人 1 回。列の幅に入るのは 6 人までで、超える行は 4 人と「+N」にする。 */
 function People({ node }: { node: Node }) {
   const logins = [...new Set([...(node.author === null ? [] : [node.author]), ...node.commenters])];
+  const shown = logins.length > 6 ? 4 : logins.length;
   return (
     <>
-      {logins.map((login) => {
-        const author = login === node.author;
-        const label = `${login} (${author ? "author" : "commenter"})`;
-        const src = avatarSrc(node.avatars?.[login]);
-        return (
-          <a key={login} class={author ? "who author" : "who"} href={profileUrl(login, src)} aria-label={label} target="_blank" rel="noopener noreferrer" onPointerEnter={keepInView} onFocus={keepInView}>
-            {src ? <img src={src} alt="" width="18" height="18" loading="lazy" /> : <i aria-hidden="true">{login.slice(0, 1).toUpperCase()}</i>}
-            <span class="nm">{label}</span>
-          </a>
-        );
-      })}
+      {logins.slice(0, shown).map((login) => <Person key={login} login={login} node={node} />)}
+      {shown < logins.length ? <Rest logins={logins.slice(shown)} node={node} /> : null}
     </>
   );
 }
@@ -132,7 +177,7 @@ export function Row(props: {
   const root = line.parentKey === null;
   // 三角のほか、行の余白でも開閉する。リンクやボタンは自分の動作を持ち、文字を選んだドラッグの終わりは開閉ではない。
   const toggleFromRow = (e: MouseEvent) => {
-    if ((e.target as Element).closest("a, button") || getSelection()?.isCollapsed === false) return;
+    if ((e.target as Element).closest("a, button, .rest") || getSelection()?.isCollapsed === false) return;
     props.onToggle(line);
   };
   return (
@@ -160,14 +205,12 @@ export function Row(props: {
         <span class="head">
           {n.kind === "pr" ? <PrTag /> : null}
           <ExtLink class="t" title={n.title} href={nodeUrl(repo, n)}>{n.title}</ExtLink>
+          {props.changed.has(changedKey(repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
         </span>
         {/* 値が無くても枠は残す。どの行でも同じ横位置に出すため。 */}
         <span class="meta">
           <span class="num">#{n.number}</span>
-          <span class="flags">
-            {props.changed.has(changedKey(repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
-            {n.state === "needs" ? <span class="tag">{STATE_WORD.needs}</span> : null}
-          </span>
+          <span class="agent">{n.agentLive && n.agent ? n.agent : ""}</span>
           <span class="progress" title={entry.progress.total ? "Child issues done" : undefined}>
             {entry.progress.total ? (
               <>
@@ -178,7 +221,6 @@ export function Row(props: {
               </>
             ) : null}
           </span>
-          <span class="agent">{n.agentLive && n.agent ? `${n.agent} working` : ""}</span>
           <span class={`ag${n.state !== "done" && isOutdated(n, now) ? " old" : ""}`}>{shortAge(now - n.updatedAt)}</span>
           <span class="people">
             <People node={n} />
