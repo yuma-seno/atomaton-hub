@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T15:21:26.630Z",
+  "generatedAt": "2026-12-26T15:22:58.911Z",
   "fullReadAt": "2026-12-26T15:05:53.757Z",
-  "runNumber": "337",
+  "runNumber": "339",
   "truncated": [],
   "issues": [
     {
@@ -75,14 +75,36 @@
       },
       "commenters": [],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T15:21:10Z",
-      "prs": []
+      "updatedAt": "2026-12-26T15:22:38Z",
+      "prs": [
+        {
+          "number": 177,
+          "title": "build チェックを npm run build に依存しない2行にする",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/177",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T15:22:36Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            175
+          ]
+        }
+      ]
     },
     {
       "number": 169,
@@ -123,7 +145,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [],
           "updatedAt": "2026-12-26T15:21:01Z",
           "author": {
