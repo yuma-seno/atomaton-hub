@@ -1,0 +1,3379 @@
+diff --git a/.github/atomaton-release.json b/.github/atomaton-release.json
+index ff822628..8e9d75b2 100644
+--- a/.github/atomaton-release.json
++++ b/.github/atomaton-release.json
+@@ -1,5 +1,5 @@
+ {
+-  "version": "v0.45.49",
++  "version": "v0.45.50",
+   "verify": ".github/atomaton-runtime/scripts/validate-deliverable.ts",
+   "files": [
+     ".github/atomaton-release.json",
+@@ -32,6 +32,7 @@
+     ".github/atomaton-runtime/scripts/dispatch-update.ts",
+     ".github/atomaton-runtime/scripts/expire-checks-wait.ts",
+     ".github/atomaton-runtime/scripts/fetch-events.ts",
++    ".github/atomaton-runtime/scripts/fetch-fonts.ts",
+     ".github/atomaton-runtime/scripts/grant-tool-traversal.ts",
+     ".github/atomaton-runtime/scripts/guard-command-on-closed.ts",
+     ".github/atomaton-runtime/scripts/guard-comment-during-run.ts",
+@@ -40,6 +41,7 @@
+     ".github/atomaton-runtime/scripts/inject-ending-rejection.ts",
+     ".github/atomaton-runtime/scripts/inject-loop-continuation.ts",
+     ".github/atomaton-runtime/scripts/inject-uncommitted-notice.ts",
++    ".github/atomaton-runtime/scripts/install-fonts.ts",
+     ".github/atomaton-runtime/scripts/launch-atoma.ts",
+     ".github/atomaton-runtime/scripts/launch-gate-waiting.ts",
+     ".github/atomaton-runtime/scripts/launch-gate.ts",
+diff --git a/.github/atomaton-runtime/config-declaration.json b/.github/atomaton-runtime/config-declaration.json
+index 51d4d379..cc25725a 100644
+--- a/.github/atomaton-runtime/config-declaration.json
++++ b/.github/atomaton-runtime/config-declaration.json
+@@ -1,5 +1,5 @@
+ {
+-  "version": "v0.45.49",
++  "version": "v0.45.50",
+   "schema": {
+     "children": {
+       "base_branch": null,
+diff --git a/.github/atomaton-runtime/defaults.yaml b/.github/atomaton-runtime/defaults.yaml
+index 7d111abe..f65fb8e2 100644
+--- a/.github/atomaton-runtime/defaults.yaml
++++ b/.github/atomaton-runtime/defaults.yaml
+@@ -187,6 +187,10 @@ tools:
+         - "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/tools/mcp/atomaton.ts"
+       env:
+         GH_TOKEN: "${GH_TOKEN}"
++      # A launch of several children has outlasted the 60-second default, and a call
++      # cut off there still runs to the end: the caller reads a failure for children
++      # that did start.
++      request_timeout_secs: 600
+       hooks:
+         {}
+     # Where a file a person attached to an issue comes in, and where one a run
+diff --git a/.github/atomaton-runtime/local-scripts/update.ts b/.github/atomaton-runtime/local-scripts/update.ts
+index 7064c1cc..6a5dc172 100644
+--- a/.github/atomaton-runtime/local-scripts/update.ts
++++ b/.github/atomaton-runtime/local-scripts/update.ts
+@@ -2328,8 +2328,7 @@ function judgeRun(run, jobs, nowMs = Date.now(), queuedMinutes = QUEUED_ALERT_MI
+   return read.hasJobs ? { kind: "alive" } : { kind: "dead", why: `queued ${queuedMinutes}+ minutes with no jobs`, stranded: true };
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW2 = "atomaton-runner.yml";
+-var TURN_WORKFLOWS = [RUNNER_WORKFLOW2, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
++var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+diff --git a/.github/atomaton-runtime/scripts/aggregate-sub-issues.ts b/.github/atomaton-runtime/scripts/aggregate-sub-issues.ts
+index 85332861..94b4d026 100755
+--- a/.github/atomaton-runtime/scripts/aggregate-sub-issues.ts
++++ b/.github/atomaton-runtime/scripts/aggregate-sub-issues.ts
+@@ -1742,6 +1742,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1835,7 +1851,6 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2647,22 +2662,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+@@ -4358,7 +4357,7 @@ function closeAsk(opts) {
+ 
+ // src/adapters/actions/dispatch.ts
+ function runnerWorkflow() {
+-  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW2);
++  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW);
+ }
+ function repoOf(d) {
+   return d.repo ?? resolveRepoSlug() ?? "{owner}/{repo}";
+diff --git a/.github/atomaton-runtime/scripts/auto-merge.ts b/.github/atomaton-runtime/scripts/auto-merge.ts
+index 39e4a940..e8975c63 100644
+--- a/.github/atomaton-runtime/scripts/auto-merge.ts
++++ b/.github/atomaton-runtime/scripts/auto-merge.ts
+@@ -759,6 +759,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -809,7 +825,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2605,22 +2620,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/claim-turn.ts b/.github/atomaton-runtime/scripts/claim-turn.ts
+index fee61422..357711ba 100755
+--- a/.github/atomaton-runtime/scripts/claim-turn.ts
++++ b/.github/atomaton-runtime/scripts/claim-turn.ts
+@@ -1170,6 +1170,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1263,7 +1279,6 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2480,22 +2495,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/close-with-remove-branch.ts b/.github/atomaton-runtime/scripts/close-with-remove-branch.ts
+index 52f5a69a..2398396c 100644
+--- a/.github/atomaton-runtime/scripts/close-with-remove-branch.ts
++++ b/.github/atomaton-runtime/scripts/close-with-remove-branch.ts
+@@ -693,6 +693,22 @@ var OPS_LOG_PATH = process.env.ATOMATON_OPS_LOG ?? "/tmp/atomaton_ops.log";
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1712,22 +1728,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/decide-reask.ts b/.github/atomaton-runtime/scripts/decide-reask.ts
+index aa037390..d8991545 100755
+--- a/.github/atomaton-runtime/scripts/decide-reask.ts
++++ b/.github/atomaton-runtime/scripts/decide-reask.ts
+@@ -1859,6 +1859,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1934,7 +1950,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2796,22 +2811,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/decide-turn-ending.ts b/.github/atomaton-runtime/scripts/decide-turn-ending.ts
+index 988a083f..48fa06eb 100755
+--- a/.github/atomaton-runtime/scripts/decide-turn-ending.ts
++++ b/.github/atomaton-runtime/scripts/decide-turn-ending.ts
+@@ -1961,6 +1961,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -2036,7 +2052,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2898,22 +2913,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/dispatch-agent.ts b/.github/atomaton-runtime/scripts/dispatch-agent.ts
+index 0cf52f06..fa36941d 100755
+--- a/.github/atomaton-runtime/scripts/dispatch-agent.ts
++++ b/.github/atomaton-runtime/scripts/dispatch-agent.ts
+@@ -2223,8 +2223,7 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW2 = "atomaton-runner.yml";
+-var TURN_WORKFLOWS = [RUNNER_WORKFLOW2, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
++var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+diff --git a/.github/atomaton-runtime/scripts/dispatch-ci.ts b/.github/atomaton-runtime/scripts/dispatch-ci.ts
+index 564a1487..a80128cd 100755
+--- a/.github/atomaton-runtime/scripts/dispatch-ci.ts
++++ b/.github/atomaton-runtime/scripts/dispatch-ci.ts
+@@ -634,6 +634,22 @@ var OPS_LOG_PATH = process.env.ATOMATON_OPS_LOG ?? "/tmp/atomaton_ops.log";
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1769,22 +1785,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/dispatch-deploy-entry.ts b/.github/atomaton-runtime/scripts/dispatch-deploy-entry.ts
+index dade3646..2f19d9ac 100755
+--- a/.github/atomaton-runtime/scripts/dispatch-deploy-entry.ts
++++ b/.github/atomaton-runtime/scripts/dispatch-deploy-entry.ts
+@@ -634,6 +634,22 @@ var OPS_LOG_PATH = process.env.ATOMATON_OPS_LOG ?? "/tmp/atomaton_ops.log";
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1833,22 +1849,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/dispatch-if-siblings-done.ts b/.github/atomaton-runtime/scripts/dispatch-if-siblings-done.ts
+index 58048864..65b85c79 100755
+--- a/.github/atomaton-runtime/scripts/dispatch-if-siblings-done.ts
++++ b/.github/atomaton-runtime/scripts/dispatch-if-siblings-done.ts
+@@ -1742,6 +1742,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1835,7 +1851,6 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2647,22 +2662,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+@@ -4358,7 +4357,7 @@ function closeAsk(opts) {
+ 
+ // src/adapters/actions/dispatch.ts
+ function runnerWorkflow() {
+-  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW2);
++  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW);
+ }
+ function repoOf(d) {
+   return d.repo ?? resolveRepoSlug() ?? "{owner}/{repo}";
+diff --git a/.github/atomaton-runtime/scripts/dispatch-new-tags.ts b/.github/atomaton-runtime/scripts/dispatch-new-tags.ts
+index 83116096..714e1026 100755
+--- a/.github/atomaton-runtime/scripts/dispatch-new-tags.ts
++++ b/.github/atomaton-runtime/scripts/dispatch-new-tags.ts
+@@ -634,6 +634,22 @@ var OPS_LOG_PATH = process.env.ATOMATON_OPS_LOG ?? "/tmp/atomaton_ops.log";
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1769,22 +1785,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/dispatch-post-merge.ts b/.github/atomaton-runtime/scripts/dispatch-post-merge.ts
+index 81f089bc..abd1855b 100755
+--- a/.github/atomaton-runtime/scripts/dispatch-post-merge.ts
++++ b/.github/atomaton-runtime/scripts/dispatch-post-merge.ts
+@@ -872,6 +872,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -965,7 +981,6 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2652,22 +2667,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+@@ -4277,7 +4276,7 @@ function closeAsk(opts) {
+ 
+ // src/adapters/actions/dispatch.ts
+ function runnerWorkflow() {
+-  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW2);
++  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW);
+ }
+ function repoOf(d) {
+   return d.repo ?? resolveRepoSlug() ?? "{owner}/{repo}";
+diff --git a/.github/atomaton-runtime/scripts/dispatch-pr-validation.ts b/.github/atomaton-runtime/scripts/dispatch-pr-validation.ts
+index 39bea51e..6e2d4d2e 100755
+--- a/.github/atomaton-runtime/scripts/dispatch-pr-validation.ts
++++ b/.github/atomaton-runtime/scripts/dispatch-pr-validation.ts
+@@ -731,6 +731,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -773,7 +789,6 @@ function judgeRun(run, jobs, nowMs = Date.now(), queuedMinutes = QUEUED_ALERT_MI
+   return read.hasJobs ? { kind: "alive" } : { kind: "dead", why: `queued ${queuedMinutes}+ minutes with no jobs`, stranded: true };
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -1585,22 +1600,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/dispatch-update.ts b/.github/atomaton-runtime/scripts/dispatch-update.ts
+index 3ae868d5..10139c31 100755
+--- a/.github/atomaton-runtime/scripts/dispatch-update.ts
++++ b/.github/atomaton-runtime/scripts/dispatch-update.ts
+@@ -634,6 +634,22 @@ var OPS_LOG_PATH = process.env.ATOMATON_OPS_LOG ?? "/tmp/atomaton_ops.log";
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1316,22 +1332,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/expire-checks-wait.ts b/.github/atomaton-runtime/scripts/expire-checks-wait.ts
+index 4111f3fc..c3d6e046 100755
+--- a/.github/atomaton-runtime/scripts/expire-checks-wait.ts
++++ b/.github/atomaton-runtime/scripts/expire-checks-wait.ts
+@@ -1546,6 +1546,22 @@ function restartDecision(facts) {
+   return { action: "restart" };
+ }
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1621,7 +1637,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2689,22 +2704,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/fetch-events.ts b/.github/atomaton-runtime/scripts/fetch-events.ts
+index 81430308..367e3f8b 100755
+--- a/.github/atomaton-runtime/scripts/fetch-events.ts
++++ b/.github/atomaton-runtime/scripts/fetch-events.ts
+@@ -1394,6 +1394,22 @@ function requestFieldsOf(body, author = { isHuman: false }, repo = process.env.G
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1614,22 +1630,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/fetch-fonts.ts b/.github/atomaton-runtime/scripts/fetch-fonts.ts
+new file mode 100644
+index 00000000..be6b1589
+--- /dev/null
++++ b/.github/atomaton-runtime/scripts/fetch-fonts.ts
+@@ -0,0 +1,206 @@
++#!/usr/bin/env bun
++// @bun
++
++// src/entrypoints/machinery/fetch-fonts.ts
++import { parseArgs } from "util";
++
++// src/domain/machinery/agent-fonts.ts
++var CJK = "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/OTC";
++var NOTO = "https://raw.githubusercontent.com/notofonts/notofonts.github.io/fd17544827d0f0b9bb0c4c062f157bc2b324eea2/fonts";
++var AGENT_FONTS = [
++  {
++    name: "NotoSansCJK-Regular.ttc",
++    url: `${CJK}/NotoSansCJK-Regular.ttc`,
++    sha256: "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a"
++  },
++  {
++    name: "NotoSansCJK-Bold.ttc",
++    url: `${CJK}/NotoSansCJK-Bold.ttc`,
++    sha256: "faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb"
++  },
++  {
++    name: "NotoSansArabic-Regular.ttf",
++    url: `${NOTO}/NotoSansArabic/hinted/ttf/NotoSansArabic-Regular.ttf`,
++    sha256: "bdff3e5659d67e67def05b33f749683b9376ae819d65d3dd62ac4640b3aaef48"
++  },
++  {
++    name: "NotoSansArabic-Bold.ttf",
++    url: `${NOTO}/NotoSansArabic/hinted/ttf/NotoSansArabic-Bold.ttf`,
++    sha256: "4e5462d2e8be880317b9f49b5b2da109ddb6a3563d91cc604b67f3535832a555"
++  },
++  {
++    name: "NotoSansHebrew-Regular.ttf",
++    url: `${NOTO}/NotoSansHebrew/hinted/ttf/NotoSansHebrew-Regular.ttf`,
++    sha256: "cdefaf8efd47045f6820928eba84db5bed7557539328952b5f828315485e02ee"
++  },
++  {
++    name: "NotoSansHebrew-Bold.ttf",
++    url: `${NOTO}/NotoSansHebrew/hinted/ttf/NotoSansHebrew-Bold.ttf`,
++    sha256: "da9226e886c245a7e11673c24dec82bded64d8574c1e1f03983bf89297d2aaa8"
++  },
++  {
++    name: "NotoSansThai-Regular.ttf",
++    url: `${NOTO}/NotoSansThai/hinted/ttf/NotoSansThai-Regular.ttf`,
++    sha256: "61cf814eec46b294d6ea4401ac295d0cecd5207bd2331dcc5a15e7301d30ee44"
++  },
++  {
++    name: "NotoSansThai-Bold.ttf",
++    url: `${NOTO}/NotoSansThai/hinted/ttf/NotoSansThai-Bold.ttf`,
++    sha256: "2ac6c6e8a478e23b15f76e4894af1fa2210f8f350e4e6e54aad530bec03efbfb"
++  },
++  {
++    name: "NotoSansDevanagari-Regular.ttf",
++    url: `${NOTO}/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Regular.ttf`,
++    sha256: "4e3c66638958c3e2ab5d37f47a8deb89fffeb7be9985c665a519bbc7ba762313"
++  },
++  {
++    name: "NotoSansDevanagari-Bold.ttf",
++    url: `${NOTO}/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Bold.ttf`,
++    sha256: "6a09c8d797cfc803d32cdc731e809424d74cbaff59f503de34ade421a08e5bc2"
++  },
++  {
++    name: "NotoSansBengali-Regular.ttf",
++    url: `${NOTO}/NotoSansBengali/hinted/ttf/NotoSansBengali-Regular.ttf`,
++    sha256: "b55c62ee531e3214da6c0701daecea89a52ba42db7d8206b92e6b51f397a3193"
++  },
++  {
++    name: "NotoSansBengali-Bold.ttf",
++    url: `${NOTO}/NotoSansBengali/hinted/ttf/NotoSansBengali-Bold.ttf`,
++    sha256: "923c6a4c2eb618a57ed83f4bca855b4f5287b87906a4d9df40a2ffa8ebd8c2e8"
++  },
++  {
++    name: "NotoSansTamil-Regular.ttf",
++    url: `${NOTO}/NotoSansTamil/hinted/ttf/NotoSansTamil-Regular.ttf`,
++    sha256: "3c0a186feb3c63c7f6d63e1511dcdc144e745ae09b98e217c83f3e317974f6f9"
++  },
++  {
++    name: "NotoSansTamil-Bold.ttf",
++    url: `${NOTO}/NotoSansTamil/hinted/ttf/NotoSansTamil-Bold.ttf`,
++    sha256: "683682d585698b8b44da066d4903762d8aaa471bdffb919ac869753689ba3950"
++  },
++  {
++    name: "NotoSansTelugu-Regular.ttf",
++    url: `${NOTO}/NotoSansTelugu/hinted/ttf/NotoSansTelugu-Regular.ttf`,
++    sha256: "b274780b69d1d23fe84b55e809a152cb2ac5306d33864b1f87622f6971871aae"
++  },
++  {
++    name: "NotoSansTelugu-Bold.ttf",
++    url: `${NOTO}/NotoSansTelugu/hinted/ttf/NotoSansTelugu-Bold.ttf`,
++    sha256: "ec98c4f82abfe52ebe00be298d39c469deb86cf027929987759ba1eab361fbb4"
++  }
++];
++
++// src/entrypoints/machinery/lib/font-files.ts
++import { createHash } from "crypto";
++import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "fs";
++import { join } from "path";
++var sha256Of = (bytes) => createHash("sha256").update(bytes).digest("hex");
++function isVerified(path, sha256) {
++  try {
++    return sha256Of(readFileSync(path)) === sha256;
++  } catch {
++    return false;
++  }
++}
++async function fetchFonts(fonts, dir, download) {
++  mkdirSync(dir, { recursive: true });
++  const missing = await Promise.all(fonts.map(async (font) => {
++    const path = join(dir, font.name);
++    if (isVerified(path, font.sha256))
++      return;
++    rmSync(path, { force: true });
++    try {
++      const bytes = await download(font.url);
++      if (sha256Of(bytes) !== font.sha256)
++        throw new Error("sha256 does not match");
++      writeFileSync(`${path}.part`, bytes);
++      renameSync(`${path}.part`, path);
++      return;
++    } catch (error) {
++      console.log(`::warning::${font.name}: ${error instanceof Error ? error.message : String(error)}`);
++      return font;
++    }
++  }));
++  return missing.filter((font) => font !== undefined);
++}
++
++// src/entrypoints/machinery/lib/script-ref.ts
++import { basename } from "path";
++import { fileURLToPath } from "url";
++
++// src/domain/machinery/machinery-layout.ts
++var USER_ROOT = ".github/atomaton";
++var RUNTIME_ROOT = ".github/atomaton-runtime";
++var CONFIG_FILE = `${USER_ROOT}/config.yaml`;
++var MODELS_FILE = `${USER_ROOT}/models.yaml`;
++var AGENT_DEFINITIONS_DIR = `${USER_ROOT}/agent-definitions`;
++var PROMPT_TEMPLATE = `${USER_ROOT}/prompt-template.md`;
++var SKILLS_DIR = `${USER_ROOT}/skills`;
++var USER_README = `${USER_ROOT}/README.md`;
++var TOOLS_DIR = `${RUNTIME_ROOT}/tools`;
++var DEFAULTS_FILE = `${RUNTIME_ROOT}/defaults.yaml`;
++var DELEGATES_DIR = `${USER_ROOT}/delegates`;
++var DELEGATES_FILE = `${DELEGATES_DIR}/delegates.yaml`;
++var TOOL_HOOKS_DIR = `${TOOLS_DIR}/hooks`;
++var TOOL_PACKAGES_FILE = `${TOOLS_DIR}/packages.json`;
++var RULESETS_DIR = `${USER_ROOT}/rulesets`;
++var SCRIPTS_DIR = `${RUNTIME_ROOT}/scripts`;
++var LOCAL_SCRIPTS_DIR = `${RUNTIME_ROOT}/local-scripts`;
++var RELEASE_VERIFY_ENTRY = `${SCRIPTS_DIR}/validate-deliverable.ts`;
++var CONFIG_DECLARATION = `${RUNTIME_ROOT}/config-declaration.json`;
++
++// src/entrypoints/machinery/lib/script-ref.ts
++function defineScript(importMetaUrl) {
++  return { runtimePath: `${SCRIPTS_DIR}/${basename(fileURLToPath(importMetaUrl))}` };
++}
++
++// src/entrypoints/machinery/lib/step-output.ts
++import { appendFileSync } from "fs";
++function stepOutputPath() {
++  return process.env.GITHUB_OUTPUT;
++}
++function writeStepOutput(outputs, options = {}) {
++  let text = "";
++  for (const [name, value] of Object.entries(outputs)) {
++    text += typeof value === "object" ? block(name, value.multiline) : `${name}=${value}
++`;
++  }
++  const path = stepOutputPath();
++  if (path)
++    appendFileSync(path, text);
++  else if (options.stdout)
++    process.stdout.write(text);
++}
++function block(name, value) {
++  const delimiter = Array.from(crypto.getRandomValues(new Uint8Array(15))).map((b) => b.toString(16).padStart(2, "0")).join("");
++  const body = value === "" || value.endsWith(`
++`) ? value : `${value}
++`;
++  return `${name}<<${delimiter}
++${body}${delimiter}
++`;
++}
++
++// src/entrypoints/machinery/fetch-fonts.ts
++var ref = defineScript(import.meta.url);
++async function download(url) {
++  const response = await fetch(url);
++  if (!response.ok)
++    throw new Error(`HTTP ${response.status}`);
++  return new Uint8Array(await response.arrayBuffer());
++}
++async function main() {
++  const { values } = parseArgs({ args: Bun.argv.slice(2), options: { dir: { type: "string" } } });
++  if (!values.dir) {
++    console.error("usage: fetch-fonts.ts --dir DIR");
++    process.exit(2);
++  }
++  const missing = await fetchFonts(AGENT_FONTS, values.dir, download);
++  console.log(`fetch-fonts: ${AGENT_FONTS.length - missing.length} of ${AGENT_FONTS.length} files verified`);
++  writeStepOutput({ complete: missing.length === 0 });
++}
++if (import.meta.main)
++  await main();
++export {
++  ref
++};
+diff --git a/.github/atomaton-runtime/scripts/guard-comment-during-run.ts b/.github/atomaton-runtime/scripts/guard-comment-during-run.ts
+index 7cdc1599..9db37ea7 100755
+--- a/.github/atomaton-runtime/scripts/guard-comment-during-run.ts
++++ b/.github/atomaton-runtime/scripts/guard-comment-during-run.ts
+@@ -1141,6 +1141,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1208,7 +1224,6 @@ function judgeRun(run, jobs, nowMs = Date.now(), queuedMinutes = QUEUED_ALERT_MI
+   return read.hasJobs ? { kind: "alive" } : { kind: "dead", why: `queued ${queuedMinutes}+ minutes with no jobs`, stranded: true };
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2425,22 +2440,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/install-fonts.ts b/.github/atomaton-runtime/scripts/install-fonts.ts
+new file mode 100644
+index 00000000..60f667f8
+--- /dev/null
++++ b/.github/atomaton-runtime/scripts/install-fonts.ts
+@@ -0,0 +1,229 @@
++#!/usr/bin/env bun
++// @bun
++
++// src/entrypoints/machinery/install-fonts.ts
++import { spawnSync } from "child_process";
++import { join as join2 } from "path";
++import { parseArgs } from "util";
++
++// src/domain/machinery/agent-fonts.ts
++var CJK = "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/OTC";
++var NOTO = "https://raw.githubusercontent.com/notofonts/notofonts.github.io/fd17544827d0f0b9bb0c4c062f157bc2b324eea2/fonts";
++var AGENT_FONTS = [
++  {
++    name: "NotoSansCJK-Regular.ttc",
++    url: `${CJK}/NotoSansCJK-Regular.ttc`,
++    sha256: "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a"
++  },
++  {
++    name: "NotoSansCJK-Bold.ttc",
++    url: `${CJK}/NotoSansCJK-Bold.ttc`,
++    sha256: "faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb"
++  },
++  {
++    name: "NotoSansArabic-Regular.ttf",
++    url: `${NOTO}/NotoSansArabic/hinted/ttf/NotoSansArabic-Regular.ttf`,
++    sha256: "bdff3e5659d67e67def05b33f749683b9376ae819d65d3dd62ac4640b3aaef48"
++  },
++  {
++    name: "NotoSansArabic-Bold.ttf",
++    url: `${NOTO}/NotoSansArabic/hinted/ttf/NotoSansArabic-Bold.ttf`,
++    sha256: "4e5462d2e8be880317b9f49b5b2da109ddb6a3563d91cc604b67f3535832a555"
++  },
++  {
++    name: "NotoSansHebrew-Regular.ttf",
++    url: `${NOTO}/NotoSansHebrew/hinted/ttf/NotoSansHebrew-Regular.ttf`,
++    sha256: "cdefaf8efd47045f6820928eba84db5bed7557539328952b5f828315485e02ee"
++  },
++  {
++    name: "NotoSansHebrew-Bold.ttf",
++    url: `${NOTO}/NotoSansHebrew/hinted/ttf/NotoSansHebrew-Bold.ttf`,
++    sha256: "da9226e886c245a7e11673c24dec82bded64d8574c1e1f03983bf89297d2aaa8"
++  },
++  {
++    name: "NotoSansThai-Regular.ttf",
++    url: `${NOTO}/NotoSansThai/hinted/ttf/NotoSansThai-Regular.ttf`,
++    sha256: "61cf814eec46b294d6ea4401ac295d0cecd5207bd2331dcc5a15e7301d30ee44"
++  },
++  {
++    name: "NotoSansThai-Bold.ttf",
++    url: `${NOTO}/NotoSansThai/hinted/ttf/NotoSansThai-Bold.ttf`,
++    sha256: "2ac6c6e8a478e23b15f76e4894af1fa2210f8f350e4e6e54aad530bec03efbfb"
++  },
++  {
++    name: "NotoSansDevanagari-Regular.ttf",
++    url: `${NOTO}/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Regular.ttf`,
++    sha256: "4e3c66638958c3e2ab5d37f47a8deb89fffeb7be9985c665a519bbc7ba762313"
++  },
++  {
++    name: "NotoSansDevanagari-Bold.ttf",
++    url: `${NOTO}/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Bold.ttf`,
++    sha256: "6a09c8d797cfc803d32cdc731e809424d74cbaff59f503de34ade421a08e5bc2"
++  },
++  {
++    name: "NotoSansBengali-Regular.ttf",
++    url: `${NOTO}/NotoSansBengali/hinted/ttf/NotoSansBengali-Regular.ttf`,
++    sha256: "b55c62ee531e3214da6c0701daecea89a52ba42db7d8206b92e6b51f397a3193"
++  },
++  {
++    name: "NotoSansBengali-Bold.ttf",
++    url: `${NOTO}/NotoSansBengali/hinted/ttf/NotoSansBengali-Bold.ttf`,
++    sha256: "923c6a4c2eb618a57ed83f4bca855b4f5287b87906a4d9df40a2ffa8ebd8c2e8"
++  },
++  {
++    name: "NotoSansTamil-Regular.ttf",
++    url: `${NOTO}/NotoSansTamil/hinted/ttf/NotoSansTamil-Regular.ttf`,
++    sha256: "3c0a186feb3c63c7f6d63e1511dcdc144e745ae09b98e217c83f3e317974f6f9"
++  },
++  {
++    name: "NotoSansTamil-Bold.ttf",
++    url: `${NOTO}/NotoSansTamil/hinted/ttf/NotoSansTamil-Bold.ttf`,
++    sha256: "683682d585698b8b44da066d4903762d8aaa471bdffb919ac869753689ba3950"
++  },
++  {
++    name: "NotoSansTelugu-Regular.ttf",
++    url: `${NOTO}/NotoSansTelugu/hinted/ttf/NotoSansTelugu-Regular.ttf`,
++    sha256: "b274780b69d1d23fe84b55e809a152cb2ac5306d33864b1f87622f6971871aae"
++  },
++  {
++    name: "NotoSansTelugu-Bold.ttf",
++    url: `${NOTO}/NotoSansTelugu/hinted/ttf/NotoSansTelugu-Bold.ttf`,
++    sha256: "ec98c4f82abfe52ebe00be298d39c469deb86cf027929987759ba1eab361fbb4"
++  }
++];
++var WRITING_SYSTEMS = [
++  { name: "Japanese", lang: "ja" },
++  { name: "Simplified Chinese", lang: "zh-cn" },
++  { name: "Traditional Chinese", lang: "zh-tw" },
++  { name: "Korean", lang: "ko" },
++  { name: "Arabic", lang: "ar" },
++  { name: "Hebrew", lang: "he" },
++  { name: "Thai", lang: "th" },
++  { name: "Devanagari (Hindi)", lang: "hi" },
++  { name: "Bengali", lang: "bn" },
++  { name: "Tamil", lang: "ta" },
++  { name: "Telugu", lang: "te" },
++  { name: "Cyrillic", lang: "ru" },
++  { name: "Greek", lang: "el" }
++];
++
++// src/entrypoints/machinery/lib/font-files.ts
++import { createHash } from "crypto";
++import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "fs";
++import { join } from "path";
++var sha256Of = (bytes) => createHash("sha256").update(bytes).digest("hex");
++function isVerified(path, sha256) {
++  try {
++    return sha256Of(readFileSync(path)) === sha256;
++  } catch {
++    return false;
++  }
++}
++function verifiedFonts(fonts, dir) {
++  return fonts.filter((font) => isVerified(join(dir, font.name), font.sha256));
++}
++
++// src/entrypoints/machinery/lib/script-ref.ts
++import { basename } from "path";
++import { fileURLToPath } from "url";
++
++// src/domain/machinery/machinery-layout.ts
++var USER_ROOT = ".github/atomaton";
++var RUNTIME_ROOT = ".github/atomaton-runtime";
++var CONFIG_FILE = `${USER_ROOT}/config.yaml`;
++var MODELS_FILE = `${USER_ROOT}/models.yaml`;
++var AGENT_DEFINITIONS_DIR = `${USER_ROOT}/agent-definitions`;
++var PROMPT_TEMPLATE = `${USER_ROOT}/prompt-template.md`;
++var SKILLS_DIR = `${USER_ROOT}/skills`;
++var USER_README = `${USER_ROOT}/README.md`;
++var TOOLS_DIR = `${RUNTIME_ROOT}/tools`;
++var DEFAULTS_FILE = `${RUNTIME_ROOT}/defaults.yaml`;
++var DELEGATES_DIR = `${USER_ROOT}/delegates`;
++var DELEGATES_FILE = `${DELEGATES_DIR}/delegates.yaml`;
++var TOOL_HOOKS_DIR = `${TOOLS_DIR}/hooks`;
++var TOOL_PACKAGES_FILE = `${TOOLS_DIR}/packages.json`;
++var RULESETS_DIR = `${USER_ROOT}/rulesets`;
++var SCRIPTS_DIR = `${RUNTIME_ROOT}/scripts`;
++var LOCAL_SCRIPTS_DIR = `${RUNTIME_ROOT}/local-scripts`;
++var RELEASE_VERIFY_ENTRY = `${SCRIPTS_DIR}/validate-deliverable.ts`;
++var CONFIG_DECLARATION = `${RUNTIME_ROOT}/config-declaration.json`;
++
++// src/entrypoints/machinery/lib/script-ref.ts
++function defineScript(importMetaUrl) {
++  return { runtimePath: `${SCRIPTS_DIR}/${basename(fileURLToPath(importMetaUrl))}` };
++}
++
++// src/entrypoints/machinery/lib/session-append.ts
++import { existsSync, readFileSync as readFileSync2, writeFileSync as writeFileSync2 } from "fs";
++function appendSessionMessage(script, path, decide) {
++  if (!existsSync(path)) {
++    console.error(`${script}: ${path} does not exist; nothing to do`);
++    return;
++  }
++  const session = JSON.parse(readFileSync2(path, "utf8"));
++  const append = decide(session);
++  if (append === undefined)
++    return;
++  session.messages = [...session.messages ?? [], { role: "user", content: append.content }];
++  const serialized = JSON.stringify(session, null, 2);
++  writeFileSync2(path, serialized);
++  const readBack = readFileSync2(path, "utf8");
++  if (readBack !== serialized) {
++    throw new Error(`${script}: ${path} does not hold the message just appended (wrote ${serialized.length} bytes, read back ${readBack.length})`);
++  }
++  console.error(`${script}: ${append.done}`);
++}
++
++// src/entrypoints/machinery/install-fonts.ts
++var ref = defineScript(import.meta.url);
++var FONT_DIR = "/usr/local/share/fonts/atomaton";
++function asRoot(...command) {
++  const result = spawnSync("sudo", ["-n", ...command], { stdio: "inherit" });
++  if (result.status !== 0)
++    console.log(`::warning::install-fonts: \`${command.join(" ")}\` failed`);
++}
++function place(fonts, from) {
++  const files = verifiedFonts(fonts, from).map((font) => join2(from, font.name));
++  console.log(`install-fonts: ${files.length} of ${fonts.length} files verified`);
++  if (files.length === 0)
++    return;
++  asRoot("install", "-d", "-m", "0755", FONT_DIR);
++  asRoot("install", "-m", "0644", ...files, FONT_DIR);
++  asRoot("fc-cache", "-f", FONT_DIR);
++}
++function undrawable() {
++  return WRITING_SYSTEMS.filter(({ lang }) => {
++    const found = spawnSync("fc-list", [`:lang=${lang}`, "family"], { encoding: "utf8" });
++    return found.status !== 0 || found.stdout.trim() === "";
++  });
++}
++function missingFontsNotice(systems) {
++  return `This runner has no usable font for: ${systems.map((system) => system.name).join(", ")}. ` + "Text in these writing systems can render as empty boxes. Do not deliver an image that " + "contains any of them; say in your report that the font was missing. This notice covers " + "only the run that begins with it: a later run that still lacks a font is told again.";
++}
++function installFonts(fonts, from, session) {
++  place(fonts, from);
++  const missing = undrawable();
++  if (missing.length === 0)
++    return;
++  appendSessionMessage("install-fonts", session, () => ({
++    content: missingFontsNotice(missing),
++    done: `told the run it cannot draw ${missing.map((system) => system.lang).join(", ")}`
++  }));
++}
++function main() {
++  const { values } = parseArgs({
++    args: Bun.argv.slice(2),
++    options: { from: { type: "string" }, session: { type: "string" } }
++  });
++  if (!values.from || !values.session) {
++    console.error("usage: install-fonts.ts --from DIR --session PATH");
++    process.exit(2);
++  }
++  installFonts(AGENT_FONTS, values.from, values.session);
++}
++if (import.meta.main)
++  main();
++export {
++  installFonts,
++  ref
++};
+diff --git a/.github/atomaton-runtime/scripts/launch-gate-waiting.ts b/.github/atomaton-runtime/scripts/launch-gate-waiting.ts
+index 25b3ecbc..25b983ac 100644
+--- a/.github/atomaton-runtime/scripts/launch-gate-waiting.ts
++++ b/.github/atomaton-runtime/scripts/launch-gate-waiting.ts
+@@ -1086,6 +1086,22 @@ function listComments(repo, number) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1371,22 +1387,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/launch-gate.ts b/.github/atomaton-runtime/scripts/launch-gate.ts
+index 57b95a52..cb674e84 100644
+--- a/.github/atomaton-runtime/scripts/launch-gate.ts
++++ b/.github/atomaton-runtime/scripts/launch-gate.ts
+@@ -1371,6 +1371,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1464,7 +1480,6 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2694,22 +2709,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+@@ -4399,7 +4398,7 @@ function closeAsk(opts) {
+ 
+ // src/adapters/actions/dispatch.ts
+ function runnerWorkflow() {
+-  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW2);
++  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW);
+ }
+ function repoOf(d) {
+   return d.repo ?? resolveRepoSlug() ?? "{owner}/{repo}";
+@@ -5073,6 +5072,36 @@ function startCi(repo, workflow, headSha, branch) {
+   return started.started ? { started: true } : { started: false, reason: started.cause };
+ }
+ 
++// src/entrypoints/tools/lib/child-run.ts
++function readChildRun(repo, issue) {
++  try {
++    const entries = listComments(repo, issue).map((comment) => ({ id: comment.id, ...shapeComment(comment) }));
++    const shaped = shapedThread(entries, readers);
++    const newestAsk = shaped.comments.findLast((entry) => !entry.quoted && isRequest(entry.body, readers));
++    const launched = shaped.holder !== "person" && newestAsk !== undefined && !newestAsk.isHuman && DISPATCH_TAG.hasProse(newestAsk.body);
++    const presence = liveRunForNode(repo, issue, askingRunId(), listLiveRuns(repo, [RUNNER_WORKFLOW]));
++    if (!presence.read)
++      return { read: false, why: presence.why };
++    if (presence.live)
++      return { read: true, running: true, launched };
++    if (launched && shaped.holder === "machine") {
++      const { standing, verdict } = standingAskVerdict(repo, issue, { source: "run-infrastructure", node: presence });
++      if (standing !== undefined && !standing.claimed && !standing.answered && verdict !== "release") {
++        return { read: true, running: true, launched };
++      }
++    }
++    const claim = shaped.openClaim;
++    if (claim === undefined || claim.run <= 0)
++      return { read: true, running: false, launched };
++    const status = readRunStatus(repo, claim.run);
++    if (!status.read)
++      return { read: false, why: status.why };
++    return { read: true, running: !status.finished, launched };
++  } catch (error) {
++    return { read: false, why: error.message };
++  }
++}
++
+ // src/entrypoints/tools/lib/dispatch-sub-agent.ts
+ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env.AGENT ?? "").trim()) {
+   if (!Number.isInteger(issue) || issue <= 0) {
+@@ -5082,6 +5111,16 @@ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env
+   if (!isAgentName(name)) {
+     throw new Error(`agent must be a valid lowercase agent name, got: ${name}`);
+   }
++  const repo = process.env.GITHUB_REPOSITORY ?? "";
++  const before = readChildRun(repo, issue);
++  if (!before.read) {
++    throw new Error(`${name} was not started on #${issue}: whether a run is already working on it could not be read (${before.why}). ` + "Try the launch again after a while.");
++  }
++  if (before.running) {
++    if (before.launched)
++      return { issue, agent: name, alreadyStarted: true };
++    throw new Error(`${name} was not started on #${issue}: a run that no launch started is already working on it. ` + "Wait for that run to end.");
++  }
+   const outcome = dispatchRunner({
+     context: `${name} was to be started on sub-issue #${issue}`,
+     agent: name,
+@@ -5114,7 +5153,7 @@ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env
+   if (labelCode !== 0) {
+     console.error(`Warning: failed to add '${launchedLabel}' label to #${issue}`);
+   }
+-  return { issue, agent: name };
++  return { issue, agent: name, alreadyStarted: false };
+ }
+ 
+ // src/entrypoints/tools/lib/launch-readiness.ts
+@@ -5237,8 +5276,7 @@ Fix this on your branch, \`commit_and_push\`, then call \`launch_sub_agent\` aga
+       continue;
+     }
+     try {
+-      deps.launch(task, record.by);
+-      launched.push(task.issue);
++      (deps.launch(task, record.by) === "already-started" ? skipped : launched).push(task.issue);
+     } catch (error) {
+       failed.push(`#${task.issue}/${task.agent}: ${error.message}`);
+     }
+@@ -5307,7 +5345,8 @@ function liveDeps(repo, parent, runId) {
+       const addressee = acceptedAddressee(resolution);
+       if (addressee === undefined)
+         throw new Error(`agent must be a valid lowercase agent name, got: ${task.agent}`);
+-      dispatchSubAgent(task.issue, addressee, notify(), by);
++      if (dispatchSubAgent(task.issue, addressee, notify(), by).alreadyStarted)
++        return "already-started";
+     },
+     post: (body) => {
+       if (!commentOn(repo, parent, body))
+diff --git a/.github/atomaton-runtime/scripts/manage-dispatch-loop.ts b/.github/atomaton-runtime/scripts/manage-dispatch-loop.ts
+index fd3c2ec0..2855d66f 100755
+--- a/.github/atomaton-runtime/scripts/manage-dispatch-loop.ts
++++ b/.github/atomaton-runtime/scripts/manage-dispatch-loop.ts
+@@ -1115,6 +1115,22 @@ function listComments(repo, number) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1410,22 +1426,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/manage-turn-labels.ts b/.github/atomaton-runtime/scripts/manage-turn-labels.ts
+index fa71e250..5a6a6a22 100755
+--- a/.github/atomaton-runtime/scripts/manage-turn-labels.ts
++++ b/.github/atomaton-runtime/scripts/manage-turn-labels.ts
+@@ -2237,7 +2237,7 @@ function listLiveRuns(repo, workflows = TURN_WORKFLOWS) {
+ function runOutcomeFor(listing, number, sinceMs) {
+   if (!listing.read)
+     return;
+-  return runOutcomeSince(listing.ended.filter((run) => run.workflow !== VALIDATION_WORKFLOW), number, sinceMs, RUNNER_WORKFLOW2);
++  return runOutcomeSince(listing.ended.filter((run) => run.workflow !== VALIDATION_WORKFLOW), number, sinceMs, RUNNER_WORKFLOW);
+ }
+ function liveRunsFor(workflows, repo, number, ownRunId, listing) {
+   const listed = listing ?? listLiveRuns(repo, workflows);
+@@ -2258,13 +2258,14 @@ function claimLivenessOn(repo, run) {
+     claim: run > 0 ? readRunStatus(repo, run) : { read: false, why: "the claim names no run" }
+   };
+ }
+-var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", RUNNER_WORKFLOW2 = "atomaton-runner.yml", TURN_WORKFLOWS;
++var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", TURN_WORKFLOWS;
+ var init_run_status = __esm(() => {
+   init_gh();
+   init_runner_health();
+   init_patrol_restart();
++  init_shipped_workflows();
+   NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+-  TURN_WORKFLOWS = [RUNNER_WORKFLOW2, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
++  TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ });
+ 
+ // src/domain/work/addressee.ts
+@@ -5047,6 +5048,14 @@ init_agent_name();
+ init_config();
+ init_dispatch();
+ 
++// src/entrypoints/tools/lib/child-run.ts
++init_run_status();
++init_thread2();
++init_node_lock();
++init_tags();
++init_thread();
++init_shipped_workflows();
++
+ // src/entrypoints/tools/lib/launch-readiness.ts
+ init_thread_standing();
+ init_tags();
+diff --git a/.github/atomaton-runtime/scripts/merge-queue.ts b/.github/atomaton-runtime/scripts/merge-queue.ts
+index 167fb43f..b0b64f42 100644
+--- a/.github/atomaton-runtime/scripts/merge-queue.ts
++++ b/.github/atomaton-runtime/scripts/merge-queue.ts
+@@ -1012,6 +1012,25 @@ var init_patrol_restart = __esm(() => {
+   PATROL_STALL_MS = 6 * 3600000;
+ });
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW;
++var init_shipped_workflows = __esm(() => {
++  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++  RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++});
++
+ // src/adapters/github/run-status.ts
+ function runFinished(status) {
+   return status === FINISHED_STATUS;
+@@ -1238,11 +1257,12 @@ function claimLivenessOn(repo, run) {
+     claim: run > 0 ? readRunStatus(repo, run) : { read: false, why: "the claim names no run" }
+   };
+ }
+-var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", RUNNER_WORKFLOW = "atomaton-runner.yml", TURN_WORKFLOWS;
++var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", TURN_WORKFLOWS;
+ var init_run_status = __esm(() => {
+   init_gh();
+   init_runner_health();
+   init_patrol_restart();
++  init_shipped_workflows();
+   NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+   TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ });
+@@ -3289,25 +3309,6 @@ var init_declared_config = __esm(() => {
+   CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ });
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW2, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW;
+-var init_shipped_workflows = __esm(() => {
+-  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-  RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-});
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ function publishedSchema() {
+   const schema = structuredClone(CONFIG_SCHEMA);
+@@ -5216,7 +5217,7 @@ var init_removed_comment = __esm(() => {
+ 
+ // src/adapters/actions/dispatch.ts
+ function runnerWorkflow() {
+-  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW2);
++  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW);
+ }
+ function repoOf(d) {
+   return d.repo ?? resolveRepoSlug() ?? "{owner}/{repo}";
+diff --git a/.github/atomaton-runtime/scripts/notify-limit-reached.ts b/.github/atomaton-runtime/scripts/notify-limit-reached.ts
+index 1d2d31b9..93dcdf5d 100755
+--- a/.github/atomaton-runtime/scripts/notify-limit-reached.ts
++++ b/.github/atomaton-runtime/scripts/notify-limit-reached.ts
+@@ -1521,6 +1521,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1596,7 +1612,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2458,22 +2473,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/notify-new-release.ts b/.github/atomaton-runtime/scripts/notify-new-release.ts
+index 65db90fc..bc6979dc 100755
+--- a/.github/atomaton-runtime/scripts/notify-new-release.ts
++++ b/.github/atomaton-runtime/scripts/notify-new-release.ts
+@@ -1392,6 +1392,22 @@ function listComments(repo, number) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -2146,22 +2162,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/notify-pr-rejected.ts b/.github/atomaton-runtime/scripts/notify-pr-rejected.ts
+index 10e7109a..878df111 100755
+--- a/.github/atomaton-runtime/scripts/notify-pr-rejected.ts
++++ b/.github/atomaton-runtime/scripts/notify-pr-rejected.ts
+@@ -886,6 +886,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -961,7 +977,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2230,22 +2245,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/patrol-runner-health.ts b/.github/atomaton-runtime/scripts/patrol-runner-health.ts
+index 51af9fb5..49ef7488 100644
+--- a/.github/atomaton-runtime/scripts/patrol-runner-health.ts
++++ b/.github/atomaton-runtime/scripts/patrol-runner-health.ts
+@@ -868,6 +868,22 @@ function joblessRunsBody(jobless, existingBody, recovered = new Set) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+diff --git a/.github/atomaton-runtime/scripts/patrol-turns.ts b/.github/atomaton-runtime/scripts/patrol-turns.ts
+index 0c019aa3..edd12541 100755
+--- a/.github/atomaton-runtime/scripts/patrol-turns.ts
++++ b/.github/atomaton-runtime/scripts/patrol-turns.ts
+@@ -1975,6 +1975,25 @@ var init_patrol_restart = __esm(() => {
+   PATROL_STALL_MS = 6 * 3600000;
+ });
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW, PR_ENTRY_WORKFLOW = "atomaton-pr-entry.yml";
++var init_shipped_workflows = __esm(() => {
++  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++  RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++});
++
+ // src/adapters/github/run-status.ts
+ function runFinished(status) {
+   return status === FINISHED_STATUS;
+@@ -2206,11 +2225,12 @@ function claimLivenessOn(repo, run) {
+     claim: run > 0 ? readRunStatus(repo, run) : { read: false, why: "the claim names no run" }
+   };
+ }
+-var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", RUNNER_WORKFLOW = "atomaton-runner.yml", TURN_WORKFLOWS;
++var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", TURN_WORKFLOWS;
+ var init_run_status = __esm(() => {
+   init_gh();
+   init_runner_health();
+   init_patrol_restart();
++  init_shipped_workflows();
+   NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+   TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ });
+@@ -3307,25 +3327,6 @@ var init_declared_config = __esm(() => {
+   CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ });
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW2, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW, PR_ENTRY_WORKFLOW = "atomaton-pr-entry.yml";
+-var init_shipped_workflows = __esm(() => {
+-  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-  RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-});
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ function publishedSchema() {
+   const schema = structuredClone(CONFIG_SCHEMA);
+@@ -5352,7 +5353,7 @@ var init_removed_comment = __esm(() => {
+ 
+ // src/adapters/actions/dispatch.ts
+ function runnerWorkflow() {
+-  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW2);
++  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW);
+ }
+ function repoOf(d) {
+   return d.repo ?? resolveRepoSlug() ?? "{owner}/{repo}";
+@@ -8360,6 +8361,44 @@ init_addressee();
+ init_agent_name();
+ init_config();
+ init_dispatch();
++
++// src/entrypoints/tools/lib/child-run.ts
++init_run_status();
++init_thread2();
++init_node_lock();
++init_tags();
++init_thread();
++init_shipped_workflows();
++function readChildRun(repo, issue) {
++  try {
++    const entries = listComments(repo, issue).map((comment) => ({ id: comment.id, ...shapeComment(comment) }));
++    const shaped = shapedThread(entries, readers);
++    const newestAsk = shaped.comments.findLast((entry) => !entry.quoted && isRequest(entry.body, readers));
++    const launched = shaped.holder !== "person" && newestAsk !== undefined && !newestAsk.isHuman && DISPATCH_TAG.hasProse(newestAsk.body);
++    const presence = liveRunForNode(repo, issue, askingRunId(), listLiveRuns(repo, [RUNNER_WORKFLOW]));
++    if (!presence.read)
++      return { read: false, why: presence.why };
++    if (presence.live)
++      return { read: true, running: true, launched };
++    if (launched && shaped.holder === "machine") {
++      const { standing, verdict } = standingAskVerdict(repo, issue, { source: "run-infrastructure", node: presence });
++      if (standing !== undefined && !standing.claimed && !standing.answered && verdict !== "release") {
++        return { read: true, running: true, launched };
++      }
++    }
++    const claim = shaped.openClaim;
++    if (claim === undefined || claim.run <= 0)
++      return { read: true, running: false, launched };
++    const status = readRunStatus(repo, claim.run);
++    if (!status.read)
++      return { read: false, why: status.why };
++    return { read: true, running: !status.finished, launched };
++  } catch (error) {
++    return { read: false, why: error.message };
++  }
++}
++
++// src/entrypoints/tools/lib/dispatch-sub-agent.ts
+ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env.AGENT ?? "").trim()) {
+   if (!Number.isInteger(issue) || issue <= 0) {
+     throw new Error(`issue must be a positive integer, got: ${issue}`);
+@@ -8368,6 +8407,16 @@ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env
+   if (!isAgentName(name)) {
+     throw new Error(`agent must be a valid lowercase agent name, got: ${name}`);
+   }
++  const repo = process.env.GITHUB_REPOSITORY ?? "";
++  const before = readChildRun(repo, issue);
++  if (!before.read) {
++    throw new Error(`${name} was not started on #${issue}: whether a run is already working on it could not be read (${before.why}). ` + "Try the launch again after a while.");
++  }
++  if (before.running) {
++    if (before.launched)
++      return { issue, agent: name, alreadyStarted: true };
++    throw new Error(`${name} was not started on #${issue}: a run that no launch started is already working on it. ` + "Wait for that run to end.");
++  }
+   const outcome = dispatchRunner({
+     context: `${name} was to be started on sub-issue #${issue}`,
+     agent: name,
+@@ -8400,7 +8449,7 @@ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env
+   if (labelCode !== 0) {
+     console.error(`Warning: failed to add '${launchedLabel}' label to #${issue}`);
+   }
+-  return { issue, agent: name };
++  return { issue, agent: name, alreadyStarted: false };
+ }
+ 
+ // src/entrypoints/tools/lib/launch-readiness.ts
+@@ -8521,8 +8570,7 @@ Fix this on your branch, \`commit_and_push\`, then call \`launch_sub_agent\` aga
+       continue;
+     }
+     try {
+-      deps.launch(task, record.by);
+-      launched.push(task.issue);
++      (deps.launch(task, record.by) === "already-started" ? skipped : launched).push(task.issue);
+     } catch (error) {
+       failed.push(`#${task.issue}/${task.agent}: ${error.message}`);
+     }
+@@ -8591,7 +8639,8 @@ function liveDeps(repo, parent, runId) {
+       const addressee = acceptedAddressee(resolution);
+       if (addressee === undefined)
+         throw new Error(`agent must be a valid lowercase agent name, got: ${task.agent}`);
+-      dispatchSubAgent(task.issue, addressee, notify(), by);
++      if (dispatchSubAgent(task.issue, addressee, notify(), by).alreadyStarted)
++        return "already-started";
+     },
+     post: (body) => {
+       if (!commentOn(repo, parent, body))
+diff --git a/.github/atomaton-runtime/scripts/post-result-comment.ts b/.github/atomaton-runtime/scripts/post-result-comment.ts
+index 45e57afd..4eb13487 100755
+--- a/.github/atomaton-runtime/scripts/post-result-comment.ts
++++ b/.github/atomaton-runtime/scripts/post-result-comment.ts
+@@ -1560,6 +1560,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1635,7 +1651,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2654,22 +2669,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/prune-atomaton-data.ts b/.github/atomaton-runtime/scripts/prune-atomaton-data.ts
+index b240c03c..c0afd1c0 100755
+--- a/.github/atomaton-runtime/scripts/prune-atomaton-data.ts
++++ b/.github/atomaton-runtime/scripts/prune-atomaton-data.ts
+@@ -1107,6 +1107,22 @@ function listComments(repo, number) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1402,22 +1418,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/read-callees.ts b/.github/atomaton-runtime/scripts/read-callees.ts
+index bffbd959..a46a8bcd 100755
+--- a/.github/atomaton-runtime/scripts/read-callees.ts
++++ b/.github/atomaton-runtime/scripts/read-callees.ts
+@@ -1061,6 +1061,22 @@ function listComments(repo, number) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1346,22 +1362,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/reconcile-run-ending.ts b/.github/atomaton-runtime/scripts/reconcile-run-ending.ts
+index c837b296..5fbd1f07 100755
+--- a/.github/atomaton-runtime/scripts/reconcile-run-ending.ts
++++ b/.github/atomaton-runtime/scripts/reconcile-run-ending.ts
+@@ -1314,6 +1314,25 @@ var init_patrol_restart = __esm(() => {
+   PATROL_STALL_MS = 6 * 3600000;
+ });
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW;
++var init_shipped_workflows = __esm(() => {
++  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++  RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++});
++
+ // src/adapters/github/run-status.ts
+ function runFinished(status) {
+   return status === FINISHED_STATUS;
+@@ -1519,11 +1538,12 @@ function claimLivenessOn(repo, run) {
+     claim: run > 0 ? readRunStatus(repo, run) : { read: false, why: "the claim names no run" }
+   };
+ }
+-var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", RUNNER_WORKFLOW = "atomaton-runner.yml", TURN_WORKFLOWS;
++var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", TURN_WORKFLOWS;
+ var init_run_status = __esm(() => {
+   init_gh();
+   init_runner_health();
+   init_patrol_restart();
++  init_shipped_workflows();
+   NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+   TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ });
+@@ -2780,25 +2800,6 @@ var init_declared_config = __esm(() => {
+   CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ });
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW2, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW;
+-var init_shipped_workflows = __esm(() => {
+-  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-  RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-});
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ function publishedSchema() {
+   const schema = structuredClone(CONFIG_SCHEMA);
+@@ -5496,6 +5497,14 @@ init_agent_name();
+ init_config();
+ init_dispatch();
+ 
++// src/entrypoints/tools/lib/child-run.ts
++init_run_status();
++init_thread2();
++init_node_lock();
++init_tags();
++init_thread();
++init_shipped_workflows();
++
+ // src/entrypoints/tools/lib/launch-readiness.ts
+ init_thread_standing();
+ init_tags();
+diff --git a/.github/atomaton-runtime/scripts/report-cancelled-run.ts b/.github/atomaton-runtime/scripts/report-cancelled-run.ts
+index 9c85a3f9..eec419b0 100755
+--- a/.github/atomaton-runtime/scripts/report-cancelled-run.ts
++++ b/.github/atomaton-runtime/scripts/report-cancelled-run.ts
+@@ -1712,6 +1712,25 @@ var init_patrol_restart = __esm(() => {
+   PATROL_STALL_MS = 6 * 3600000;
+ });
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW;
++var init_shipped_workflows = __esm(() => {
++  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++  RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++});
++
+ // src/adapters/github/run-status.ts
+ function runFinished(status) {
+   return status === FINISHED_STATUS;
+@@ -1905,11 +1924,12 @@ function claimLivenessOn(repo, run) {
+     claim: run > 0 ? readRunStatus(repo, run) : { read: false, why: "the claim names no run" }
+   };
+ }
+-var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", RUNNER_WORKFLOW = "atomaton-runner.yml", TURN_WORKFLOWS;
++var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", TURN_WORKFLOWS;
+ var init_run_status = __esm(() => {
+   init_gh();
+   init_runner_health();
+   init_patrol_restart();
++  init_shipped_workflows();
+   NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+   TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ });
+@@ -2690,25 +2710,6 @@ var init_declared_config = __esm(() => {
+   CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ });
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW2, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW;
+-var init_shipped_workflows = __esm(() => {
+-  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-  RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-});
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ function publishedSchema() {
+   const schema = structuredClone(CONFIG_SCHEMA);
+@@ -4734,6 +4735,14 @@ init_agent_name();
+ init_config();
+ init_dispatch();
+ 
++// src/entrypoints/tools/lib/child-run.ts
++init_run_status();
++init_thread2();
++init_node_lock();
++init_tags();
++init_thread();
++init_shipped_workflows();
++
+ // src/entrypoints/tools/lib/launch-readiness.ts
+ init_thread_standing();
+ init_tags();
+diff --git a/.github/atomaton-runtime/scripts/report-config-findings.ts b/.github/atomaton-runtime/scripts/report-config-findings.ts
+index 22b59da9..4bc240fe 100755
+--- a/.github/atomaton-runtime/scripts/report-config-findings.ts
++++ b/.github/atomaton-runtime/scripts/report-config-findings.ts
+@@ -876,6 +876,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -969,7 +985,6 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2652,22 +2667,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+@@ -4280,7 +4279,7 @@ function closeAsk(opts) {
+ 
+ // src/adapters/actions/dispatch.ts
+ function runnerWorkflow() {
+-  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW2);
++  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW);
+ }
+ function repoOf(d) {
+   return d.repo ?? resolveRepoSlug() ?? "{owner}/{repo}";
+diff --git a/.github/atomaton-runtime/scripts/report-pre-claim-failure.ts b/.github/atomaton-runtime/scripts/report-pre-claim-failure.ts
+index 8acb97ee..e87fb0a3 100755
+--- a/.github/atomaton-runtime/scripts/report-pre-claim-failure.ts
++++ b/.github/atomaton-runtime/scripts/report-pre-claim-failure.ts
+@@ -1612,6 +1612,25 @@ var init_patrol_restart = __esm(() => {
+   PATROL_STALL_MS = 6 * 3600000;
+ });
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW;
++var init_shipped_workflows = __esm(() => {
++  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++  RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++});
++
+ // src/adapters/github/run-status.ts
+ function runFinished(status) {
+   return status === FINISHED_STATUS;
+@@ -1810,11 +1829,12 @@ function claimLivenessOn(repo, run) {
+     claim: run > 0 ? readRunStatus(repo, run) : { read: false, why: "the claim names no run" }
+   };
+ }
+-var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", RUNNER_WORKFLOW = "atomaton-runner.yml", TURN_WORKFLOWS;
++var FINISHED_STATUS = "completed", NO_VERDICT_CONCLUSIONS, VALIDATION_WORKFLOW = "atomaton-validate-pr.yml", TURN_WORKFLOWS;
+ var init_run_status = __esm(() => {
+   init_gh();
+   init_runner_health();
+   init_patrol_restart();
++  init_shipped_workflows();
+   NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+   TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ });
+@@ -2769,25 +2789,6 @@ var init_declared_config = __esm(() => {
+   CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ });
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW, DEFAULT_CD_WORKFLOW, RUNNER_WORKFLOW2, PR_VALIDATION_WORKFLOW, ISSUE_CLOSED_WORKFLOW, MERGE_QUEUE_WORKFLOW, UPDATE_WORKFLOW;
+-var init_shipped_workflows = __esm(() => {
+-  DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-  DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-  RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-  PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-  ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-  MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-  UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-});
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ function publishedSchema() {
+   const schema = structuredClone(CONFIG_SCHEMA);
+@@ -4576,6 +4577,14 @@ init_agent_name();
+ init_config();
+ init_dispatch();
+ 
++// src/entrypoints/tools/lib/child-run.ts
++init_run_status();
++init_thread2();
++init_node_lock();
++init_tags();
++init_thread();
++init_shipped_workflows();
++
+ // src/entrypoints/tools/lib/launch-readiness.ts
+ init_thread_standing();
+ init_tags();
+diff --git a/.github/atomaton-runtime/scripts/report-validation-failure.ts b/.github/atomaton-runtime/scripts/report-validation-failure.ts
+index 22f651f9..a4163940 100644
+--- a/.github/atomaton-runtime/scripts/report-validation-failure.ts
++++ b/.github/atomaton-runtime/scripts/report-validation-failure.ts
+@@ -1508,6 +1508,22 @@ function restartDecision(facts) {
+   return { action: "restart" };
+ }
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1583,7 +1599,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2651,22 +2666,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/request-stop.ts b/.github/atomaton-runtime/scripts/request-stop.ts
+index 0affcbfa..d39296b8 100755
+--- a/.github/atomaton-runtime/scripts/request-stop.ts
++++ b/.github/atomaton-runtime/scripts/request-stop.ts
+@@ -1206,6 +1206,22 @@ function restartDecision(facts) {
+   return { action: "restart" };
+ }
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1281,7 +1297,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2626,22 +2641,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/resolve-resume-agent.ts b/.github/atomaton-runtime/scripts/resolve-resume-agent.ts
+index d693de32..061fb5e2 100755
+--- a/.github/atomaton-runtime/scripts/resolve-resume-agent.ts
++++ b/.github/atomaton-runtime/scripts/resolve-resume-agent.ts
+@@ -1077,6 +1077,22 @@ function listComments(repo, number) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1372,22 +1388,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/resume-subtree.ts b/.github/atomaton-runtime/scripts/resume-subtree.ts
+index d5bd9d73..7195bbe2 100755
+--- a/.github/atomaton-runtime/scripts/resume-subtree.ts
++++ b/.github/atomaton-runtime/scripts/resume-subtree.ts
+@@ -2228,8 +2228,7 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW2 = "atomaton-runner.yml";
+-var TURN_WORKFLOWS = [RUNNER_WORKFLOW2, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
++var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+diff --git a/.github/atomaton-runtime/scripts/resume-waiting-issue.ts b/.github/atomaton-runtime/scripts/resume-waiting-issue.ts
+index 7a6163f1..78d14936 100755
+--- a/.github/atomaton-runtime/scripts/resume-waiting-issue.ts
++++ b/.github/atomaton-runtime/scripts/resume-waiting-issue.ts
+@@ -875,6 +875,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -968,7 +984,6 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2705,22 +2720,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+@@ -4360,7 +4359,7 @@ function closeAsk(opts) {
+ 
+ // src/adapters/actions/dispatch.ts
+ function runnerWorkflow() {
+-  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW2);
++  return dispatchableWorkflow(process.env.ATOMATON_DISPATCH_WORKFLOW || RUNNER_WORKFLOW);
+ }
+ function repoOf(d) {
+   return d.repo ?? resolveRepoSlug() ?? "{owner}/{repo}";
+diff --git a/.github/atomaton-runtime/scripts/signal-validation.ts b/.github/atomaton-runtime/scripts/signal-validation.ts
+index 2eb94828..66bdd53b 100644
+--- a/.github/atomaton-runtime/scripts/signal-validation.ts
++++ b/.github/atomaton-runtime/scripts/signal-validation.ts
+@@ -795,6 +795,22 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -837,7 +853,6 @@ function judgeRun(run, jobs, nowMs = Date.now(), queuedMinutes = QUEUED_ALERT_MI
+   return read.hasJobs ? { kind: "alive" } : { kind: "dead", why: `queued ${queuedMinutes}+ minutes with no jobs`, stranded: true };
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -1626,22 +1641,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/stop-on-close.ts b/.github/atomaton-runtime/scripts/stop-on-close.ts
+index d8acd0ce..bf3dda14 100755
+--- a/.github/atomaton-runtime/scripts/stop-on-close.ts
++++ b/.github/atomaton-runtime/scripts/stop-on-close.ts
+@@ -1593,6 +1593,22 @@ function requestFieldsOf(body, author = { isHuman: false }, repo = process.env.G
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1813,22 +1829,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/stop-on-pr-close.ts b/.github/atomaton-runtime/scripts/stop-on-pr-close.ts
+index 02827bc5..9436ee66 100755
+--- a/.github/atomaton-runtime/scripts/stop-on-pr-close.ts
++++ b/.github/atomaton-runtime/scripts/stop-on-pr-close.ts
+@@ -1119,6 +1119,22 @@ function listComments(repo, number) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -1572,22 +1588,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/update-atomaton.ts b/.github/atomaton-runtime/scripts/update-atomaton.ts
+index ce50f16c..eb8f7f06 100755
+--- a/.github/atomaton-runtime/scripts/update-atomaton.ts
++++ b/.github/atomaton-runtime/scripts/update-atomaton.ts
+@@ -1157,6 +1157,23 @@ function parseRunTitle(displayTitle) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++var PR_ENTRY_WORKFLOW = "atomaton-pr-entry.yml";
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -1199,7 +1216,6 @@ function judgeRun(run, jobs, nowMs = Date.now(), queuedMinutes = QUEUED_ALERT_MI
+   return read.hasJobs ? { kind: "alive" } : { kind: "dead", why: `queued ${queuedMinutes}+ minutes with no jobs`, stranded: true };
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -2130,23 +2146,6 @@ function readConfigDeclaration(value) {
+   };
+ }
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-var PR_ENTRY_WORKFLOW = "atomaton-pr-entry.yml";
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/scripts/validate-pull-request.ts b/.github/atomaton-runtime/scripts/validate-pull-request.ts
+index f2395a33..78683abc 100755
+--- a/.github/atomaton-runtime/scripts/validate-pull-request.ts
++++ b/.github/atomaton-runtime/scripts/validate-pull-request.ts
+@@ -2124,6 +2124,22 @@ function restartDecision(facts) {
+   return { action: "restart" };
+ }
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var FINISHED_STATUS = "completed";
+ function runFinished(status) {
+@@ -2199,7 +2215,6 @@ function validationStranded(repo, number, sinceMs, nowMs = Date.now()) {
+   return verdict.kind === "dead" && verdict.stranded;
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW = "atomaton-runner.yml";
+ var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+@@ -3322,22 +3337,6 @@ function isMergePolicy(value) {
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW2 = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/tools/mcp/atomaton.ts b/.github/atomaton-runtime/tools/mcp/atomaton.ts
+index 8c0fcf3c..2f06ac78 100755
+--- a/.github/atomaton-runtime/tools/mcp/atomaton.ts
++++ b/.github/atomaton-runtime/tools/mcp/atomaton.ts
+@@ -9820,8 +9820,7 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW2 = "atomaton-runner.yml";
+-var TURN_WORKFLOWS = [RUNNER_WORKFLOW2, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
++var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+@@ -11531,6 +11530,36 @@ function dispatchRunner(d) {
+   return "dispatched";
+ }
+ 
++// src/entrypoints/tools/lib/child-run.ts
++function readChildRun(repo, issue) {
++  try {
++    const entries = listComments(repo, issue).map((comment) => ({ id: comment.id, ...shapeComment(comment) }));
++    const shaped = shapedThread(entries, readers);
++    const newestAsk = shaped.comments.findLast((entry) => !entry.quoted && isRequest(entry.body, readers));
++    const launched = shaped.holder !== "person" && newestAsk !== undefined && !newestAsk.isHuman && DISPATCH_TAG.hasProse(newestAsk.body);
++    const presence = liveRunForNode(repo, issue, askingRunId(), listLiveRuns(repo, [RUNNER_WORKFLOW]));
++    if (!presence.read)
++      return { read: false, why: presence.why };
++    if (presence.live)
++      return { read: true, running: true, launched };
++    if (launched && shaped.holder === "machine") {
++      const { standing, verdict } = standingAskVerdict(repo, issue, { source: "run-infrastructure", node: presence });
++      if (standing !== undefined && !standing.claimed && !standing.answered && verdict !== "release") {
++        return { read: true, running: true, launched };
++      }
++    }
++    const claim = shaped.openClaim;
++    if (claim === undefined || claim.run <= 0)
++      return { read: true, running: false, launched };
++    const status = readRunStatus(repo, claim.run);
++    if (!status.read)
++      return { read: false, why: status.why };
++    return { read: true, running: !status.finished, launched };
++  } catch (error) {
++    return { read: false, why: error.message };
++  }
++}
++
+ // src/entrypoints/tools/lib/dispatch-sub-agent.ts
+ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env.AGENT ?? "").trim()) {
+   if (!Number.isInteger(issue) || issue <= 0) {
+@@ -11540,6 +11569,16 @@ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env
+   if (!isAgentName(name)) {
+     throw new Error(`agent must be a valid lowercase agent name, got: ${name}`);
+   }
++  const repo = process.env.GITHUB_REPOSITORY ?? "";
++  const before = readChildRun(repo, issue);
++  if (!before.read) {
++    throw new Error(`${name} was not started on #${issue}: whether a run is already working on it could not be read (${before.why}). ` + "Try the launch again after a while.");
++  }
++  if (before.running) {
++    if (before.launched)
++      return { issue, agent: name, alreadyStarted: true };
++    throw new Error(`${name} was not started on #${issue}: a run that no launch started is already working on it. ` + "Wait for that run to end.");
++  }
+   const outcome = dispatchRunner({
+     context: `${name} was to be started on sub-issue #${issue}`,
+     agent: name,
+@@ -11572,7 +11611,7 @@ function dispatchSubAgent(issue, agent, notify = "", dispatchedBy = (process.env
+   if (labelCode !== 0) {
+     console.error(`Warning: failed to add '${launchedLabel}' label to #${issue}`);
+   }
+-  return { issue, agent: name };
++  return { issue, agent: name, alreadyStarted: false };
+ }
+ 
+ // src/domain/work/pr-validation.ts
+@@ -23064,8 +23103,8 @@ function handleLaunchSubAgent(args) {
+       const addressee = acceptedAddressee(resolution);
+       if (addressee === undefined)
+         throw new Error(`agent must be a valid lowercase agent name, got: ${agent}`);
+-      dispatchSubAgent(issue, addressee, notify);
+-      dispatched.push(`#${issue}\u2192${agent}`);
++      const { alreadyStarted } = dispatchSubAgent(issue, addressee, notify);
++      dispatched.push(alreadyStarted ? `#${issue} (already started; ${agent} was not started again)` : `#${issue}\u2192${agent}`);
+     } catch (e) {
+       const message = e.message ?? String(e);
+       log3(`dispatchSubAgent failed for #${issue}: ${message}`);
+diff --git a/.github/atomaton-runtime/tools/mcp/github-public.ts b/.github/atomaton-runtime/tools/mcp/github-public.ts
+index 1afda5dd..4a593519 100755
+--- a/.github/atomaton-runtime/tools/mcp/github-public.ts
++++ b/.github/atomaton-runtime/tools/mcp/github-public.ts
+@@ -18852,6 +18852,22 @@ function listComments(repo, number) {
+ // src/domain/work/patrol-restart.ts
+ var PATROL_STALL_MS = 6 * 3600000;
+ 
++// src/domain/delivery/shipped-workflows.ts
++function dispatchableWorkflow(name) {
++  const trimmed = name.trim();
++  if (!trimmed) {
++    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
++  }
++  return trimmed;
++}
++var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
++var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
++var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
++var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
++var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
++var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
++var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
++
+ // src/adapters/github/run-status.ts
+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);
+ 
+@@ -19137,22 +19153,6 @@ var MERGE_POLICIES = ["auto", "manual"];
+ var PATROL_MODES = ["on", "off"];
+ var CHAIN_LABELS = ["in_progress", "waiting_for_person", "waiting_for_retry", "sub_issue", "launched"];
+ 
+-// src/domain/delivery/shipped-workflows.ts
+-function dispatchableWorkflow(name) {
+-  const trimmed = name.trim();
+-  if (!trimmed) {
+-    throw new Error("a workflow can only be dispatched by a name, and this one is empty");
+-  }
+-  return trimmed;
+-}
+-var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");
+-var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");
+-var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");
+-var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");
+-var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");
+-var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");
+-var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");
+-
+ // src/domain/delivery/deliverable-integrity.ts
+ var REQUIRED_AGENT_KEYS = [
+   { key: "on_config_finding" },
+diff --git a/.github/atomaton-runtime/tools/mcp/github.ts b/.github/atomaton-runtime/tools/mcp/github.ts
+index b1a7ed73..3dac96e4 100755
+--- a/.github/atomaton-runtime/tools/mcp/github.ts
++++ b/.github/atomaton-runtime/tools/mcp/github.ts
+@@ -21698,8 +21698,7 @@ function commitCiStranded(repo, sha, nowMs = Date.now()) {
+   });
+ }
+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-var RUNNER_WORKFLOW2 = "atomaton-runner.yml";
+-var TURN_WORKFLOWS = [RUNNER_WORKFLOW2, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
++var TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW];
+ function askingRunId() {
+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());
+   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+diff --git a/.github/workflows/atomaton-runner.yml b/.github/workflows/atomaton-runner.yml
+index 257637c2..24b4152b 100644
+--- a/.github/workflows/atomaton-runner.yml
++++ b/.github/workflows/atomaton-runner.yml
+@@ -673,6 +673,34 @@ jobs:
+           ATOMATON_EXTRAS: ${{ steps.environment-extras.outputs.names }}
+         run: |
+           bun run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts"
++      - name: Restore fonts
++        id: fonts-restore
++        timeout-minutes: 2
++        continue-on-error: true
++        with:
++          path: ${{ runner.temp }}/atomaton-fonts
++          key: atomaton-fonts-45457669adb398006c68667025eec4f2
++        uses: actions/cache/restore@v4
++      - name: Fetch fonts
++        id: fonts-fetch
++        timeout-minutes: 3
++        continue-on-error: true
++        shell: bash
++        run: |
++          bun run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/fetch-fonts.ts" --dir "${RUNNER_TEMP}/atomaton-fonts"
++      - name: Save fonts
++        timeout-minutes: 2
++        continue-on-error: true
++        with:
++          path: ${{ runner.temp }}/atomaton-fonts
++          key: atomaton-fonts-45457669adb398006c68667025eec4f2
++        uses: actions/cache/save@v4
++        if: ((steps.fonts-restore.outcome == 'success') && (steps.fonts-restore.outputs.cache-hit != 'true')) && (steps.fonts-fetch.outputs.complete == 'true')
++      - name: Install fonts
++        continue-on-error: true
++        shell: bash
++        run: |
++          bun run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/install-fonts.ts" --from "${RUNNER_TEMP}/atomaton-fonts" --session "${RUNNER_TEMP}/atomaton-run/session.json"
+       - name: Clone declared repositories
+         shell: bash
+         run: |
+diff --git a/cli/protocol.test.ts b/cli/protocol.test.ts
+index 1ad38b22..13eb4c10 100644
+--- a/cli/protocol.test.ts
++++ b/cli/protocol.test.ts
+@@ -29,7 +29,7 @@ describe("コマンドの形と印", () => {
+   });
+ 
+   it("走行中を決めるワークフローが同じ", () => {
+-    const value = (name: string) => new RegExp(`var ${name} = "([^"]+)";`).exec(guard)![1];
++    const value = (name: string) => new RegExp(`var ${name} = (?:dispatchableWorkflow\\()?"([^"]+)"`).exec(guard)![1];
+     const list = /var TURN_WORKFLOWS = \[(.*)\];/.exec(guard)![1].split(", ");
+     const workflows = list.map((entry) => (entry.startsWith('"') ? entry.slice(1, -1) : value(entry)));
+     expect(workflows.sort()).toEqual([...protocol.TURN_WORKFLOWS].sort());
