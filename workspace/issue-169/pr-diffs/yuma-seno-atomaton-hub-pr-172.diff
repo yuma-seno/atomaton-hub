@@ -1,0 +1,1717 @@
+diff --git a/src/auth/auth.test.ts b/src/auth/auth.test.ts
+index 8148596a..a6fe8515 100644
+--- a/src/auth/auth.test.ts
++++ b/src/auth/auth.test.ts
+@@ -110,6 +110,17 @@ describe("login", () => {
+     expect(states).toEqual(["signed-out", "signed-in"]);
+   });
+ 
++  it("ログイン前に開いていた画面のクエリを、戻ってきた後に戻す", async () => {
++    fetchMock.mockResolvedValueOnce(json({ clientId: "cid" })).mockResolvedValueOnce(json(tokens(1)));
++    (location as any).search = "?repo=acme/widgets&view=done&q=fix";
++    const auth = await load();
++    await auth.startLogin();
++    const state = new URL(assign.mock.calls[0][0]).searchParams.get("state");
++    (location as any).search = `?code=c1&state=${state}`;
++    await auth.completeLogin();
++    expect(decodeURIComponent(replaceState.mock.calls.at(-1)![2])).toBe("/?repo=acme/widgets&view=done&q=fix");
++  });
++
+   it("state が一致しなければ拒否し、交換しない（code は消す）", async () => {
+     session.setItem("hub.auth.pending", JSON.stringify({ state: "s1", verifier: "v1" }));
+     (location as any).search = "?code=c1&state=evil";
+diff --git a/src/ui/App.test.tsx b/src/ui/App.test.tsx
+index 13db984e..3b626201 100644
+--- a/src/ui/App.test.tsx
++++ b/src/ui/App.test.tsx
+@@ -1,360 +1,256 @@
+ // @vitest-environment jsdom
+-import { act } from "preact/test-utils";
++// ツリーの画面: タブでの区切り、木の行、検索、キー操作、ヘッダー、失敗の表示。
+ import { render } from "preact";
+-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+-import type { AuthState } from "../auth";
+-import type { Node, RepoSnapshot } from "../model/types";
+-import { App, type AuthPort } from "./App";
+-import type { RepoEntry, StoreSource, StoreState } from "./source";
++import { act } from "preact/test-utils";
++import { describe, expect, it, vi } from "vitest";
++import type { Node } from "../model/types";
++import { App } from "./App";
++import {
++  NOW, auth, button, click, compact, currentTab, demo, host, key, mount, node, only, query, repoItem, repoItemLabels,
++  repoLine, repoLines, row, rowKeys, rows, search, searchBox, settingsLink, sidebar, source, tab, tabLabels, useScreen,
++} from "./fixtures/screen";
+ import { demoSnapshots } from "./fixtures/demo";
+-
+-const NOW = 1_800_000_000_000;
+-let host: HTMLElement;
+-
+-function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnapshot | null }>, extra: Partial<StoreState> = {}): StoreSource {
+-  const state: StoreState = {
+-    partial: false,
+-    user: null,
+-    lastError: null,
+-    progress: { done: 0, total: 0 },
+-    refreshing: false,
+-    fromCache: false,
+-    lastSyncAt: NOW - 42_000,
+-    staleAfterMs: 90 * 60_000,
+-    failed: [],
+-    changed: [],
+-    ...extra,
+-    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, checkedAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
+-  };
+-  return { subscribe: () => () => {}, getState: () => state, refreshNow: vi.fn() };
+-}
+-
+-const demo = (extra: Partial<StoreState> = {}) => source(Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s }])), extra);
+-const auth = (s: AuthState = "signed-in"): AuthPort => ({ subscribe: (l) => (l(s), () => {}), login: vi.fn(), logout: vi.fn() });
+-
+-async function mount(src: StoreSource, a: AuthPort = auth(), openUrl: (u: string) => void = () => {}) {
+-  await act(() => {
+-    render(<App source={src} auth={a} clock={() => NOW} openUrl={openUrl} />, host);
+-  });
+-}
+-const key = (k: string, target: EventTarget = document.body) =>
+-  act(() => void target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
+-const text = (el: Element | null) => el?.textContent ?? "";
+-const compact = (el: Element | null) => text(el).replace(/\s+/g, " ").trim();
+-const click = (el: Element | null) => act(() => void (el as HTMLElement).click());
+-const rows = () => [...host.querySelectorAll(".row")];
+-const rowKeys = () => rows().map((r) => r.getAttribute("data-key"));
+-const row = (k: string) => host.querySelector(`.row[data-key="${k}"]`);
+-const button = (label: string) => [...host.querySelectorAll<HTMLElement>("button")].find((b) => compact(b) === label) ?? null;
+-const nav = () => host.querySelector('nav[aria-label="Repositories"]');
+-const navItems = () => [...nav()!.querySelectorAll<HTMLElement>("button")];
+-const navItem = (name: string) => navItems().find((b) => compact(b).startsWith(name)) ?? null;
+-const cardNames = () => [...host.querySelectorAll(".card")].map((c) => c.getAttribute("aria-label"));
+-const head = (repo: string) => host.querySelector(`.rh[data-key="repo:${repo}"]`);
+-const chips = (group: string) => [...host.querySelectorAll<HTMLElement>(`[aria-label="${group}"] button`)];
+-// 完全一致を先に見る。前方一致だけだと「Issues」が「Issues & PRs」に当たる。
+-const chip = (group: string, label: string) => chips(group).find((b) => compact(b) === label) ?? chips(group).find((b) => compact(b).startsWith(label)) ?? null;
+-const pressed = (group: string) => chips(group).filter((b) => b.getAttribute("aria-pressed") === "true").map(compact);
+-const faded = () => rows().filter((r) => r.classList.contains("faded")).map((r) => r.getAttribute("data-key"));
+-const toggleBranch = (k: string) => click(row(k)!.querySelector(".cv"));
+-const dialog = () => host.querySelector('[role="dialog"]');
+-const details = (k: string) => host.querySelector(`.det[data-for="${k}"]`);
+-const menuItem = async (label: string) => {
+-  await click(host.querySelector('button[aria-label="Menu"]'));
+-  await click([...host.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => text(x).startsWith(label)) ?? null);
+-};
+-
+-beforeEach(() => {
+-  host = document.createElement("div");
+-  document.body.appendChild(host);
+-  localStorage.clear();
+-  history.replaceState(null, "", "/");
+-  delete document.documentElement.dataset.theme;
+-});
+-afterEach(() => {
+-  render(null, host);
+-  host.remove();
++import type { StoreSource } from "./source";
++
++useScreen();
++
++const API = "acme/api-gateway-service";
++const W = "acme/widgets";
++const ACTIVE_ROWS = [
++  `${API}#issue9`, `${API}#issue12`,
++  `${W}#issue1`, `${W}#issue2`, `${W}#pr20`, `${W}#issue3`, `${W}#issue4`, `${W}#issue5`, `${W}#pr21`,
++  `${W}#issue40`,
++];
++const toggle = (k: string, label: "Expand" | "Collapse") => click(button(label, row(k)!));
++const more = (n: number) => button(`+ ${n} more in this tree`);
++
++describe("tabs", () => {
++  it("counts trees, not rows, and starts on Active", async () => {
++    await mount();
++    expect(tabLabels()).toEqual(["Active 4", "Needs you 2", "In progress 2", "Done 1", "All 5"]);
++    expect(currentTab()).toEqual(["Active"]);
++  });
++
++  it("Active shows every tree that still has something to do, with all of its rows, done ones included", async () => {
++    await mount();
++    expect(rowKeys()).toEqual(ACTIVE_ROWS);
++    expect(row(`${W}#issue5`)!.classList.contains("done")).toBe(true);
++    expect(row(`${W}#pr21`)!.classList.contains("done")).toBe(true);
++    expect(row(`${W}#issue1`)!.classList.contains("done")).toBe(false);
++  });
++
++  it("Done holds only the trees that are all done, and All holds every tree", async () => {
++    await mount();
++    await click(tab("Done"));
++    expect(rowKeys()).toEqual(["acme/legacy#issue7"]);
++    await click(tab("All"));
++    expect(rowKeys()).toEqual([...ACTIVE_ROWS, "acme/legacy#issue7"]);
++  });
++
++  it("a tree that is all done starts closed and can be opened; nothing inside it is removed", async () => {
++    await mount(only([node("issue", 1, "done", [node("issue", 2, "done"), node("pr", 3, "done")])]));
++    expect(rowKeys()).toEqual([]);
++    expect(compact(host.querySelector("main"))).toContain("No trees here.");
++    await click(tab("Done"));
++    expect(rowKeys()).toEqual(["acme/x#issue1"]);
++    await toggle("acme/x#issue1", "Expand");
++    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr3", "acme/x#issue2"]);
++  });
++
++  it("Needs you opens the way to the rows that need you and folds the other branches into one line", async () => {
++    await mount();
++    await click(tab("Needs you"));
++    expect(rowKeys()).toEqual([`${API}#issue9`, `${W}#issue1`, `${W}#issue2`, `${W}#pr20`]);
++    await click(more(3));
++    expect(rowKeys()).toEqual([`${API}#issue9`, `${W}#issue1`, `${W}#issue2`, `${W}#pr20`, `${W}#issue3`, `${W}#issue4`, `${W}#issue5`]);
++    expect(more(3)).toBeNull();
++  });
++
++  it("In progress does the same for the rows that are running", async () => {
++    await mount();
++    await click(tab("In progress"));
++    expect(rowKeys()).toEqual([`${API}#issue12`, `${W}#issue1`, `${W}#issue3`, `${W}#issue4`]);
++    expect(more(2)).not.toBeNull();
++  });
++
++  it("a state on a PR alone puts its tree in that state's tab", async () => {
++    await mount(only([node("issue", 1, "open", [node("pr", 2, "needs")])]));
++    expect(tabLabels()).toContain("Needs you 1");
++    await click(tab("Needs you"));
++    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr2"]);
++  });
++
++  it("says so when a tab holds nothing", async () => {
++    await mount(only([node("issue", 1, "open")]));
++    await click(tab("Needs you"));
++    expect(rows()).toEqual([]);
++    expect(compact(host.querySelector("main"))).toContain("No trees here.");
++  });
+ });
+ 
+-describe("repository navigation", () => {
+-  it("lists All first and then each repository, with how many items need you", async () => {
+-    await mount(demo());
+-    expect(compact(nav())).toContain("Repositories (3)");
+-    const items = navItems().map(compact);
+-    expect(items[0]).toMatch(/^All ?Needs you 3$/);
+-    expect(items[1]).toMatch(/^api-gateway-service ?Needs you 1$/);
+-    expect(items[2]).toMatch(/^widgets ?Needs you 2$/);
+-    expect(items[3]).toBe("legacy");
+-  });
+-
+-  it("counts from all rows, whatever the filters show", async () => {
+-    await mount(demo());
+-    await click(chip("Status", "Done"));
+-    expect(navItem("All")!.textContent).toContain("Needs you 3");
+-    expect(navItem("widgets")!.textContent).toContain("Needs you 2");
+-  });
+-
+-  it("picking a repository shows only its card, keeps the choice in the URL, and All brings the rest back", async () => {
+-    await mount(demo());
+-    expect(navItem("All")!.getAttribute("aria-current")).toBe("true");
+-    await click(navItem("widgets"));
+-    expect(cardNames()).toEqual(["acme/widgets"]);
+-    expect(navItem("widgets")!.getAttribute("aria-current")).toBe("true");
+-    expect(navItem("All")!.getAttribute("aria-current")).toBeNull();
+-    expect(decodeURIComponent(location.hash)).toBe("#repo=acme/widgets");
+-    render(null, host);
+-    await mount(demo());
+-    expect(cardNames()).toEqual(["acme/widgets"]);
+-    await click(navItem("All"));
+-    expect(cardNames()).toEqual(["acme/api-gateway-service", "acme/widgets", "acme/legacy"]);
+-    expect(location.hash).toBe("");
+-  });
+-
+-  it("opens the picked card even when nothing in it needs you, without unfolding the rows inside like a filter does", async () => {
+-    await mount(demo());
+-    await click(navItem("legacy"));
+-    expect(row("acme/legacy#issue7")).not.toBeNull();
+-    await click(navItem("widgets"));
+-    expect(row("acme/widgets#issue5")).not.toBeNull();
+-    expect(row("acme/widgets#pr21")).toBeNull();
+-  });
+-
+-  it("picking a repository with no Issues still shows its card and + Issue, unless a condition is on", async () => {
+-    const empty: RepoSnapshot = { version: 1, repo: "acme/empty", source: "data.json", fetchedAt: NOW, roots: [] };
+-    await mount(source({ "acme/empty": { snapshot: empty } }));
+-    await click(navItem("empty"));
+-    expect(cardNames()).toEqual(["acme/empty"]);
+-    expect(head("acme/empty")!.querySelector("a")!.getAttribute("href")).toBe("https://github.com/acme/empty/issues/new");
+-    await click(chip("Filters", "Hide done"));
+-    expect(cardNames()).toEqual([]);
+-  });
+-
+-  it("on a narrow screen it opens from the header button, names the current choice, and closes on a pick or Esc", async () => {
+-    await mount(demo());
++describe("repositories", () => {
++  it("the sidebar counts the trees that need you, whatever the tab and search show", async () => {
++    await mount();
++    const counted = ["All 2", "api-gateway-service 1", "widgets 1", "legacy"];
++    expect(repoItemLabels()).toEqual(counted);
++    await click(tab("Done"));
++    await search("zzzz");
++    expect(repoItemLabels()).toEqual(counted);
++  });
++
++  it("picking a repository keeps the tab and counts only its trees", async () => {
++    await mount();
++    await click(tab("Needs you"));
++    await click(repoItem("widgets"));
++    expect(currentTab()).toEqual(["Needs you"]);
++    expect(repoLines()).toEqual([W]);
++    expect(tabLabels()).toEqual(["Active 2", "Needs you 1", "In progress 1", "Done 0", "All 2"]);
++    await click(repoItem("All"));
++    expect(repoLines()).toEqual([API, W]);
++  });
++
++  it("each repository is one line with its full name and a link to a new issue", async () => {
++    await mount();
++    expect(repoLines()).toEqual([API, W]);
++    expect(compact(repoLine(W))).toContain(W);
++    const link = button(`New Issue in ${W}`) as HTMLAnchorElement;
++    expect(link.getAttribute("href")).toBe(`https://github.com/${W}/issues/new`);
++    expect(link.target).toBe("_blank");
++    expect(link.rel).toContain("noopener");
++  });
++
++  it("on a narrow screen the sidebar, Settings included, opens from the header and closes on a pick or Esc", async () => {
++    await mount();
+     const opener = () => host.querySelector<HTMLElement>('header button[aria-label="Repositories"]')!;
+-    const where = () => compact(host.querySelector("header .where"));
+     expect(opener().getAttribute("aria-expanded")).toBe("false");
+-    expect(where()).toBe("All");
+     await click(opener());
+     expect(opener().getAttribute("aria-expanded")).toBe("true");
+-    await click(navItem("widgets"));
++    expect(settingsLink()).toBeDefined();
++    await click(repoItem("widgets"));
+     expect(opener().getAttribute("aria-expanded")).toBe("false");
+-    expect(where()).toBe("widgets");
+     await click(opener());
+     await key("Escape");
+     expect(opener().getAttribute("aria-expanded")).toBe("false");
+-    expect(where()).toBe("widgets");
+   });
+ });
+ 
+-describe("repository cards", () => {
+-  it("one card per repository, open when something needs you and folded otherwise", async () => {
+-    await mount(demo());
+-    expect(cardNames()).toEqual(["acme/api-gateway-service", "acme/widgets", "acme/legacy"]);
+-    expect(row("acme/widgets#issue1")).not.toBeNull();
+-    expect(row("acme/legacy#issue7")).toBeNull();
+-  });
+-
+-  it("the heading shows what needs you, what is running, and the number of rows", async () => {
+-    await mount(demo());
+-    const w = head("acme/widgets")!;
+-    expect(compact(w.querySelector(".pls"))).toMatch(/^Needs you 2 ?In progress 2$/);
+-    expect(compact(w.querySelector(".cnt"))).toBe("8 items");
+-    expect(compact(head("acme/legacy")!.querySelector(".cnt"))).toBe("1 item");
+-  });
+-
+-  it.each([
+-    ["Status", "Needs you"],
+-    ["Status", "In progress"],
+-    ["Status", "Done"],
+-    ["Type", "PRs"],
+-    ["Filters", "Hide done"],
+-  ])("while filtering by %s %s, each heading counts the rows its card shows", async (group, label) => {
+-    await mount(demo());
+-    await click(chip(group, label));
+-    const cards = [...host.querySelectorAll(".card")];
+-    expect(cards.length).toBeGreaterThan(0);
+-    for (const card of cards) {
+-      const shown = card.querySelectorAll(".row");
+-      expect(compact(card.querySelector(".cnt"))).toBe(`${shown.length} ${shown.length === 1 ? "item" : "items"}`);
+-      for (const [word, state] of [["Needs you", "needs"], ["In progress", "running"]]) {
+-        const n = card.querySelectorAll(`.row.${state}`).length;
+-        const pill = [...card.querySelectorAll(".pl")].map(compact).find((t) => t.startsWith(word));
+-        expect(pill).toBe(n ? `${word} ${n}` : undefined);
+-      }
+-    }
+-  });
+-
+-  it("while filtering, folding rows away lowers the heading's count, and clearing restores the totals", async () => {
+-    await mount(demo());
+-    const cnt = () => compact(head("acme/widgets")!.querySelector(".cnt"));
+-    await click(chip("Status", "Needs you"));
+-    expect(cnt()).toBe("3 items");
+-    await click(row("acme/widgets#issue1")!.querySelector(".cv"));
+-    expect(cnt()).toBe("1 item");
+-    await click(chip("Status", "All"));
+-    expect(cnt()).toBe("8 items");
+-  });
+-
+-  it("the triangle folds and unfolds a card, also while a filter is on", async () => {
+-    await mount(demo());
+-    const chevron = () => head("acme/widgets")!.querySelector(".cv");
+-    await click(chevron());
+-    expect(row("acme/widgets#issue1")).toBeNull();
+-    await click(chevron());
+-    expect(row("acme/widgets#issue1")).not.toBeNull();
+-    await click(chip("Status", "Needs you"));
+-    await click(chevron());
+-    expect(row("acme/widgets#issue1")).toBeNull();
+-  });
+-
+-  it("the heading ends with an + Issue link to GitHub", async () => {
+-    await mount(demo());
+-    for (const repo of ["acme/api-gateway-service", "acme/widgets", "acme/legacy"]) {
+-      const link = head(repo)!.lastElementChild!;
+-      expect(compact(link)).toBe("+ Issue");
+-      expect(link.getAttribute("href")).toBe(`https://github.com/${repo}/issues/new`);
+-    }
++describe("search", () => {
++  it("shows only the trees of the current tab that match, and counts them", async () => {
++    await mount();
++    await search("threshold");
++    expect(rowKeys()).toEqual([`${API}#issue9`]);
++    expect(repoLines()).toEqual([API]);
++    expect(tabLabels()).toEqual(["Active 1", "Needs you 1", "In progress 0", "Done 0", "All 1"]);
++    expect(currentTab()).toEqual(["Active"]);
++  });
++
++  it("opens the way to the matching row and folds the rest", async () => {
++    await mount();
++    await search("#21");
++    expect(rowKeys()).toEqual([`${W}#issue1`, `${W}#issue5`, `${W}#pr21`]);
++    expect(more(3)).not.toBeNull();
++  });
++
++  it("matches the agent and the author too, and every word has to match", async () => {
++    await mount();
++    await search("carol threshold");
++    expect(rowKeys()).toEqual([`${API}#issue9`]);
++    await search("carol readme");
++    expect(rows()).toEqual([]);
++  });
++
++  it("tells how many matching trees are outside the tab, and Show all goes there", async () => {
++    await mount();
++    await search("migration");
++    expect(rows()).toEqual([]);
++    expect(compact(host.querySelector("main"))).toMatch(/1 matching tree(s|\(s\))? outside this view/);
++    await click(button("Show all"));
++    expect(currentTab()).toEqual(["All"]);
++    expect(rowKeys()).toEqual(["acme/legacy#issue7"]);
++    expect(compact(host.querySelector("main"))).not.toContain("outside this view");
+   });
+ });
+ 
+-describe("filters", () => {
+-  it("starts on All, with a count on each status taken from the rows", async () => {
+-    await mount(demo());
+-    expect(chips("Status").map(compact)).toEqual(["All 11", "Needs you 3", "In progress 3", "Open 2", "Done 3"]);
+-    expect(pressed("Status")).toEqual(["All 11"]);
+-    expect(chips("Type").map(compact)).toEqual(["Issues & PRs", "Issues", "PRs"]);
+-    expect(pressed("Type")).toEqual(["Issues & PRs"]);
+-    expect(chip("Filters", "Hide done")!.getAttribute("aria-pressed")).toBe("false");
+-  });
+-
+-  it("the status filter keeps matching rows and shows their parents faded", async () => {
+-    await mount(demo());
+-    await click(chip("Status", "In progress"));
+-    expect(rowKeys()).toEqual(["acme/api-gateway-service#issue12", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
+-    expect(faded()).toEqual(["acme/widgets#issue1"]);
+-    await click(button("Clear"));
+-    expect(faded()).toEqual([]);
+-  });
+-
+-  it("PRs shows every PR, unfolding the parents that hid them", async () => {
+-    await mount(demo());
+-    await click(chip("Type", "PRs"));
+-    expect(rowKeys()).toEqual(["acme/widgets#issue1", "acme/widgets#issue2", "acme/widgets#pr20", "acme/widgets#issue5", "acme/widgets#pr21"]);
+-    expect(faded()).toEqual(["acme/widgets#issue1", "acme/widgets#issue2", "acme/widgets#issue5"]);
+-  });
+-
+-  it("Issues leaves out PRs and unfolds the rest", async () => {
+-    await mount(demo());
+-    await click(chip("Type", "Issues"));
+-    expect(rows().filter((r) => r.classList.contains("pr-row"))).toEqual([]);
+-    expect(row("acme/legacy#issue7")).not.toBeNull();
+-  });
+-
+-  it("Hide done removes finished rows, unfolds the rest, and toggles back", async () => {
+-    await mount(demo());
+-    await click(chip("Filters", "Hide done"));
+-    expect(row("acme/widgets#issue5")).toBeNull();
+-    expect(row("acme/widgets#issue4")).not.toBeNull();
+-    expect(row("acme/widgets#issue40")).not.toBeNull();
+-    expect(cardNames()).toEqual(["acme/api-gateway-service", "acme/widgets"]);
+-    await click(chip("Filters", "Hide done"));
+-    expect(cardNames()).toContain("acme/legacy");
+-  });
+-
+-  it("Clear and Esc reset the type and Hide done too", async () => {
+-    await mount(demo());
+-    for (const reset of [() => click(button("Clear")), () => key("Escape")]) {
+-      await click(chip("Type", "PRs"));
+-      await click(chip("Filters", "Hide done"));
+-      await reset();
+-      expect(pressed("Type")).toEqual(["Issues & PRs"]);
+-      expect(chip("Filters", "Hide done")!.getAttribute("aria-pressed")).toBe("false");
+-    }
++describe("tree rows", () => {
++  it("a PR is its own row under its Issue, above the child Issues, with the PR tag before the title", async () => {
++    await mount(only([node("issue", 1, "open", [node("issue", 2, "needs"), node("pr", 3, "open")])]));
++    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr3", "acme/x#issue2"]);
++    const pr = row("acme/x#pr3")!;
++    const tag = pr.querySelector(".prt")!;
++    expect(compact(tag)).toBe("PR");
++    expect(tag.compareDocumentPosition(pr.querySelector(".t")!)).toBe(window.Node.DOCUMENT_POSITION_FOLLOWING);
++    expect(row("acme/x#issue2")!.querySelector(".prt")).toBeNull();
+   });
+ 
+-  it("search narrows the tree, writes the hash and restores from it", async () => {
+-    await mount(demo());
+-    const input = host.querySelector<HTMLInputElement>('input[name="q"]')!;
+-    await act(() => {
+-      input.value = "threshold";
+-      input.dispatchEvent(new Event("input", { bubbles: true }));
+-    });
+-    expect(rowKeys()).toEqual(["acme/api-gateway-service#issue9"]);
+-    expect(location.hash).toBe("#q=threshold");
+-    render(null, host);
+-    await mount(demo());
+-    expect(rowKeys()).toEqual(["acme/api-gateway-service#issue9"]);
++  it.each([
++    ["needs", "Needs you"],
++    ["running", "In progress"],
++    ["open", "Open"],
++    ["done", "Done"],
++  ] as const)("shows a %s PR and Issue with their own state, not their children's", async (state, word) => {
++    const other = state === "open" ? "needs" : "open";
++    await mount(only([node("issue", 1, other, [node("issue", 2, state, [node("issue", 4, other)]), node("pr", 3, state)])]));
++    for (const k of ["acme/x#issue2", "acme/x#pr3"]) expect(row(k)!.querySelector(`[aria-label="${word}"]`)).not.toBeNull();
+   });
+-});
+ 
+-describe("tree", () => {
+-  it("marks each row's state with a word and an icon", async () => {
+-    await mount(demo());
+-    expect(text(row("acme/widgets#issue2")!.querySelector(".st"))).toBe("Needs you");
+-    expect(row("acme/widgets#issue2")!.querySelector("svg")).not.toBeNull();
++  it("spells out Needs you on the row itself", async () => {
++    await mount();
++    expect(compact(row(`${W}#issue2`))).toContain("Needs you");
++    expect(compact(row(`${W}#issue1`))).not.toContain("Needs you");
+   });
+ 
+-  it("opens only the branches that contain needs; the rest are folded with a summary", async () => {
+-    await mount(demo());
+-    expect(row("acme/widgets#pr21")).toBeNull();
+-    expect(compact(row("acme/widgets#issue5")!.querySelector(".nt"))).toBe("1 PR");
+-    expect(row("acme/widgets#pr20")).not.toBeNull();
++  it("starts with the title, followed by the number", async () => {
++    await mount();
++    expect(compact(row(`${W}#issue2`))).toMatch(/^Child waiting for a decision ?#2/);
+   });
+ 
+-  it("a parent says how many of its sub-issues are done, open or folded", async () => {
+-    await mount(demo());
+-    expect(compact(row("acme/widgets#issue1")!.querySelector(".nt"))).toContain("1/4 done");
+-    await toggleBranch("acme/widgets#issue1");
+-    expect(row("acme/widgets#issue2")).toBeNull();
+-    expect(compact(row("acme/widgets#issue1")!.querySelector(".nt"))).toContain("1/4 done");
+-    expect(dialog()).toBeNull();
+-    await toggleBranch("acme/widgets#issue1");
+-    expect(row("acme/widgets#issue2")).not.toBeNull();
++  it("the title is a link to GitHub in a new tab", async () => {
++    await mount();
++    const title = row(`${W}#pr20`)!.querySelector<HTMLAnchorElement>("a.t")!;
++    expect(title.textContent).toBe("Fix for 2");
++    expect(title.getAttribute("href")).toBe("https://github.com/acme/widgets/pull/20");
++    expect(title.target).toBe("_blank");
++    expect(title.rel.split(" ")).toContain("noopener");
+   });
+ 
+-  it("marks changed rows only", async () => {
+-    await mount(demo({ changed: ["acme/widgets#2"] }));
+-    expect(row("acme/widgets#issue2")!.querySelector(".changed")).not.toBeNull();
+-    expect(host.querySelectorAll(".changed").length).toBe(1);
++  it("clicking a row adds nothing and removes nothing", async () => {
++    await mount();
++    await click(row(`${W}#issue1`));
++    expect(rowKeys()).toEqual(ACTIVE_ROWS);
++    expect(compact(host.querySelector("main"))).not.toContain("Opened by");
+   });
+-});
+ 
+-describe("PR rows", () => {
+-  it("are folded by default; only a PR that needs you (or has a child that does) is shown", async () => {
+-    await mount(demo());
+-    expect(row("acme/widgets#pr20")).not.toBeNull();
+-    expect(row("acme/widgets#pr21")).toBeNull();
+-    expect(row("acme/widgets#pr20")!.classList.contains("pr-row")).toBe(true);
+-    expect(row("acme/widgets#pr20")!.querySelector(".prt")).not.toBeNull();
++  it("a parent counts its child Issues only, open or closed", async () => {
++    await mount();
++    expect(compact(row(`${W}#issue1`))).toContain("1/4");
++    expect(compact(row(`${W}#issue2`))).not.toMatch(/\d\/\d/);
++    await toggle(`${W}#issue1`, "Collapse");
++    expect(row(`${W}#issue2`)).toBeNull();
++    expect(compact(row(`${W}#issue1`))).toContain("1/4");
++    await toggle(`${W}#issue1`, "Expand");
++    expect(row(`${W}#issue2`)).not.toBeNull();
+   });
+ 
+-  it("a PR row carries its PR label after the title", async () => {
+-    await mount(demo());
+-    const pr = row("acme/widgets#pr20")!;
+-    const order = pr.querySelector(".t")!.compareDocumentPosition(pr.querySelector(".prt")!);
+-    expect(order).toBe(window.Node.DOCUMENT_POSITION_FOLLOWING);
++  it("names the agent only while it is working", async () => {
++    await mount();
++    expect(compact(row(`${W}#issue3`))).toContain("engineer working");
++    expect(compact(row(`${W}#issue4`))).not.toContain("engineer");
+   });
+ 
+-  it("the folded count is a purple PR label on the parent row", async () => {
+-    await mount(demo());
+-    const label = row("acme/widgets#issue5")!.querySelector(".nt .prt");
+-    expect(compact(label)).toBe("1 PR");
++  it("colours the age once an unfinished row is more than a day old", async () => {
++    const H = 3_600_000;
++    const at = (number: number, state: Node["state"], age: number) => node("issue", number, state, [], { updatedAt: NOW - age });
++    await mount(only([at(1, "needs", 24 * H), at(2, "needs", 24 * H + 1), node("issue", 3, "open", [at(4, "done", 48 * H)])]));
++    const old = (n: number) => row(`acme/x#issue${n}`)!.querySelector(".ag")!.classList.contains("old");
++    expect([old(1), old(2), old(4)]).toEqual([false, true, false]);
+   });
+ 
+-  it("an open parent with hidden PRs offers a label that shows them, and it can hide them again", async () => {
+-    await mount(demo());
+-    await click(row("acme/widgets#issue5")!.querySelector(".cv"));
+-    expect(row("acme/widgets#pr21")).toBeNull();
+-    await click(row("acme/widgets#issue5")!.querySelector(".prb"));
+-    expect(row("acme/widgets#pr21")).not.toBeNull();
+-    await click(row("acme/widgets#issue5")!.querySelector(".prb"));
+-    expect(row("acme/widgets#pr21")).toBeNull();
++  it("marks changed rows only", async () => {
++    await mount(demo({ changed: [`${W}#2`] }));
++    expect(row(`${W}#issue2`)!.querySelector(".changed")).not.toBeNull();
++    expect(host.querySelectorAll(".changed").length).toBe(1);
+   });
+ 
+-});
+-
+-describe("opening and closing", () => {
+   it("what you opened or closed by hand survives a refresh swap", async () => {
+     const snaps = demoSnapshots(NOW);
+     const build = (fetchedAt: number) => source(Object.fromEntries(snaps.map((s) => [s.repo, { snapshot: { ...s, fetchedAt } }])));
+@@ -362,143 +258,57 @@ describe("opening and closing", () => {
+     const listeners = new Set<() => void>();
+     const src: StoreSource = { subscribe: (l) => (listeners.add(l), () => listeners.delete(l)), getState: () => current.getState(), refreshNow: vi.fn() };
+     await mount(src);
+-    await toggleBranch("acme/widgets#issue5");
+-    await click(row("acme/widgets#issue5")!.querySelector(".prb"));
+-    await toggleBranch("acme/widgets#issue1");
++    await toggle(`${W}#issue5`, "Collapse");
+     current = build(NOW + 1);
+     await act(() => listeners.forEach((l) => l()));
+-    expect(row("acme/widgets#issue2")).toBeNull();
+-    await toggleBranch("acme/widgets#issue1");
+-    expect(row("acme/widgets#pr21")).not.toBeNull();
+-  });
+-});
+-
+-describe("notification bell", () => {
+-  it("shows an icon, not the word", async () => {
+-    await mount(demo());
+-    const bell = host.querySelector(".bell")!;
+-    expect(bell.querySelector("svg")).not.toBeNull();
+-    expect(compact(bell)).not.toContain("Bell");
+-  });
+-});
+-
+-describe("row accordion", () => {
+-  it("clicking a row opens its details in place, without a dialog, and clicking again closes them", async () => {
+-    await mount(demo());
+-    await toggleBranch("acme/widgets#issue1");
+-    expect(details("acme/widgets#issue1")).toBeNull();
+-    await click(row("acme/widgets#issue1"));
+-    expect(dialog()).toBeNull();
+-    expect(details("acme/widgets#issue1")).not.toBeNull();
+-    expect(row("acme/widgets#issue1")!.getAttribute("aria-expanded")).toBe("true");
+-    await click(row("acme/widgets#issue1"));
+-    expect(details("acme/widgets#issue1")).toBeNull();
+-    expect(row("acme/widgets#issue2")).toBeNull();
+-  });
+-
+-  it("shows the progress, sub-issues, pull requests and last update", async () => {
+-    await mount(demo());
+-    await toggleBranch("acme/widgets#issue1");
+-    await click(row("acme/widgets#issue1"));
+-    expect(text(details("acme/widgets#issue1"))).toContain("1 of 4 sub-issues done");
+-    expect(text(details("acme/widgets#issue1"))).toContain("Updated 6h ago");
+-    expect(row("acme/widgets#issue5")).not.toBeNull();
+-    await click(row("acme/widgets#issue5"));
+-    expect(row("acme/widgets#pr21")).not.toBeNull();
+-    await click(row("acme/widgets#issue5"));
+-    expect(row("acme/widgets#pr21")).toBeNull();
+-  });
+-
+-  it("says why an item needs you, who opened it and who commented", async () => {
+-    await mount(demo());
+-    await click(row("acme/widgets#issue2"));
+-    const d = text(details("acme/widgets#issue2"));
+-    expect(d).toContain("This issue is waiting for your input. 1 item below also needs you.");
+-    expect(d).toContain("Opened by @alice");
+-  });
+-
+-  it("the title is a link that opens GitHub in a new tab and leaves the row as it was", async () => {
+-    await mount(demo());
+-    const title = row("acme/widgets#pr20")!.querySelector<HTMLAnchorElement>("a.t")!;
+-    expect(title.textContent).toBe("Fix for 2");
+-    expect(title.getAttribute("href")).toBe("https://github.com/acme/widgets/pull/20");
+-    expect(title.target).toBe("_blank");
+-    expect(title.rel.split(" ")).toContain("noopener");
+-    title.addEventListener("click", (e) => e.preventDefault()); // jsdom は遷移できない
+-    await click(title);
+-    expect(details("acme/widgets#pr20")).toBeNull();
+-    expect(row("acme/widgets#issue2")!.querySelector("a.t")!.getAttribute("href")).toBe("https://github.com/acme/widgets/issues/2");
+-  });
+-});
+-
+-describe("row contents", () => {
+-  it("starts with the number, before the title", async () => {
+-    await mount(demo());
+-    expect(compact(row("acme/widgets#issue2"))).toMatch(/^#2Child waiting for a decision/);
+-    expect(compact(row("acme/widgets#pr20"))).toMatch(/^#20Fix for 2/);
+-  });
+-
+-  it("names the agent only while it is working", async () => {
+-    await mount(demo());
+-    expect(text(row("acme/widgets#issue3"))).toContain("engineer working");
+-    expect(text(row("acme/widgets#issue4"))).not.toContain("engineer");
+-    expect(text(row("acme/widgets#pr20"))).not.toContain("engineer");
+-    await click(row("acme/widgets#issue4"));
+-    expect(text(details("acme/widgets#issue4"))).not.toContain("engineer");
+-    await click(row("acme/widgets#issue3"));
+-    expect(text(details("acme/widgets#issue3"))).toContain("Agent: engineer");
+-  });
+-
+-  it("colours the date red once the last update is more than a day old", async () => {
+-    const H = 3_600_000;
+-    const at = (number: number, ageMs: number): Node => ({
+-      kind: "issue", number, title: `t${number}`, state: "needs", updatedAt: NOW - ageMs, author: null, agent: null, agentLive: false, commenters: [], children: [],
+-    });
+-    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [at(1, 24 * H), at(2, 24 * H + 1)] };
+-    await mount(source({ "acme/x": { snapshot: snap } }));
+-    const age = (n: number) => row(`acme/x#issue${n}`)!.querySelector(".ag")!;
+-    expect(age(1).classList.contains("old")).toBe(false);
+-    expect(age(2).classList.contains("old")).toBe(true);
+-    await click(row("acme/x#issue2"));
+-    expect(compact(details("acme/x#issue2")!.querySelector(".old"))).toBe("Updated 1d ago");
++    expect(row(`${W}#issue5`)).not.toBeNull();
++    expect(row(`${W}#pr21`)).toBeNull();
+   });
+ });
+ 
+ describe("keyboard", () => {
+-  it("j/k move the selection, Enter opens and closes the selected row", async () => {
+-    await mount(demo());
++  const selected = () => host.querySelector(".selected")?.getAttribute("data-key");
++
++  it("j/k move over the rows and Enter opens the selected one on GitHub", async () => {
++    const opened: string[] = [];
++    await mount(demo(), auth(), (u) => opened.push(u));
+     await key("j");
+-    expect(host.querySelector(".selected")!.getAttribute("data-key")).toBe("repo:acme/api-gateway-service");
++    expect(selected()).toBe(`${API}#issue9`);
++    await key("j");
++    await key("k");
+     await key("j");
+     await key("Enter");
+-    expect(details("acme/api-gateway-service#issue9")).not.toBeNull();
+-    await key("Enter");
+-    expect(details("acme/api-gateway-service#issue9")).toBeNull();
++    expect(opened).toEqual(["https://github.com/acme/api-gateway-service/issues/12"]);
+   });
+ 
+   it("h and l collapse and expand the selected branch", async () => {
+-    await mount(demo());
+-    await click(host.querySelector('.rh[data-key="repo:acme/widgets"]'));
+-    expect(row("acme/widgets#issue1")).toBeNull();
+-    for (let i = 0; i < 4; i++) await key("j");
+-    expect(host.querySelector(".selected")!.getAttribute("data-key")).toBe("repo:acme/widgets");
+-    await key("l");
+-    expect(row("acme/widgets#issue1")).not.toBeNull();
++    await mount();
++    for (let i = 0; i < 3; i++) await key("j");
++    expect(selected()).toBe(`${W}#issue1`);
+     await key("h");
+-    expect(row("acme/widgets#issue1")).toBeNull();
++    expect(row(`${W}#issue2`)).toBeNull();
++    await key("l");
++    expect(row(`${W}#issue2`)).not.toBeNull();
+   });
+ 
+-  it("/ focuses search and typing there does not trigger shortcuts", async () => {
+-    await mount(demo());
++  it("/ focuses the search box in the header, and typing there does not trigger shortcuts", async () => {
++    await mount();
+     await key("/");
+-    const input = host.querySelector<HTMLInputElement>('input[name="q"]')!;
+-    expect(document.activeElement).toBe(input);
+-    await key("t", input);
++    expect(document.activeElement).toBe(searchBox());
++    await key("t", searchBox());
+     expect(document.documentElement.dataset.theme).toBeUndefined();
+   });
+ 
++  it("Esc clears the search and leaves the tab and the repository", async () => {
++    history.replaceState(null, "", "/?repo=acme/widgets&view=needs&q=decision");
++    await mount();
++    await key("Escape", searchBox());
++    expect(searchBox().value).toBe("");
++    expect(query()).toBe("?repo=acme/widgets&view=needs");
++  });
++
+   it("t cycles the theme and remembers it", async () => {
+-    await mount(demo());
++    await mount();
+     await key("t");
+     expect(document.documentElement.dataset.theme).toBe("dark");
+     expect(localStorage.getItem("hub.theme")).toBe("dark");
+@@ -509,14 +319,8 @@ describe("keyboard", () => {
+     expect(localStorage.getItem("hub.theme")).toBeNull();
+   });
+ 
+-  it("the theme can also be changed from the menu", async () => {
+-    await mount(demo());
+-    await menuItem("Theme: Auto");
+-    expect(document.documentElement.dataset.theme).toBe("dark");
+-  });
+-
+   it("? opens help and Esc closes it", async () => {
+-    await mount(demo());
++    await mount();
+     await key("?");
+     expect(host.querySelector('[role="dialog"][aria-label="Keyboard shortcuts"]')).not.toBeNull();
+     await key("Escape");
+@@ -525,87 +329,48 @@ describe("keyboard", () => {
+ });
+ 
+ describe("header and loading", () => {
+-  const upd = () => compact(host.querySelector("header .upd"));
+-
+-  it("shows when the data was last updated", async () => {
+-    await mount(demo({ lastSyncAt: NOW - 3 * 60_000 }));
+-    expect(upd()).toBe("Last updated 3m ago");
+-  });
+-
+-  it("names the repositories the sync has stopped checking, and only those", async () => {
+-    const [a, b] = demoSnapshots(NOW);
+-    await mount(source({ [a.repo]: { snapshot: a }, [b.repo]: { snapshot: b, checkedAt: NOW - 3 * 3_600_000 } }, { lastSyncAt: NOW - 3 * 3_600_000 }));
+-    expect(upd()).toBe("Last updated 3h ago");
+-    const warn = host.querySelector<HTMLElement>("header .stale")!;
+-    expect(compact(warn)).toBe("⚠ 1 not synced");
+-    expect(warn.getAttribute("aria-label")).toContain(b.repo);
+-    expect(warn.getAttribute("aria-label")).not.toContain(a.repo);
+-    await click(warn);
+-    const li = (repo: string) => [...host.querySelectorAll(".repo-list li")].find((x) => text(x).includes(repo))!;
+-    expect(text(li(b.repo))).toContain("Not synced: last checked 3h ago");
+-    expect(li(b.repo).getAttribute("data-status")).toBe("stale");
+-    expect(li(a.repo).getAttribute("data-status")).toBe("ok");
+-  });
+-
+-  it("does not flag a repository the sync checked within the usual interval", async () => {
+-    const [a] = demoSnapshots(NOW);
+-    await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 60 * 60_000 } }));
+-    expect(host.querySelector("header .stale")).toBeNull();
+-  });
+-
+-  it("waits as long as the Worker says one round over all repositories takes", async () => {
+-    const [a] = demoSnapshots(NOW);
+-    await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 3 * 3_600_000 } }, { staleAfterMs: 4 * 3_600_000 }));
+-    expect(host.querySelector("header .stale")).toBeNull();
++  it("has the search box, and on the right only the bell and New issue", async () => {
++    await mount();
++    const header = host.querySelector("header")!;
++    expect([...header.querySelectorAll("button, a")].map((b) => b.getAttribute("aria-label") ?? compact(b))).toEqual(["Repositories", "Notifications, 0 unread", "New issue"]);
++    expect(searchBox()).not.toBeNull();
++    expect(compact(header)).not.toMatch(/updated|ago|Saved|Updating/i);
+   });
+ 
+-  it("while the saved list is shown, says when it was saved and that it is being checked", async () => {
++  it("shows the saved list while it is being checked, without a skeleton", async () => {
+     await mount(demo({ fromCache: true, refreshing: true, progress: { done: 3, total: 7 } }));
+-    expect(upd()).toMatch(/^Saved \d{1,2}:\d{2} · checking for updates$/);
+-    expect(row("acme/widgets#issue2")).not.toBeNull();
+-    expect(host.querySelector(".skeleton, .empty")).toBeNull();
+-  });
+-
+-  it("shows progress while refreshing", async () => {
+-    await mount(demo({ refreshing: true, progress: { done: 3, total: 7 } }));
+-    expect(upd()).toBe("Updating 3/7");
+-  });
+-
+-  it("keeps only the repository list, bell, New Issue and menu buttons, with fetch status in the menu only", async () => {
+-    await mount(demo());
+-    expect(host.querySelector("header .fail-badge, .repo-list")).toBeNull();
+-    expect([...host.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Repositories", "Notifications, 0 unread", "New Issue", "Menu"]);
++    expect(row(`${W}#issue2`)).not.toBeNull();
++    expect(host.querySelector(".skeleton")).toBeNull();
+   });
+ 
+   it("without a cache, shows only a skeleton and the progress", async () => {
+     await mount(source({}, { refreshing: true, progress: { done: 1, total: 4 } }));
+     expect(compact(host.querySelector(".skeleton"))).toContain("Loading 1/4");
+-    expect(nav()).toBeNull();
+-    expect(host.querySelector(".card")).toBeNull();
++    expect(sidebar()).toBeNull();
++    expect(rows()).toEqual([]);
+   });
+ });
+ 
+ describe("fetch failures", () => {
+-  const failing = (n: number) => {
+-    const snaps = demoSnapshots(NOW);
+-    const repos = Object.fromEntries(snaps.map((s, i) => [s.repo, i < n ? { snapshot: s, lastSuccessAt: NOW - 3 * 60_000, lastError: "boom" } : { snapshot: s }]));
+-    return source(repos, { failed: snaps.slice(0, n).map((s) => s.repo) });
+-  };
++  const [a, b] = demoSnapshots(NOW);
+ 
+-  it("shows the previous data with its age, and details in the menu's fetch status", async () => {
+-    await mount(failing(1));
+-    expect(compact(host.querySelector('.rh[data-key="repo:acme/widgets"]'))).toContain("Showing data from 3m ago");
++  it("a repository that failed keeps its rows and says on its line how old they are", async () => {
++    await mount(source({ [a.repo]: { snapshot: a, lastSuccessAt: NOW - 3 * 60_000, lastError: "boom" }, [b.repo]: { snapshot: b } }, { failed: [a.repo] }));
++    expect(compact(repoLine(a.repo))).toContain("Showing data from 3m ago");
++    expect(compact(repoLine(b.repo))).not.toContain("Showing data");
++    expect(row(`${a.repo}#issue2`)).not.toBeNull();
+     expect(host.querySelector(".banner")).toBeNull();
+-    await menuItem("Fetch status (1 failed)");
+-    const li = [...host.querySelectorAll(".repo-list li")].find((x) => text(x).includes("acme/widgets"))!;
+-    expect(li.getAttribute("data-status")).toBe("failed");
+-    expect(text(li)).toContain("showing data from 3m ago");
+   });
+ 
+-  it("the menu shows no failure count when everything was fetched", async () => {
+-    await mount(demo());
+-    await click(host.querySelector('button[aria-label="Menu"]'));
+-    expect([...host.querySelectorAll("[role=menuitem]")].map((x) => text(x))).toEqual(["Refresh now", "Fetch status", "Theme: Auto", "Keyboard shortcuts"].concat(["Log out"]));
++  it("names the repositories the sync has stopped checking, and only those", async () => {
++    await mount(source({ [a.repo]: { snapshot: a }, [b.repo]: { snapshot: b, checkedAt: NOW - 3 * 3_600_000 } }));
++    expect(compact(repoLine(b.repo))).toContain("Not synced: last checked 3h ago");
++    expect(compact(repoLine(a.repo))).not.toContain("Not synced");
++  });
++
++  it("waits as long as the Worker says one round over all repositories takes", async () => {
++    await mount(source({ [a.repo]: { snapshot: a, checkedAt: NOW - 3 * 3_600_000 } }, { staleAfterMs: 4 * 3_600_000 }));
++    expect(compact(host.querySelector("main"))).not.toContain("Not synced");
+   });
+ });
+ 
+@@ -615,124 +380,73 @@ describe("auth and empty states", () => {
+     await mount(demo(), a);
+     await click(host.querySelector("button.primary"));
+     expect(a.login).toHaveBeenCalled();
+-    expect(nav()).toBeNull();
+-    expect(host.querySelector(".card")).toBeNull();
++    expect(sidebar()).toBeNull();
++    expect(rows()).toEqual([]);
+ 
+-    render(null, host);
++    await act(() => void render(null, host));
+     await mount(demo(), auth("reauth-required"));
+-    expect(text(host.querySelector(".banner.warn"))).toContain("Sign in again");
++    expect(compact(host.querySelector(".banner.warn"))).toContain("Sign in again");
+     expect(rows().length).toBeGreaterThan(0);
+   });
+ 
+   it("a failed list request shows its reason, and does not pretend there is nothing installed", async () => {
+     await mount(source({}, { lastError: "HTTP 502" }));
+-    expect(text(host.querySelector(".banner.warn"))).toContain("HTTP 502");
+-    expect(text(host.querySelector("main"))).not.toContain("Install the GitHub App");
++    expect(compact(host.querySelector(".banner.warn"))).toContain("HTTP 502");
++    expect(compact(host.querySelector("main"))).not.toContain("Install the GitHub App");
+   });
+ 
+   it("a failed list request keeps the rows already on screen", async () => {
+     await mount(demo({ lastError: "HTTP 502" }));
+-    expect(text(host.querySelector(".banner.warn"))).toContain("HTTP 502");
+-    expect(rowKeys().length).toBeGreaterThan(0);
++    expect(compact(host.querySelector(".banner.warn"))).toContain("HTTP 502");
++    expect(rows().length).toBeGreaterThan(0);
+   });
+ 
+-  it("says so when the filters match nothing", async () => {
+-    history.replaceState(null, "", "/#q=zzzz");
+-    await mount(demo());
+-    expect(text(host.querySelector(".empty"))).toBe("Nothing matches the current filters.");
++  it("with zero repositories it points to the installation", async () => {
++    const INSTALL = "https://github.com/apps/atomaton-hub/installations/new";
++    await mount(source({}), auth(), () => {}, INSTALL);
++    expect(compact(host)).toContain("No repositories to show");
++    expect(compact(host)).not.toContain("30 minutes");
++    expect(host.querySelector("main a")!.getAttribute("href")).toBe(INSTALL);
+   });
+ });
+ 
+ describe("English only", () => {
+   const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
+   it("no Japanese in the rendered screens", async () => {
+-    await mount(demo({ failed: ["acme/widgets"] }));
+-    await click(row("acme/widgets#issue2"));
++    await mount(demo({ failed: [W] }));
+     expect(host.textContent).not.toMatch(JA);
+-    await key("Escape");
+-    for (const item of ["Fetch status", "Keyboard shortcuts"]) {
+-      await menuItem(item);
+-      expect(host.textContent).not.toMatch(JA);
+-      await key("Escape");
+-    }
+-    await click(navItem("widgets"));
++    await click(tab("Needs you"));
+     expect(host.textContent).not.toMatch(JA);
+-    render(null, host);
+-    await mount(source({}));
+-    expect(host.textContent).not.toMatch(JA);
+-    render(null, host);
+-    await mount(demo(), auth("signed-out"));
++    await click(settingsLink());
+     expect(host.textContent).not.toMatch(JA);
++    for (const [src, a] of [[source({}), auth()], [demo(), auth("signed-out")]] as const) {
++      await act(() => void render(null, host));
++      await mount(src, a);
++      expect(host.textContent).not.toMatch(JA);
++    }
+   });
+ });
+ 
+ describe("safe rendering", () => {
+-  const evil = (s: string): Node => ({
+-    kind: "issue", number: 1, title: s, state: "needs", updatedAt: NOW - 1000, author: s, agent: s, agentLive: false, commenters: [s], children: [
+-      { kind: "pr", number: 2, title: s, state: "needs", updatedAt: NOW - 1000, author: s, agent: s, agentLive: false, commenters: [], children: [] },
+-    ],
+-  });
+   it("<script> and javascript: in input only ever become text", async () => {
+     const payload = '<script>window.__pwn=1</script><img src=x onerror="window.__pwn=1">javascript:alert(1)';
+-    const snap: RepoSnapshot = { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots: [evil(payload)] };
+-    await mount(source({ "acme/x": { snapshot: snap } }));
+-    await click(row("acme/x#issue1"));
++    const evil = { title: payload, author: payload, agent: payload, agentLive: true, commenters: [payload] };
++    await mount(only([node("issue", 1, "needs", [node("pr", 2, "needs", [], evil)], evil)]));
+     expect(host.querySelector("script, img, iframe, object, embed")).toBeNull();
+     for (const el of host.querySelectorAll("*")) {
+       for (const attr of el.getAttributeNames()) expect(attr.startsWith("on")).toBe(false);
+     }
+-    for (const a of host.querySelectorAll("a")) expect(a.getAttribute("href")).toMatch(/^https:\/\/github\.com\//);
++    for (const a of host.querySelectorAll("a")) expect([location.origin, "https://github.com"]).toContain(new URL(a.href).origin);
+     expect(host.textContent).toContain("<script>window.__pwn=1</script>");
+     expect((window as any).__pwn).toBeUndefined();
+   });
+ });
+ 
+-describe("adding and changing repositories", () => {
+-  const INSTALL = "https://github.com/apps/atomaton-hub/installations/new";
+-  const mountWith = async (src: StoreSource, installUrl: string | null = INSTALL) => {
+-    await act(() => {
+-      render(<App source={src} auth={auth()} clock={() => NOW} openUrl={() => {}} loadInstallUrl={() => Promise.resolve(installUrl)} />, host);
+-    });
+-  };
+-
+-  it("the empty panel does not tell a new user to wait 30 minutes", async () => {
+-    await mountWith(source({}));
+-    expect(compact(host)).toContain("No repositories to show");
+-    expect(compact(host)).not.toContain("30 minutes");
+-  });
+-
+-  it("the link lives in the menu and opens installUrl in a new tab; it is absent when unset", async () => {
+-    await mountWith(demo());
+-    await click(host.querySelector('button[aria-label="Menu"]'));
+-    const l = host.querySelector<HTMLAnchorElement>("header a.install-link")!;
+-    expect(l.getAttribute("href")).toBe(INSTALL);
+-    expect(l.target).toBe("_blank");
+-    expect(l.rel).toBe("noopener noreferrer");
+-    render(null, host);
+-    await mountWith(demo(), null);
+-    await click(host.querySelector('button[aria-label="Menu"]'));
+-    expect(host.querySelector("a.install-link")).toBeNull();
+-  });
+-
+-  it("with zero repositories it points to the installation", async () => {
+-    await mountWith(source({}));
+-    expect(text(host.querySelector("main"))).toContain("Install the GitHub App");
+-    const a = [...host.querySelectorAll<HTMLAnchorElement>("main a")].find((x) => x.getAttribute("href") === INSTALL);
+-    expect(a).toBeTruthy();
+-  });
+-});
+-
+-describe("New Issue", () => {
+-  const repos = ["acme/api-gateway-service", "acme/legacy", "acme/widgets"];
+-  const topButton = () => [...host.querySelectorAll<HTMLElement>("header button")].find((b) => compact(b) === "New Issue") ?? null;
++describe("New issue", () => {
++  const repos = [API, "acme/legacy", W];
++  const topButton = () => button("New issue", host.querySelector("header")!);
+   const picker = () => host.querySelector('[role="dialog"][aria-label="New Issue"]');
+   const choices = () => [...picker()!.querySelectorAll<HTMLElement>("li button")];
+-  const repoLink = (repo: string) => host.querySelector<HTMLAnchorElement>(`a[aria-label="New Issue in ${repo}"]`);
+-  const expectNewTabTo = (a: HTMLAnchorElement | null, repo: string) => {
+-    expect(a?.getAttribute("href")).toBe(`https://github.com/${repo}/issues/new`);
+-    expect(a?.target).toBe("_blank");
+-    expect(a?.rel).toContain("noopener");
+-  };
+ 
+   it("the top-right button opens a list of repositories; picking one opens its new-issue page and closes", async () => {
+     const opened: string[] = [];
+@@ -763,25 +477,10 @@ describe("New Issue", () => {
+     expect(opened).toEqual([]);
+   });
+ 
+-  it("with no repositories, shows an empty list and opens nothing", async () => {
+-    const opened: string[] = [];
+-    await mount(source({}), auth(), (u) => opened.push(u));
++  it("with no repositories, shows an empty list", async () => {
++    await mount(source({}));
+     await click(topButton());
+-    expect(picker()).not.toBeNull();
+     expect(choices()).toEqual([]);
+-    expect(text(picker())).toContain("No repositories");
+-    expect(opened).toEqual([]);
+-  });
+-
+-  it("each card heading links straight to the new-issue page, without opening or collapsing anything", async () => {
+-    await mount(demo());
+-    for (const repo of repos) expectNewTabTo(repoLink(repo), repo);
+-    const before = rowKeys();
+-    await click(repoLink("acme/legacy"));
+-    await click(repoLink("acme/widgets"));
+-    expect(rowKeys()).toEqual(before);
+-    expect(picker()).toBeNull();
+-    expect(dialog()).toBeNull();
++    expect(compact(picker())).toContain("No repositories");
+   });
+-
+ });
+diff --git a/src/ui/Follow.test.tsx b/src/ui/Follow.test.tsx
+index 46fcff9e..4d145ce2 100644
+--- a/src/ui/Follow.test.tsx
++++ b/src/ui/Follow.test.tsx
+@@ -33,10 +33,13 @@ const state: StoreState = {
+ const source: StoreSource = { subscribe: () => () => {}, getState: () => state, refreshNow: () => {} };
+ const auth: AuthPort = { subscribe: (l) => (l("signed-in"), () => {}), login: vi.fn(), logout: vi.fn() };
+ 
+-const mount = async () => {
++const mount = async (path = "/") => {
++  history.replaceState(null, "", path);
+   await act(() => void render(<App source={source} auth={auth} clock={() => NOW} />, host));
+-  await act(() => void host.querySelector<HTMLElement>('[aria-label="Status"] button')!.click());
+ };
++const SETTINGS = "/?page=settings";
++/** 設定画面の区切り。見出しで引く。 */
++const section = (name: string) => [...host.querySelectorAll("section")].find((s) => s.querySelector("h2")?.textContent === name);
+ /** 非同期の応答が画面に届くまで待つ。 */
+ const until = (check: () => void) =>
+   vi.waitFor(async () => {
+@@ -50,6 +53,8 @@ const settle = async () => {
+ };
+ const click = (el: Element | null) => act(() => void (el as HTMLElement).click());
+ const followButton = (key: string) => host.querySelector<HTMLElement>(`.row[data-key="${key}"] .follow`);
++// 行のボタンは鐘の形だけなので、状態は読み上げの名前（後ろの番号は除く）で見る。
++const followLabel = (key: string) => followButton(key)?.getAttribute("aria-label")?.replace(/ #\d+$/, "");
+ const rootRow = "acme/widgets#issue1";
+ 
+ beforeEach(() => {
+@@ -68,7 +73,7 @@ describe("following a tree", () => {
+   it("offers Follow only on root issues that the user opened", async () => {
+     fakeWorker();
+     await mount();
+-    await until(() => expect(followButton(rootRow)?.textContent).toBe("Follow"));
++    await until(() => expect(followLabel(rootRow)).toBe("Follow"));
+     // bob が作った根と、alice が作った子には出さない。
+     expect(host.querySelector('.row[data-key="acme/widgets#issue40"]')).not.toBeNull();
+     expect(followButton("acme/widgets#issue40")).toBeNull();
+@@ -78,26 +83,25 @@ describe("following a tree", () => {
+     expect(followButton("acme/widgets#pr90")).toBeNull();
+   });
+ 
+-  it("follows and unfollows with the root key, without opening the row", async () => {
++  it("follows and unfollows with the root key", async () => {
+     const worker = fakeWorker();
+     await mount();
+     await until(() => expect(followButton(rootRow)).not.toBeNull());
+     await click(followButton(rootRow));
+-    await until(() => expect(followButton(rootRow)!.textContent).toBe("Following"));
++    await until(() => expect(followLabel(rootRow)).toBe("Following"));
+     expect(followButton(rootRow)!.getAttribute("aria-pressed")).toBe("true");
+     await click(followButton(rootRow));
+-    await until(() => expect(followButton(rootRow)!.textContent).toBe("Follow"));
++    await until(() => expect(followLabel(rootRow)).toBe("Follow"));
+     expect(worker.writes()).toEqual([
+       { method: "PUT", path: "/api/follows", body: { root_key: ROOT } },
+       { method: "DELETE", path: "/api/follows", body: { root_key: ROOT } },
+     ]);
+-    expect(host.querySelector(".det")).toBeNull();
+   });
+ 
+   it("shows a saved follow as the current state", async () => {
+     fakeWorker({ follows: [ROOT] });
+     await mount();
+-    await until(() => expect(followButton(rootRow)?.textContent).toBe("Following"));
++    await until(() => expect(followLabel(rootRow)).toBe("Following"));
+   });
+ 
+   it("shows a refused follow in a banner and keeps the button as it was", async () => {
+@@ -106,29 +110,41 @@ describe("following a tree", () => {
+     await until(() => expect(followButton(rootRow)).not.toBeNull());
+     await click(followButton(rootRow));
+     await until(() => expect(host.querySelector(".banners")!.textContent).toContain("403"));
+-    expect(followButton(rootRow)!.textContent).toBe("Follow");
++    expect(followLabel(rootRow)).toBe("Follow");
+   });
+ });
+ 
+-describe("the notification switch in the menu", () => {
+-  const openMenu = () => click(host.querySelector('button[aria-label="Menu"]'));
+-  const toggle = () => host.querySelector('[role="menuitemcheckbox"]');
++describe("followed trees in settings", () => {
++  const items = () => [...(section("Followed trees")?.querySelectorAll("li") ?? [])];
++  const text = () => items().map((li) => li.textContent!.replace(/\s+/g, " "));
++
++  it("lists each followed tree with its title and number, and Unfollow removes it", async () => {
++    // acme/gone は手元に無いリポ。題名が分からなくても、外せるように出す。
++    const worker = fakeWorker({ follows: [ROOT, "acme/gone#9"] });
++    await mount(SETTINGS);
++    await until(() => expect(items()).toHaveLength(2));
++    expect(text().find((t) => t.includes("Root epic"))).toContain("acme/widgets #1");
++    expect(text().some((t) => t.includes("acme/gone #9"))).toBe(true);
++    await click(items().find((li) => li.textContent!.includes("Root epic"))!.querySelector("button"));
++    await until(() => expect(items()).toHaveLength(1));
++    expect(worker.writes()).toEqual([{ method: "DELETE", path: "/api/follows", body: { root_key: ROOT } }]);
++  });
++});
++
++describe("the notification switch in settings", () => {
++  const toggle = () => section("Notifications")?.querySelector('[role="switch"]');
+ 
+   it("turns push on and off", async () => {
+     fakePushBrowser();
+     const worker = fakeWorker();
+-    await mount();
+-    await openMenu();
++    await mount(SETTINGS);
+     await until(() => expect(toggle()?.getAttribute("aria-checked")).toBe("false"));
+-    expect(toggle()!.textContent).toContain("Receive notifications");
+-    await click(toggle());
+-    await until(() => expect(worker.writes().map((w) => w.method)).toEqual(["POST"]));
+-    await openMenu();
++    await click(toggle()!);
+     await until(() => expect(toggle()!.getAttribute("aria-checked")).toBe("true"));
+-    await click(toggle());
+-    await until(() => expect(worker.writes()[1]).toEqual({ method: "DELETE", path: "/api/push/subscribe", body: { endpoint: ENDPOINT } }));
+-    await openMenu();
++    expect(worker.writes().map((w) => w.method)).toEqual(["POST"]);
++    await click(toggle()!);
+     await until(() => expect(toggle()!.getAttribute("aria-checked")).toBe("false"));
++    expect(worker.writes()[1]).toEqual({ method: "DELETE", path: "/api/push/subscribe", body: { endpoint: ENDPOINT } });
+   });
+ 
+   it.each([
+@@ -137,21 +153,20 @@ describe("the notification switch in the menu", () => {
+   ])("is not offered when %s", async (_, supported, vapidPublicKey) => {
+     if (supported) fakePushBrowser();
+     const worker = fakeWorker({ vapidPublicKey });
+-    await mount();
+-    await until(() => expect(followButton(rootRow)).not.toBeNull());
+-    await openMenu();
++    await mount(SETTINGS);
+     // 鍵の有無は /api/config を読むまで分からない。
+     if (supported) await until(() => expect(worker.sent.map((s) => s.path)).toContain("/api/config"));
+     await settle();
++    expect(section("Notifications")).toBeDefined();
+     expect(toggle()).toBeNull();
+   });
+ });
+ 
+ describe("logging out", () => {
+   const logOut = async () => {
++    history.replaceState(null, "", SETTINGS);
+     await act(() => void render(<App source={source} auth={{ ...auth, logout }} clock={() => NOW} />, host));
+-    await click(host.querySelector('button[aria-label="Menu"]'));
+-    await click([...host.querySelectorAll('[role="menuitem"]')].find((el) => el.textContent === "Log out")!);
++    await click([...section("Account")!.querySelectorAll("button")].find((el) => el.textContent === "Log out")!);
+   };
+   const signedIn = () => localStorage.getItem("hub.auth.v1") !== null;
+ 
+diff --git a/src/ui/Settings.test.tsx b/src/ui/Settings.test.tsx
+new file mode 100644
+index 00000000..dce19739
+--- /dev/null
++++ b/src/ui/Settings.test.tsx
+@@ -0,0 +1,89 @@
++// @vitest-environment jsdom
++// 設定画面。通知とフォロー中のツリーは Follow.test.tsx。
++import { describe, expect, it } from "vitest";
++import { demoSnapshots } from "./fixtures/demo";
++import { NOW, auth, button, click, compact, demo, host, mount, section, source, useScreen } from "./fixtures/screen";
++
++useScreen();
++
++const INSTALL = "https://github.com/apps/atomaton-hub/installations/new";
++const open = () => history.replaceState(null, "", "/?page=settings");
++const item = (repo: string) => [...section("Repositories")!.querySelectorAll("li")].find((x) => compact(x).includes(repo))!;
++
++describe("settings", () => {
++  it("has the six sections in order", async () => {
++    open();
++    await mount();
++    expect([...host.querySelectorAll("main section h2")].map(compact)).toEqual(["Notifications", "Followed trees", "Repositories", "Appearance", "Keyboard", "Account"]);
++  });
++
++  it("Repositories says which fetch failed and since when, and gives no time for the others", async () => {
++    const [a, b, c] = demoSnapshots(NOW);
++    open();
++    await mount(
++      source(
++        { [a.repo]: { snapshot: a, lastSuccessAt: NOW - 3 * 60_000, lastError: "boom" }, [b.repo]: { snapshot: b, checkedAt: NOW - 3 * 3_600_000 }, [c.repo]: { snapshot: c } },
++        { failed: [a.repo] },
++      ),
++    );
++    expect(item(a.repo).getAttribute("data-status")).toBe("failed");
++    expect(compact(item(a.repo))).toContain("showing data from 3m ago");
++    expect(item(b.repo).getAttribute("data-status")).toBe("stale");
++    expect(compact(item(b.repo))).toContain("Not synced: last checked 3h ago");
++    expect(item(c.repo).getAttribute("data-status")).toBe("ok");
++    expect(compact(item(c.repo))).not.toContain("ago");
++  });
++
++  it("can refresh now", async () => {
++    const src = demo();
++    open();
++    await mount(src);
++    await click(button("Refresh now", section("Repositories")!));
++    expect(src.refreshNow).toHaveBeenCalled();
++  });
++
++  it("links to the GitHub App settings in a new tab, only when the address is known", async () => {
++    open();
++    await mount(demo(), auth(), () => {}, INSTALL);
++    const link = section("Repositories")!.querySelector<HTMLAnchorElement>("a.install-link")!;
++    expect(link.getAttribute("href")).toBe(INSTALL);
++    expect(link.target).toBe("_blank");
++    expect(link.rel).toBe("noopener noreferrer");
++  });
++
++  it("has no such link without an address", async () => {
++    open();
++    await mount();
++    expect(host.querySelector("a.install-link")).toBeNull();
++  });
++
++  it("Appearance picks the theme and remembers it", async () => {
++    open();
++    await mount();
++    const choice = (name: string) => button(name, section("Appearance")!)!;
++    const pressed = () => ["System", "Light", "Dark"].filter((n) => choice(n).getAttribute("aria-pressed") === "true");
++    expect(pressed()).toEqual(["System"]);
++    await click(choice("Dark"));
++    expect(pressed()).toEqual(["Dark"]);
++    expect(document.documentElement.dataset.theme).toBe("dark");
++    expect(localStorage.getItem("hub.theme")).toBe("dark");
++    await click(choice("System"));
++    expect(document.documentElement.dataset.theme).toBeUndefined();
++  });
++
++  it("Keyboard lists the shortcuts of the tree screen", async () => {
++    open();
++    await mount();
++    expect([...section("Keyboard")!.querySelectorAll("kbd")].map(compact)).toEqual(["j / k", "h / l", "Enter", "/", "Esc", "t"]);
++    expect(compact(section("Keyboard"))).toContain("Open on GitHub");
++  });
++
++  it("Account shows who is signed in and logs out", async () => {
++    const a = auth();
++    open();
++    await mount(demo({ user: "alice" }), a);
++    expect(compact(section("Account"))).toContain("@alice");
++    await click(button("Log out", section("Account")!));
++    await expect.poll(() => a.logout).toHaveBeenCalled();
++  });
++});
+diff --git a/src/ui/Url.test.tsx b/src/ui/Url.test.tsx
+new file mode 100644
+index 00000000..1c96e677
+--- /dev/null
++++ b/src/ui/Url.test.tsx
+@@ -0,0 +1,105 @@
++// @vitest-environment jsdom
++// 画面の状態と URL の往復: 読み込み直し、戻る、既定値。
++import { act } from "preact/test-utils";
++import { describe, expect, it, vi } from "vitest";
++import {
++  button, click, currentTab, mount, query, reload, repoItem, repoLines, rowKeys, search, searchBox, section,
++  settingsLink, tab, useScreen,
++} from "./fixtures/screen";
++
++useScreen();
++
++const W = "acme/widgets";
++const current = (name: string) => repoItem(name)!.hasAttribute("aria-current");
++/** ブラウザの戻る。popstate は後から届く。 */
++const back = async (check: () => void) => {
++  history.back();
++  await vi.waitFor(async () => {
++    await act(async () => {});
++    check();
++  });
++};
++
++describe("the screen in the URL", () => {
++  it("writes nothing for the defaults", async () => {
++    await mount();
++    expect(location.search).toBe("");
++    await click(tab("Done"));
++    await click(tab("Active"));
++    await click(repoItem("widgets"));
++    await click(repoItem("All"));
++    expect(location.search).toBe("");
++  });
++
++  it.each([
++    ["Needs you", "needs"],
++    ["In progress", "running"],
++    ["Done", "done"],
++    ["All", "all"],
++  ])("the %s tab is view=%s, and survives a reload", async (name, view) => {
++    await mount();
++    await click(tab(name));
++    expect(query()).toBe(`?view=${view}`);
++    await reload();
++    expect(currentTab()).toEqual([name]);
++  });
++
++  it("repo, view and q together give the same screen again", async () => {
++    await mount();
++    await click(repoItem("widgets"));
++    await click(tab("Needs you"));
++    await search("decision");
++    expect(query()).toBe("?repo=acme/widgets&view=needs&q=decision");
++    const shown = rowKeys();
++    await reload();
++    expect(rowKeys()).toEqual(shown);
++    expect(searchBox().value).toBe("decision");
++    expect(currentTab()).toEqual(["Needs you"]);
++    expect(current("widgets")).toBe(true);
++  });
++
++  it("back returns to the tab and the repository before", async () => {
++    await mount();
++    await click(tab("Needs you"));
++    await click(repoItem("widgets"));
++    await back(() => expect(repoLines()).toEqual(["acme/api-gateway-service", W]));
++    expect(currentTab()).toEqual(["Needs you"]);
++    await back(() => expect(currentTab()).toEqual(["Active"]));
++  });
++
++  it("Settings is page=settings, survives a reload, and back leaves it", async () => {
++    await mount();
++    await click(settingsLink());
++    expect(query()).toBe("?page=settings");
++    expect(section("Appearance")).not.toBeNull();
++    await reload();
++    expect(section("Appearance")).not.toBeNull();
++    expect(settingsLink()!.hasAttribute("aria-current")).toBe(true);
++    await click(repoItem("widgets"));
++    expect(query()).toBe(`?repo=${W}`);
++    await back(() => expect(section("Appearance")).not.toBeNull());
++  });
++
++  it("typing in the search box adds no history entry", async () => {
++    await mount();
++    const entries = history.length;
++    await search("fix");
++    await search("fix for");
++    expect(query().replace(/\+/g, " ")).toBe("?q=fix for");
++    expect(history.length).toBe(entries);
++  });
++
++  it("Show all goes to view=all with the same search", async () => {
++    await mount();
++    await search("migration");
++    await click(button("Show all"));
++    expect(query()).toBe("?view=all&q=migration");
++  });
++
++  it("an old #repo= address and an unknown view are ignored", async () => {
++    history.replaceState(null, "", "/?view=bogus#repo=acme/widgets");
++    await mount();
++    expect(currentTab()).toEqual(["Active"]);
++    expect(current("All")).toBe(true);
++  });
++});
+diff --git a/src/ui/filter.test.ts b/src/ui/filter.test.ts
+deleted file mode 100644
+index d539f974..00000000
+--- a/src/ui/filter.test.ts
++++ /dev/null
+@@ -1,129 +0,0 @@
+-import { describe, expect, it } from "vitest";
+-import { buildQueue, buildTrees } from "../model/derive";
+-import { demoSnapshots } from "./fixtures/demo";
+-import { ANY_ROW, EMPTY_FILTER, type Filter, matchesFilter, parseHash, type RowCondition, serializeHash } from "./filter";
+-import type { Node, State } from "../model/types";
+-import { filterGroups, flattenTree } from "./tree";
+-
+-const NOW = 1_800_000_000_000;
+-const snaps = demoSnapshots(NOW);
+-
+-describe("hash の往復", () => {
+-  it("絞り込みを hash にして同じ値に戻せる", () => {
+-    const f: Filter = { repos: ["acme/widgets", "acme/legacy"], q: "fix #20 & más" };
+-    expect(parseHash(serializeHash(f))).toEqual(f);
+-  });
+-  it("空の絞り込みは空の hash、不正な値は捨てる", () => {
+-    expect(serializeHash(EMPTY_FILTER)).toBe("");
+-    // 廃止した state / age は読まない
+-    expect(parseHash("#state=needs,bogus&age=2y")).toEqual(EMPTY_FILTER);
+-  });
+-  it("トークンらしい値は hash に出ない（出せる項目が絞り込みだけ）", () => {
+-    expect(Object.keys(parseHash("#access_token=abc&state=needs"))).toEqual(["repos", "q"]);
+-  });
+-});
+-
+-describe("キューの並びと件数", () => {
+-  it("needs、running、open の順で、done は出ない", () => {
+-    const rows = buildQueue(snaps);
+-    const order = rows.map((r) => r.node.state);
+-    const rank = { needs: 0, running: 1, open: 2 } as const;
+-    expect(order).toEqual([...order].sort((a, b) => rank[a as keyof typeof rank] - rank[b as keyof typeof rank]));
+-    expect(order).not.toContain("done");
+-    expect(order[0]).toBe("needs");
+-  });
+-});
+-
+-describe("検索", () => {
+-  const row = buildQueue(snaps).find((r) => r.node.number === 9)!;
+-  const m = (q: string) => matchesFilter(row, { ...EMPTY_FILTER, q });
+-  it("タイトル・#番号・リポ名・エージェント・作成者に当たる", () => {
+-    expect(m("threshold")).toBe(true);
+-    expect(m("#9")).toBe(true);
+-    expect(m("api-gateway")).toBe(true);
+-    expect(m("atomaton")).toBe(true);
+-    expect(m("carol")).toBe(true);
+-    expect(m("nothing-here")).toBe(false);
+-  });
+-  it("空白区切りは AND", () => {
+-    expect(m("carol threshold")).toBe(true);
+-    expect(m("carol nothing-here")).toBe(false);
+-  });
+-});
+-
+-describe("ツリー", () => {
+-  const groups = buildTrees(snaps);
+-  it("needs を含む枝だけ開き、done の部分木と done だけのリポは畳まれる", () => {
+-    const items = flattenTree(groups, {});
+-    expect(items.some((i) => i.key === "acme/legacy#issue7")).toBe(false);
+-    expect(items.find((i) => i.key === "repo:acme/legacy")!.expanded).toBe(false);
+-    const root = items.find((i) => i.key === "acme/widgets#issue1")!;
+-    expect(root.entry!.progress).toEqual({ done: 1, total: 4 });
+-    expect(items.some((i) => i.key === "acme/widgets#issue5")).toBe(true);
+-    // 完了した子 Issue（#5）の PR は畳まれて見えない
+-    expect(items.some((i) => i.key === "acme/widgets#pr21")).toBe(false);
+-  });
+-  it("上書きと expandAll で開閉できる", () => {
+-    expect(flattenTree(groups, { "acme/widgets#issue5": true }, false, { "acme/widgets#issue5": true }).some((i) => i.key === "acme/widgets#pr21")).toBe(true);
+-    expect(flattenTree(groups, { "acme/widgets#issue1": false }).some((i) => i.key === "acme/widgets#issue2")).toBe(false);
+-    expect(flattenTree(groups, {}, true).some((i) => i.key === "acme/legacy#issue7")).toBe(true);
+-  });
+-  it("絞り込みは一致したノードとその祖先を残す", () => {
+-    const only = filterGroups(groups, { ...EMPTY_FILTER, q: "waiting" });
+-    const keys = flattenTree(only, {}, true).map((i) => i.key);
+-    expect(keys).toContain("acme/widgets#issue1");
+-    expect(keys).toContain("acme/widgets#issue2");
+-    expect(keys).not.toContain("acme/widgets#issue3");
+-    expect(keys).not.toContain("acme/legacy#issue7");
+-  });
+-  it("状態の絞り込みはその状態のノードと祖先を残す", () => {
+-    const keys = flattenTree(filterGroups(groups, EMPTY_FILTER, { ...ANY_ROW, status: "running" }), {}, true).map((i) => i.key);
+-    expect(keys).toEqual(["repo:acme/api-gateway-service", "acme/api-gateway-service#issue12", "repo:acme/widgets", "acme/widgets#issue1", "acme/widgets#issue3", "acme/widgets#issue4"]);
+-  });
+-});
+-
+-describe("条件に合う行だけを出す", () => {
+-  const node = (number: number, kind: Node["kind"], state: State, children: Node[] = []): Node => ({
+-    kind, number, title: `t${number}`, state, updatedAt: NOW - number, author: null, agent: null, agentLive: false, commenters: [], children,
+-  });
+-  const groups = buildTrees([
+-    {
+-      version: 1, repo: "o/r", source: "data.json", fetchedAt: NOW,
+-      roots: [
+-        node(1, "issue", "done", [node(2, "issue", "needs"), node(3, "issue", "done")]),
+-        node(4, "issue", "needs", [node(5, "pr", "done"), node(6, "pr", "open")]),
+-        node(7, "issue", "open", [node(8, "issue", "running")]),
+-      ],
+-    },
+-  ]);
+-  /** 出る行を上から順に。薄く出る行は括弧つき、段の深さは「-」。 */
+-  const rows = (cond: Partial<RowCondition>, q = "") =>
+-    flattenTree(filterGroups(groups, { ...EMPTY_FILTER, q }, { ...ANY_ROW, ...cond }), {}, true)
+-      .filter((i) => i.entry)
+-      .map((i) => {
+-        const n = `#${i.entry!.node.number}`;
+-        return "-".repeat(i.depth - 1) + (i.entry!.faded ? `(${n})` : n);
+-      });
+-
+-  it("条件が無ければ全部の行が出る", () => {
+-    expect(rows({})).toEqual(["#1", "-#2", "-#3", "#4", "-#6", "-#5", "#7", "-#8"]);
+-  });
+-  it("状態「要対応」では完了の行は出ない（子の位置を示す親だけ薄く残る）", () => {
+-    expect(rows({ status: "needs" })).toEqual(["(#1)", "-#2", "#4"]);
+-  });
+-  it("親が条件に合わず子が合うとき、親は薄く出る", () => {
+-    expect(rows({ status: "running" })).toEqual(["(#7)", "-#8"]);
+-    expect(rows({}, "t8")).toEqual(["(#7)", "-#8"]);
+-  });
+-  it("未着手と完了でも絞れる", () => {
+-    expect(rows({ status: "open" })).toEqual(["(#4)", "-#6", "#7"]);
+-    expect(rows({ status: "done" })).toEqual(["#1", "-#3", "(#4)", "-#5"]);
+-  });
+-  it("種類と「完了を隠す」も同じ規則", () => {
+-    expect(rows({ kind: "pr" })).toEqual(["(#4)", "-#6", "-#5"]);
+-    expect(rows({ kind: "issue" })).toEqual(["#1", "-#2", "-#3", "#4", "#7", "-#8"]);
+-    expect(rows({ hideDone: true })).toEqual(["(#1)", "-#2", "#4", "-#6", "#7", "-#8"]);
+-    expect(rows({ kind: "pr", hideDone: true })).toEqual(["(#4)", "-#6"]);
+-    expect(rows({ kind: "issue", hideDone: true, status: "needs" })).toEqual(["(#1)", "-#2", "#4"]);
+-  });
+-});
+diff --git a/src/ui/fixtures/screen.tsx b/src/ui/fixtures/screen.tsx
+new file mode 100644
+index 00000000..75c12333
+--- /dev/null
++++ b/src/ui/fixtures/screen.tsx
+@@ -0,0 +1,112 @@
++/**
++ * 画面のテストの足場。App を載せて、利用者に見えるもの（タブ、サイドバー、行、設定の区切り）を引く。
++ * 本番のコードからは読まない。
++ */
++import { render } from "preact";
++import { act } from "preact/test-utils";
++import { afterEach, beforeEach, vi } from "vitest";
++import type { AuthState } from "../../auth";
++import type { Node, RepoSnapshot } from "../../model/types";
++import { App, type AuthPort } from "../App";
++import type { RepoEntry, StoreSource, StoreState } from "../source";
++import { demoSnapshots } from "./demo";
++
++export const NOW = 1_800_000_000_000;
++export let host: HTMLElement;
++
++/** 各テストの前に、空の画面・URL・保存値にする。テストファイルの先頭で呼ぶ。 */
++export function useScreen(): void {
++  beforeEach(() => {
++    host = document.createElement("div");
++    document.body.appendChild(host);
++    localStorage.clear();
++    history.replaceState(null, "", "/");
++    delete document.documentElement.dataset.theme;
++  });
++  afterEach(async () => {
++    await act(() => void render(null, host));
++    host.remove();
++  });
++}
++
++export function source(repos: Record<string, Partial<RepoEntry> & { snapshot: RepoSnapshot | null }>, extra: Partial<StoreState> = {}): StoreSource {
++  const state: StoreState = {
++    partial: false,
++    user: null,
++    lastError: null,
++    progress: { done: 0, total: 0 },
++    refreshing: false,
++    fromCache: false,
++    lastSyncAt: NOW - 42_000,
++    staleAfterMs: 90 * 60_000,
++    failed: [],
++    changed: [],
++    ...extra,
++    repos: Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, { lastSuccessAt: NOW - 42_000, checkedAt: NOW - 42_000, contentHash: null, lastError: null, ...v }])),
++  };
++  return { subscribe: () => () => {}, getState: () => state, refreshNow: vi.fn() };
++}
++
++export const demo = (extra: Partial<StoreState> = {}) => source(Object.fromEntries(demoSnapshots(NOW).map((s) => [s.repo, { snapshot: s }])), extra);
++
++/** 1 リポだけの画面。 */
++export const only = (roots: Node[]) => source({ "acme/x": { snapshot: { version: 1, repo: "acme/x", source: "data.json", fetchedAt: NOW, roots } } });
++
++export const node = (kind: Node["kind"], number: number, state: Node["state"], children: Node[] = [], extra: Partial<Node> = {}): Node => ({
++  kind, number, title: `t${number}`, state, updatedAt: NOW - number * 60_000, author: null, agent: null, agentLive: false, commenters: [], children, ...extra,
++});
++
++export const auth = (s: AuthState = "signed-in"): AuthPort => ({ subscribe: (l) => (l(s), () => {}), login: vi.fn(), logout: vi.fn() });
++
++export async function mount(src: StoreSource = demo(), a: AuthPort = auth(), openUrl: (u: string) => void = () => {}, installUrl: string | null = null) {
++  const loadInstallUrl = () => Promise.resolve(installUrl);
++  await act(() => void render(<App source={src} auth={a} clock={() => NOW} openUrl={openUrl} loadInstallUrl={loadInstallUrl} />, host));
++}
++/** 読み込み直し。URL と保存値は残る。 */
++export async function reload(src: StoreSource = demo()) {
++  await act(() => void render(null, host));
++  await mount(src);
++}
++
++export const key = (k: string, target: EventTarget = document.body) =>
++  act(() => void target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
++export const click = (el: Element | null | undefined) => {
++  if (!el) throw new Error("nothing to click");
++  return act(() => void (el as HTMLElement).click());
++};
++export const compact = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
++const all = (selector: string, within: Element = host) => [...within.querySelectorAll<HTMLElement>(selector)];
++export const button = (label: string, within: Element = host) =>
++  all("button, a", within).find((b) => (b.getAttribute("aria-label") ?? compact(b)) === label) ?? null;
++
++export const rows = () => all(".row");
++export const rowKeys = () => rows().map((r) => r.getAttribute("data-key"));
++export const row = (k: string) => host.querySelector<HTMLElement>(`.row[data-key="${k}"]`);
++export const repoLine = (repo: string) => host.querySelector<HTMLElement>(`.rh[data-key="repo:${repo}"]`);
++export const repoLines = () => all(".rh").map((h) => h.getAttribute("data-key")!.replace("repo:", ""));
++
++/** 「名前 件数」の形に揃える。 */
++const labelled = (el: Element) => compact(el).replace(/\s*(\d+)$/, " $1");
++
++export const tabs = () => all('[aria-label="Views"] a, [aria-label="Views"] button');
++export const tabLabels = () => tabs().map(labelled);
++export const tab = (name: string) => tabs().find((t) => labelled(t).replace(/ \d+$/, "") === name);
++export const currentTab = () => tabs().filter((t) => t.hasAttribute("aria-current")).map((t) => labelled(t).replace(/ \d+$/, ""));
++
++export const sidebar = () => host.querySelector('nav[aria-label="Repositories"]');
++const sideItems = () => (sidebar() ? all("a, button", sidebar()!) : []);
++export const settingsLink = () => sideItems().find((i) => compact(i).endsWith("Settings"));
++export const repoItems = () => sideItems().filter((i) => !compact(i).endsWith("Settings"));
++export const repoItemLabels = () => repoItems().map(labelled);
++export const repoItem = (name: string) => repoItems().find((i) => labelled(i).replace(/ \d+$/, "") === name);
++
++export const searchBox = () => host.querySelector<HTMLInputElement>('header input[name="q"]')!;
++export const search = (value: string) =>
++  act(() => {
++    searchBox().value = value;
++    searchBox().dispatchEvent(new Event("input", { bubbles: true }));
++  });
++
++/** 設定画面の区切り。見出しで引く。 */
++export const section = (name: string) => all("section").find((s) => compact(s.querySelector("h2")) === name) ?? null;
++export const query = () => decodeURIComponent(location.search);
+diff --git a/src/ui/startup.test.tsx b/src/ui/startup.test.tsx
+index b00ae5f5..63fbb872 100644
+--- a/src/ui/startup.test.tsx
++++ b/src/ui/startup.test.tsx
+@@ -76,13 +76,12 @@ describe("保存値が無いときの起動", () => {
+     expect(host.querySelector('.row[data-key="o/b#issue2"]')).not.toBeNull();
+     release["o/a"]();
+     await flush();
+-    await click(host.querySelector('[aria-label="Status"] button'));
+     expect(heads()).toEqual(["repo:o/b", "repo:o/a"]);
+   });
+ 
+   it("ログイン名は、ストアが確かめたものを出し、/user は 1 回だけ呼ぶ", async () => {
+-    await click(host.querySelector('button[aria-label="Menu"]'));
+-    expect(host.querySelector(".user")?.textContent).toBe("@me");
++    await click([...host.querySelectorAll('nav[aria-label="Repositories"] a, nav[aria-label="Repositories"] button')].find((x) => x.textContent!.includes("Settings")));
++    expect(host.querySelector("main")!.textContent).toContain("@me");
+     expect(githubMock).toHaveBeenCalledTimes(1);
+   });
+ });
