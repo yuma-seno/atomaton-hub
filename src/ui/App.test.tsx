@@ -157,6 +157,10 @@ describe("search", () => {
     expect(rowKeys()).toEqual([`${API}#issue9`]);
     await search("carol readme");
     expect(rows()).toEqual([]);
+    await search("atomaton threshold");
+    expect(rowKeys()).toEqual([`${API}#issue9`]);
+    await search("api-gateway");
+    expect(rowKeys()).toEqual([`${API}#issue9`, `${API}#issue12`]);
   });
 
   it("tells how many matching trees are outside the tab, and Show all goes there", async () => {

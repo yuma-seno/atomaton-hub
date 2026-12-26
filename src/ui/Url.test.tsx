@@ -58,6 +58,13 @@ describe("the screen in the URL", () => {
     expect(current("widgets")).toBe(true);
   });
 
+  it("a search with # and & comes back whole after a reload", async () => {
+    await mount();
+    await search("fix #20 & más");
+    await reload();
+    expect(searchBox().value).toBe("fix #20 & más");
+  });
+
   it("back returns to the tab and the repository before", async () => {
     await mount();
     await click(tab("Needs you"));

@@ -116,7 +116,7 @@ export async function startLogin(): Promise<void> {
   const state = randomString();
   const verifier = randomString();
   const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier }));
+  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier, search: location.search }));
 
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", clientId);
@@ -141,6 +141,8 @@ export async function completeLogin(): Promise<void> {
   if (!code || !state) throw new Error("missing code or state");
   const pending = raw ? JSON.parse(raw) : null;
   if (!pending || pending.state !== state) throw new Error("state mismatch");
+  // ログイン前に開いていた画面（リポ・タブ・検索・設定）へ戻す。
+  history.replaceState(null, "", `/${pending.search ?? ""}`);
 
   const res = await fetch(`${apiBase()}/token`, {
     method: "POST",

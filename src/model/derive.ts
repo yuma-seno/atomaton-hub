@@ -1,12 +1,11 @@
 import type { Node, RepoSnapshot, State } from "./types";
 
 /**
- * 集約状態・更新の古さ・URL・優先順・祖先の経路を計算する唯一の場所。
+ * 集約状態・更新の古さ・URL・ツリーの並びを計算する唯一の場所。
  * UI はここの関数を通して表示用の値を得る（自前で計算しない）。
  */
 
 const STRENGTH: Record<State, number> = { done: 0, open: 1, running: 2, needs: 3 };
-const QUEUE_RANK: Record<Exclude<State, "done">, number> = { needs: 0, running: 1, open: 2 };
 
 /** 部分木で最も強い状態（needs > running > open > done）。 */
 export function aggregateState(node: Node): State {
@@ -33,42 +32,6 @@ export function nodeUrl(repo: string, node: Pick<Node, "kind" | "number">): stri
 /** GitHub 標準の Issue 作成画面。 */
 export function newIssueUrl(repo: string): string {
   return `https://github.com/${repo}/issues/new`;
-}
-
-export interface AncestorRef {
-  kind: Node["kind"];
-  number: number;
-  title: string;
-}
-
-export interface QueueRow {
-  repo: string;
-  node: Node;
-  /** 最上位の祖先とその直下。最上位のノードは []、その子は [最上位]。 */
-  ancestors: AncestorRef[];
-}
-
-/** 全リポのスナップショットから優先キューの行を作る。done は出さない。 */
-export function buildQueue(snapshots: RepoSnapshot[]): QueueRow[] {
-  const rows: QueueRow[] = [];
-  const visit = (repo: string, node: Node, path: Node[]) => {
-    if (node.state !== "done") rows.push({ repo, node, ancestors: path.slice(0, 2).map(toRef) });
-    for (const child of node.children) visit(repo, child, [...path, node]);
-  };
-  for (const snap of snapshots) for (const root of snap.roots) visit(snap.repo, root, []);
-  return rows.sort(compareQueue);
-}
-
-function compareQueue(a: QueueRow, b: QueueRow): number {
-  // done は buildQueue が行にしないので、順位を持つ状態だけが来る。
-  const rank = (r: QueueRow) => QUEUE_RANK[r.node.state as keyof typeof QUEUE_RANK];
-  const byRank = rank(a) - rank(b);
-  if (byRank !== 0) return byRank;
-  // needs は待ちが長い（更新が古い）順、running / open は新しい順
-  const waitingFirst = a.node.state === "needs";
-  const byAge = waitingFirst ? a.node.updatedAt - b.node.updatedAt : b.node.updatedAt - a.node.updatedAt;
-  // 同順位は (repo, number) で決める。入力の並び（取得の到着順）に依存させない。
-  return byAge || (a.repo < b.repo ? -1 : a.repo > b.repo ? 1 : 0) || a.node.number - b.node.number;
 }
 
 /** 行の識別子。repo 内で番号は Issue と PR で共有なので (repo, number) で一意。 */
@@ -100,10 +63,6 @@ export function changedNodeKeys(prev: Record<string, RepoSnapshot | null>, next:
   return out.sort();
 }
 
-function toRef(node: Node): AncestorRef {
-  return { kind: node.kind, number: node.number, title: node.title };
-}
-
 // ------------------------------------------------------------------- ツリー
 
 export interface TreeEntry {
@@ -112,8 +71,6 @@ export interface TreeEntry {
   /** 直下の子 Issue のうち集約状態が done のもの / 子 Issue の数（発行側の meter と同じ数え方）。PR は数えない。 */
   progress: { done: number; total: number };
   children: TreeEntry[];
-  /** 絞り込みに合わないが、下の行の位置を示すために残した行。 */
-  faded?: boolean;
 }
 
 export interface RepoGroup {
@@ -150,19 +107,4 @@ function sortEntries(entries: TreeEntry[]): TreeEntry[] {
 
 function strongest(states: State[]): State {
   return states.reduce<State>((best, s) => (STRENGTH[s] > STRENGTH[best] ? s : best), "done");
-}
-
-// ------------------------------------------------------------------- 件数
-
-export type StateCounts = Record<State, number>;
-
-/** 件数タイル用。全ノード（Issue と PR）を状態ごとに数える。 */
-export function countByState(snapshots: RepoSnapshot[]): StateCounts {
-  const counts: StateCounts = { needs: 0, running: 0, open: 0, done: 0 };
-  const visit = (node: Node) => {
-    counts[node.state] += 1;
-    node.children.forEach(visit);
-  };
-  for (const snap of snapshots) snap.roots.forEach(visit);
-  return counts;
 }

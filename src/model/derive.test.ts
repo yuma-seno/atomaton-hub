@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  aggregateState, buildQueue, buildTrees, changedNodeKeys, countByState, isOutdated, newIssueUrl, nodeUrl,
+  aggregateState, buildTrees, changedNodeKeys, isOutdated, newIssueUrl, nodeUrl,
 } from "./derive";
 import type { Node, RepoSnapshot } from "./types";
 
@@ -47,42 +47,6 @@ describe("newIssueUrl", () => {
   });
 });
 
-describe("buildQueue", () => {
-  const a = snap("acme/a",
-    node(1, "open", 10 * 24 * H, [
-      node(2, "needs", 1 * H),
-      node(3, "needs", 5 * H, [node(7, "open", 1 * H, [node(8, "open", 1 * H)])]),
-      node(4, "running", 1 * H, [node(5, "running", 30 * 60 * 1000), node(6, "done", 0)]),
-    ]),
-  );
-  const b = snap("acme/b", node(9, "open", 1 * H), node(10, "running", 3 * H), node(11, "done", 0));
-  const rows = buildQueue([a, b]);
-  const order = rows.map((r) => `${r.repo}#${r.node.number}:${r.node.state}`);
-
-  it("orders needs, running, open", () => {
-    expect(order.map((o) => o.split(":")[1])).toEqual(
-      ["needs", "needs", "running", "running", "running", "open", "open", "open", "open"],
-    );
-  });
-  it("puts the longest-waiting needs first", () => {
-    expect(order.slice(0, 2)).toEqual(["acme/a#3:needs", "acme/a#2:needs"]);
-  });
-  it("puts the most recently updated running first", () => {
-    expect(order.slice(2, 5)).toEqual(["acme/a#5:running", "acme/a#4:running", "acme/b#10:running"]);
-  });
-  it("leaves done out of the queue", () => {
-    expect(order.some((o) => o.endsWith("#6:done") || o.includes("#11"))).toBe(false);
-  });
-  it("carries the topmost ancestor and its direct child as the path", () => {
-    const path = (n: number) => rows.find((r) => r.node.number === n)!.ancestors.map((x) => x.number);
-    expect(path(1)).toEqual([]);
-    expect(path(2)).toEqual([1]);
-    expect(path(7)).toEqual([1, 3]);
-    expect(path(8)).toEqual([1, 3]);
-    expect(rows.find((r) => r.node.number === 7)!.ancestors[1]).toEqual({ kind: "issue", number: 3, title: "t3" });
-  });
-});
-
 describe("buildTrees", () => {
   const groups = buildTrees([
     snap("acme/quiet", node(1, "done", 0, [node(2, "done", 0)])),
@@ -108,26 +72,6 @@ describe("buildTrees", () => {
     const t = groups[0].trees.find((x) => x.node.number === 20)!;
     expect(t.aggregate).toBe("needs");
     expect(t.node.state).toBe("open");
-  });
-});
-
-describe("countByState", () => {
-  it("counts every node by its state, however old", () => {
-    const counts = countByState([
-      snap("a/a", node(1, "needs", 0), node(2, "open", 4 * 24 * H), node(3, "running", 0, [node(4, "done", 0)])),
-    ]);
-    expect(counts).toEqual({ needs: 1, running: 1, open: 1, done: 1 });
-  });
-});
-
-describe("buildQueue order independence", () => {
-  it("returns the same order whatever order the snapshots arrive in", () => {
-    const snaps = ["z/r", "a/r", "m/r"].map((r) => snap(r, node(3, "needs", H), node(1, "needs", H)));
-    const key = (s: RepoSnapshot[]) => buildQueue(s).map((r) => `${r.repo}#${r.node.number}`);
-    const expected = key(snaps);
-    expect(expected.slice(0, 2)).toEqual(["a/r#1", "a/r#3"]);
-    expect(key([...snaps].reverse())).toEqual(expected);
-    expect(key([snaps[1], snaps[0], snaps[2]])).toEqual(expected);
   });
 });
 
