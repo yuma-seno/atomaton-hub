@@ -5342,10 +5342,10 @@
     {
       "path": "sessions/issue-169/atomaton.json",
       "agent": "atomaton",
-      "messages": 47,
-      "calls": 8,
+      "messages": 68,
+      "calls": 10,
       "failed": 0,
-      "refused": 1,
+      "refused": 0,
       "skills": [
         "japanese"
       ],
@@ -5353,7 +5353,7 @@
       "tools": {
         "get_issue_family": 1,
         "bash": 5,
-        "fetch": 1,
+        "fetch": 3,
         "load_skill": 1
       },
       "acts": {
@@ -5406,6 +5406,21 @@
           "compactions": 0,
           "iterations": 1,
           "server_calls": {},
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T17:26:59Z",
+          "ended": "2026-12-26T17:27:17Z",
+          "seconds": 18,
+          "ended_because": "completed",
+          "messages": 68,
+          "compactions": 0,
+          "iterations": 3,
+          "server_calls": {
+            "web": {
+              "fetch": 2
+            }
+          },
           "loop_recoveries": 0
         }
       ]
@@ -6866,23 +6881,23 @@
     {
       "path": "sessions/issue-179/engineer.json",
       "agent": "engineer",
-      "messages": 72,
-      "calls": 32,
+      "messages": 93,
+      "calls": 38,
       "failed": 1,
       "refused": 1,
       "skills": [],
       "reported": true,
       "tools": {
-        "bash": 24,
-        "commit_and_push": 2,
+        "bash": 27,
+        "commit_and_push": 3,
         "create_pr": 1,
-        "merge_base_into_branch": 1,
+        "merge_base_into_branch": 2,
         "read": 3,
-        "update_pr": 1
+        "update_pr": 2
       },
       "acts": {
-        "edit": 13,
-        "other": 11
+        "edit": 15,
+        "other": 12
       },
       "runs": [
         {
@@ -6926,6 +6941,26 @@
             },
             "shell": {
               "bash": 6
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T17:24:47Z",
+          "ended": "2026-12-26T17:26:48Z",
+          "seconds": 121,
+          "ended_because": "completed",
+          "messages": 93,
+          "compactions": 0,
+          "iterations": 7,
+          "server_calls": {
+            "github": {
+              "commit_and_push": 1,
+              "merge_base_into_branch": 1,
+              "update_pr": 1
+            },
+            "shell": {
+              "bash": 3
             }
           },
           "loop_recoveries": 0
