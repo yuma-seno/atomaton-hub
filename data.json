@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T17:53:51.322Z",
+  "generatedAt": "2026-12-26T17:54:51.568Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
-  "runNumber": "396",
+  "runNumber": "397",
   "truncated": [],
   "issues": [
     {
@@ -225,11 +225,13 @@
           "title": "約 6 MB の data.json を取り込めるようにする（閉じた Issue が開いたまま出る）",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/191",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-26T17:53:23Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T17:54:34Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -285,7 +287,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T17:53:30Z",
+          "updatedAt": "2026-12-26T17:54:38Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
