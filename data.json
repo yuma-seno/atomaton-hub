@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T17:10:16.741Z",
+  "generatedAt": "2026-12-26T17:13:16.299Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
-  "runNumber": "381",
   "truncated": [],
   "issues": [
     {
@@ -61,6 +60,126 @@
       ]
     },
     {
+      "number": 169,
+      "title": "絞り込みが使いづらい",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T16:02:07Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T17:13:13Z",
+      "prs": [
+        {
+          "number": 185,
+          "title": "README のリンク先の記述に通知の行を足す (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/185",
+          "state": "OPEN",
+          "turnState": "running",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T17:01:46Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            169
+          ]
+        },
+        {
+          "number": 180,
+          "title": "行の情報の位置をそろえ、行のクリックで開閉する (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/180",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T16:31:26Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            169
+          ]
+        },
+        {
+          "number": 176,
+          "title": "行に人のアイコンを出し、Active の done をまとめる (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/176",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T15:42:00Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            169
+          ]
+        },
+        {
+          "number": 172,
+          "title": "絞り込みの画面を v2 案に作り直す (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/172",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T15:03:25Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            169
+          ]
+        }
+      ]
+    },
+    {
       "number": 174,
       "title": "AI エージェント向けの CLI を用意する（npx で GitHub から直接呼ぶ）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/174",
@@ -99,11 +218,11 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T17:09:44Z",
+          "updatedAt": "2026-12-26T17:10:26Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -191,126 +310,6 @@
           "agent": "reviewer",
           "issues": [
             179
-          ]
-        }
-      ]
-    },
-    {
-      "number": 169,
-      "title": "絞り込みが使いづらい",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T16:02:07Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T16:33:32Z",
-      "prs": [
-        {
-          "number": 185,
-          "title": "README のリンク先の記述に通知の行を足す (#169)",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/185",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "PENDING",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-26T17:01:46Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            169
-          ]
-        },
-        {
-          "number": 180,
-          "title": "行の情報の位置をそろえ、行のクリックで開閉する (#169)",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/180",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:31:26Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            169
-          ]
-        },
-        {
-          "number": 176,
-          "title": "行に人のアイコンを出し、Active の done をまとめる (#169)",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/176",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T15:42:00Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            169
-          ]
-        },
-        {
-          "number": 172,
-          "title": "絞り込みの画面を v2 案に作り直す (#169)",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/172",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T15:03:25Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            169
           ]
         }
       ]
@@ -3364,6 +3363,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 188,
+      "title": "Take Atomaton v0.45.49 onto this tree",
+      "url": "https://github.com/yuma-seno/atomaton-hub/pull/188",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-26T17:12:07Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 173,
       "title": "Take Atomaton v0.45.48 onto this tree",
