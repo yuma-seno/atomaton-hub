@@ -1,0 +1,336 @@
+diff --git a/README.md b/README.md
+index be1a38ae..77108025 100644
+--- a/README.md
++++ b/README.md
+@@ -52,7 +52,7 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用
+ 
+ - 保存するのは、App がインストールされた全リポジトリ（private を含む）の `atomaton-dashboard` ブランチにある `data.json` の原文。Issue / PR のタイトルなど、`data.json` に書かれた内容がそのまま残る。
+ - あわせて、installation とリポジトリの ID、リポジトリ名、ETag、内容のハッシュ、更新と確認の時刻、直近の同期エラーを保存する。トークンと秘密鍵は保存しない。閲覧の認可結果として、利用者トークンの SHA-256 と見えるリポジトリの ID を 10 分間の期限付きで保存する（期限切れの行は、次に誰かの認可を確認したときに削除する）。
+-- 根の Issue を作った人（bot を除く）は、そのツリーを自動でフォローする。外したツリーは、「Follow」を押すまで自動では戻らない。フォローと解除の記録は、アンインストールしても残る。
++- 根の Issue を作った人（bot を除く）は、そのツリーを自動でフォローする。外したツリーは、「Follow」を押すまで自動では戻らず、そのツリーの「手が必要」もコメントも通知しない。フォローと解除の記録は、アンインストールしても残る。
+ - 行のキーはアカウント（installation）ごとに分ける。
+ - アンインストールすると、次に installation の一覧を全部読めた回で、そのアカウントの行をすべて削除する。インストール先から外したリポジトリの行は、次にリポジトリ一覧を全部読めた回で削除する。
+ - `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
+diff --git a/src/ui/App.tsx b/src/ui/App.tsx
+index 0419dfa6..626faa72 100644
+--- a/src/ui/App.tsx
++++ b/src/ui/App.tsx
+@@ -243,7 +243,6 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+                 failed={state.failed}
+                 stale={stale}
+                 now={now}
+-                follows={follows}
+                 push={push}
+                 theme={theme}
+                 user={state.user}
+diff --git a/src/ui/Follow.test.tsx b/src/ui/Follow.test.tsx
+index 1ae1a623..8a6a0a23 100644
+--- a/src/ui/Follow.test.tsx
++++ b/src/ui/Follow.test.tsx
+@@ -125,23 +125,6 @@ describe("following a tree", () => {
+   });
+ });
+ 
+-describe("followed trees in settings", () => {
+-  const items = () => [...(section("Followed trees")?.querySelectorAll("li") ?? [])];
+-  const text = () => items().map((li) => li.textContent!.replace(/\s+/g, " "));
+-
+-  it("lists each followed tree with its title and number, and Unfollow removes it", async () => {
+-    // acme/gone は手元に無いリポ。題名が分からなくても、外せるように出す。
+-    const worker = fakeWorker({ follows: [ROOT, "acme/gone#9"] });
+-    await mount(SETTINGS);
+-    await until(() => expect(items()).toHaveLength(2));
+-    expect(text().find((t) => t.includes("Root epic"))).toContain("acme/widgets #1");
+-    expect(text().some((t) => t.includes("acme/gone #9"))).toBe(true);
+-    await click(items().find((li) => li.textContent!.includes("Root epic"))!.querySelector("button"));
+-    await until(() => expect(items()).toHaveLength(1));
+-    expect(worker.writes()).toEqual([{ method: "DELETE", path: "/api/follows", body: { root_key: ROOT } }]);
+-  });
+-});
+-
+ describe("the notification switch in settings", () => {
+   const toggle = () => section("Notifications")?.querySelector('[role="switch"]');
+ 
+diff --git a/src/ui/README.md b/src/ui/README.md
+index b8202bbe..3509c1b0 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -6,7 +6,7 @@ UI（Preact コンポーネント）。「開いて 3 秒で自分の番が何
+ - `tree.ts` がどのツリーを出し、どの行に並べるかを決める。初めに閉じるのは全部 done のツリーの根だけ。Active では同じ親の下の done の行（下に done でない行があるものは残す）を、Needs you・In progress・検索の間は当たらない枝を「+ N more in this tree」にまとめる。Needs you・In progress・検索では当たった行までの経路を開く。All と Done は行をまとめない。行には作成者とコメントした人のアイコンを出す（コメントした人は data.json に載る直近の分だけ）。手の開閉は取得の差し替えでは触らない。
+ - 行は 2 段。1 段目は状態の形・PR の印・題名、2 段目は #番号・Needs you・子 Issue の進み具合・作業中のエージェント（`agentLive` のときだけ）・経過・人・フォロー（根のみ）。2 段目は右端から数えた固定の枠に置き、値が無くても枠を空けるので、題名の長さや階層で位置が変わらない（本体の幅が狭いと 2 段目はさらに 2 段になる）。PR は子 Issue より上に 1 行ずつ並べる。題名のリンクが GitHub を新しいタブで開く。配下のある行は、リンクとボタン以外のクリックでも開閉する。更新から 1 日を超えた経過は赤（`derive.isOutdated`）。
+ - `screenUrl.ts` リポ・タブ・検索・設定と URL のクエリ（`?page=&repo=&view=&q=`）の往復。既定値は書かない。画面の切り替えは履歴を積み、検索の打ち込みは置き換える。ログインをまたぐ復元は `src/auth` が持つ。
+-- `Settings.tsx` 通知・フォロー中のツリー・リポジトリの取得状況・テーマ・キー操作・アカウント。
++- `Settings.tsx` 通知・リポジトリの取得状況・テーマ・キー操作・アカウント。
+ - Issue の作成は、ヘッダーの New issue（`NewIssueDialog.tsx` でリポジトリを選ぶ）と、区切り線の「+ New issue」。どちらも GitHub の作成画面を新しいタブで開くだけで、API は呼ばない。
+ - リポ 1 つの取得失敗はバナーを積まず、そのリポの区切り線と設定画面に出す。一覧（または利用者の確認）の失敗はバナーに出す（`Panels.tsx`）。保存値があればそれを出したまま取り直し、無いときだけ骨組み（`Skeleton`）を出す。
+ - 通知のオン・オフとフォローは `notifySettings.ts`。失敗はバナーに出す。
+diff --git a/src/ui/Settings.test.tsx b/src/ui/Settings.test.tsx
+index fb090b66..9078cf79 100644
+--- a/src/ui/Settings.test.tsx
++++ b/src/ui/Settings.test.tsx
+@@ -1,5 +1,5 @@
+ // @vitest-environment jsdom
+-// 設定画面。通知とフォロー中のツリーは Follow.test.tsx。
++// 設定画面。通知とフォローは Follow.test.tsx。
+ import { describe, expect, it, vi } from "vitest";
+ import { demoSnapshots } from "./fixtures/demo";
+ import { NOW, auth, button, click, compact, demo, host, key, mount, section, settingsLink, source, useScreen } from "./fixtures/screen";
+@@ -11,10 +11,16 @@ const open = () => history.replaceState(null, "", "/?page=settings");
+ const item = (repo: string) => [...section("Repositories")!.querySelectorAll("li")].find((x) => compact(x).includes(repo))!;
+ 
+ describe("settings", () => {
+-  it("has the six sections in order", async () => {
++  it("has the five sections in order", async () => {
+     open();
+     await mount();
+-    expect([...host.querySelectorAll("main section h2")].map(compact)).toEqual(["Notifications", "Followed trees", "Repositories", "Appearance", "Keyboard", "Account"]);
++    expect([...host.querySelectorAll("main section h2")].map(compact)).toEqual(["Notifications", "Repositories", "Appearance", "Keyboard", "Account"]);
++  });
++
++  it("Notifications says that a tree's bell stops its notifications", async () => {
++    open();
++    await mount();
++    expect(compact(section("Notifications"))).toMatch(/tree's bell to stop its notifications/);
+   });
+ 
+   it("Repositories says which fetch failed and since when, and gives no time for the others", async () => {
+diff --git a/src/ui/Settings.tsx b/src/ui/Settings.tsx
+index c91d4a2d..a64159f1 100644
+--- a/src/ui/Settings.tsx
++++ b/src/ui/Settings.tsx
+@@ -1,12 +1,12 @@
+ import type { ComponentChildren } from "preact";
+ import type { RepoGroup } from "../model/derive";
+ import { ago } from "./format";
+-import type { Follows, PushSwitch } from "./notifySettings";
++import type { PushSwitch } from "./notifySettings";
+ import { SHORTCUTS } from "./Panels";
+ import { ExtLink } from "./Rows";
+ import type { ThemeChoice } from "./settings";
+ import type { RepoEntry } from "./source";
+-import { inView, rootKey } from "./tree";
++import { inView } from "./tree";
+ 
+ const THEMES: [ThemeChoice, string][] = [["auto", "System"], ["light", "Light"], ["dark", "Dark"]];
+ 
+@@ -29,7 +29,6 @@ export function Settings(props: {
+   /** 同期が止まっているリポ。 */
+   stale: string[];
+   now: number;
+-  follows: Follows | null;
+   push: PushSwitch | null;
+   theme: ThemeChoice;
+   user: string | null;
+@@ -38,9 +37,7 @@ export function Settings(props: {
+   onRefresh: () => void;
+   onLogout: () => void;
+ }) {
+-  const { follows, push } = props;
+-  // 手元に無いツリーもフォローは外せるように、キーだけでも行を出す。
+-  const titles = new Map(props.groups.flatMap((g) => g.trees.map((t) => [rootKey(g.repo, t.node), t.node.title] as const)));
++  const { push } = props;
+   const status = (repo: string, e: RepoEntry): [string, string] => {
+     if (props.failed.includes(repo)) {
+       return ["failed", e.lastSuccessAt === null ? "Fetch failed · could not be read" : `Fetch failed · showing data from ${ago(props.now - e.lastSuccessAt)}`];
+@@ -53,7 +50,7 @@ export function Settings(props: {
+   return (
+     <div class="wrap set">
+       <h1>Settings</h1>
+-      <Section title="Notifications" note="Sent for trees you created or follow.">
++      <Section title="Notifications" note="Sent for trees you created. Turn off a tree's bell to stop its notifications.">
+         {push ? (
+           <div class="box">
+             <div class="line">
+@@ -68,27 +65,6 @@ export function Settings(props: {
+           <p>Push notifications are not available on this device.</p>
+         )}
+       </Section>
+-      <Section title="Followed trees" note="Trees you create are followed automatically.">
+-        {follows?.keys.size ? (
+-          <ul class="box">
+-            {[...follows.keys].sort().map((key) => {
+-              const title = titles.get(key);
+-              const label = key.replace("#", " #");
+-              return (
+-                <li class="line" key={key}>
+-                  <div class="grow">
+-                    {title ?? label}
+-                    {title === undefined ? null : <small>{label}</small>}
+-                  </div>
+-                  <button type="button" class="btn" onClick={() => follows.toggle(key)}>Unfollow</button>
+-                </li>
+-              );
+-            })}
+-          </ul>
+-        ) : (
+-          <p>{follows ? "You follow no trees." : "Not loaded."}</p>
+-        )}
+-      </Section>
+       <Section title="Repositories" note="Repositories the GitHub App can read.">
+         <div class="box">
+           <ul>
+diff --git a/worker/notify.test.ts b/worker/notify.test.ts
+index b23afd20..32059e01 100644
+--- a/worker/notify.test.ts
++++ b/worker/notify.test.ts
+@@ -25,6 +25,13 @@ async function fakeGitHub(input: RequestInfo | URL, init?: RequestInit): Promise
+   if (/^\/app\/installations\/1\/access_tokens$/.test(pathname)) return Response.json({ token: "ghs_1" }, { status: 201 });
+   const login = /^\/(?:repos\/o\/a|repositories\/10)\/collaborators\/([^/]+)\/permission$/.exec(pathname)?.[1];
+   if (pathname === "/app/installations") return Response.json([{ id: 1 }]);
++  // 鐘の操作（/api/follows）が使う。ユーザーのトークンは `ghu_<login>`。
++  if (pathname === "/user") {
++    const token = new Request(input, init).headers.get("authorization") ?? "";
++    return Response.json({ login: token.replace(/^.*ghu_/, "") });
++  }
++  if (pathname === "/user/installations") return Response.json({ installations: [{ id: 1 }] });
++  if (pathname === "/user/installations/1/repositories") return Response.json({ repositories: [{ id: 10 }] });
+   if (pathname === "/installation/repositories") return Response.json({ repositories: [{ id: 10, full_name: "o/a" }] });
+   if (pathname === "/repositories/10/contents/data.json" && dashboard !== null) return new Response(dashboard);
+   if (login === undefined) return new Response(null, { status: 404 });
+@@ -87,7 +94,10 @@ afterEach(async () => {
+   vi.useRealTimers();
+   vi.unstubAllGlobals();
+   vi.restoreAllMocks();
+-  await db.batch(["repos", "sync_state", "push_subscriptions", "follows", "notify_seen"].map((t) => db.prepare(`DELETE FROM ${t}`)));
++  const tables = await db
++    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
++    .all<{ name: string }>();
++  await db.batch(tables.results.map((t) => db.prepare(`DELETE FROM ${t.name}`)));
+ });
+ 
+ // ---------------------------------------------------------------- 土台
+@@ -150,6 +160,20 @@ const subscribe = (login: string, endpoint = `https://push.example.com/${login}`
+ const follow = (login: string, rootKey: string) =>
+   db.prepare("INSERT INTO follows (login, root_key, created_at) VALUES (?, ?, ?)").bind(login, rootKey, at(NOW)).run();
+ 
++/** 画面の鐘ボタンと同じ呼び出し。外すのは DELETE、戻すのは PUT。 */
++async function bell(login: string, state: "on" | "off", rootKey: string) {
++  const res = await worker.fetch(
++    new Request("https://hub.example.com/api/follows", {
++      method: state === "on" ? "PUT" : "DELETE",
++      headers: { authorization: `Bearer ghu_${login}`, origin: "https://hub.example.com", "content-type": "application/json" },
++      body: JSON.stringify({ root_key: rootKey }),
++    }),
++    env as Parameters<typeof worker.fetch>[1],
++    {} as ExecutionContext,
++  );
++  expect(res.status).toBe(200);
++}
++
+ const endpoints = async () =>
+   (await db.prepare("SELECT endpoint FROM push_subscriptions ORDER BY endpoint").all<{ endpoint: string }>()).results.map(
+     (r) => r.endpoint,
+@@ -281,6 +305,60 @@ describe("cron", () => {
+   });
+ });
+ 
++// ---------------------------------------------------------------- 鐘を外したツリー
++
++describe("鐘を外したツリー", () => {
++  beforeEach(async () => {
++    await subscribe("alice");
++    await follow("alice", "o/a#1");
++    await synced({ number: 1 });
++    await bell("alice", "off", "o/a#1");
++  });
++
++  it("根、子、PR が needs になっても、外した本人には送らない", async () => {
++    await synced({
++      number: 1,
++      state: "needs",
++      children: [{ number: 2, state: "needs", author: "bot", prs: [{ number: 5, state: "needs" }] }],
++    });
++
++    await notifyAfterSync(env);
++
++    expect(send).not.toHaveBeenCalled();
++  });
++
++  it("同じツリーの他の宛先には届く", async () => {
++    await subscribe("carol");
++    await synced({ number: 1, children: [{ number: 2, state: "needs", author: "carol" }] });
++
++    await notifyAfterSync(env);
++
++    expect(sent()).toEqual([["carol", "needs:o/a#2"]]);
++  });
++
++  it("本人の他のツリーの通知は届く", async () => {
++    await synced({ number: 1, state: "needs" }, { number: 9, state: "needs" });
++
++    await notifyAfterSync(env);
++
++    expect(sent()).toEqual([["alice", "needs:o/a#9"]]);
++  });
++
++  it("鐘を戻すと、以後の「手が必要」は届く。外していた間のものは届かない", async () => {
++    await synced({ number: 1, state: "needs" });
++    await notifyAfterSync(env);
++
++    await bell("alice", "on", "o/a#1");
++    await notifyAfterSync(env);
++    expect(send).not.toHaveBeenCalled();
++
++    await synced({ number: 1, state: "needs", children: [{ number: 2, state: "needs" }] });
++    await notifyAfterSync(env);
++
++    expect(sent()).toEqual([["alice", "needs:o/a#2"]]);
++  });
++});
++
+ // ---------------------------------------------------------------- 人間コメント
+ 
+ describe("人間コメントの通知", () => {
+diff --git a/worker/notify.ts b/worker/notify.ts
+index 004efca9..b5366ecc 100644
+--- a/worker/notify.ts
++++ b/worker/notify.ts
+@@ -30,6 +30,7 @@ interface Repo {
+ interface Entry {
+   key: string;
+   rootKey: string;
++  rootNumber: number;
+   rootAuthor: string | null;
+   repo: Repo;
+   node: Node;
+@@ -102,7 +103,7 @@ function readEntries(repos: Repo[]): Entry[] {
+     const visit = (node: Node, root: Node) => {
+       const key = nodeKey(repo.full_name, node);
+       const rootKey = nodeKey(repo.full_name, root);
+-      entries.set(key, { key, rootKey, rootAuthor: root.author, repo, node, comment: comments.get(node.number) });
++      entries.set(key, { key, rootKey, rootNumber: root.number, rootAuthor: root.author, repo, node, comment: comments.get(node.number) });
+       for (const child of node.children) visit(child, root);
+     };
+     for (const root of parsed.snapshot.roots) visit(root, root);
+@@ -269,6 +270,10 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget =
+   const seen = new Map((await all<Seen>("SELECT * FROM notify_seen")).map((s) => [s.issue_key, s]));
+   const follows = await all<{ login: string; root_key: string }>("SELECT login, root_key FROM follows");
+ 
++  // 鐘を外した人とツリー。作成者として宛先になる場合もあるので、フォローを消すだけでは止まらない。
++  const optOuts = await all<{ login: string; repo_id: number; number: number }>("SELECT login, repo_id, number FROM follow_opt_outs");
++  const muted = new Set(optOuts.map((o) => `${o.login} ${o.repo_id}#${o.number}`));
++
+   const followers = new Map<string, string[]>();
+   for (const { login, root_key } of follows) followers.set(root_key, [...(followers.get(root_key) ?? []), login]);
+ 
+@@ -276,7 +281,7 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget =
+   const changed: SeenChange[] = [];
+   const notices: Notice[] = [];
+ 
+-  for (const { key, rootKey, rootAuthor, repo, node, comment } of readEntries(repos)) {
++  for (const { key, rootKey, rootNumber, rootAuthor, repo, node, comment } of readEntries(repos)) {
+     const before = seen.get(key);
+     const prev: SeenExpectation = before
+       ? { prev_exists: 1, prev_needs_you: before.needs_you, prev_comment_at: before.last_human_comment_at }
+@@ -284,8 +289,10 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget =
+     const needs = node.state === "needs";
+     const following = followers.get(rootKey);
+     let commentedAt = before?.last_human_comment_at ?? null;
+-    const notify = (login: string, value: Payload) =>
++    const notify = (login: string, value: Payload) => {
++      if (muted.has(`${login} ${repo.repo_id}#${rootNumber}`)) return;
+       notices.push({ issue_key: key, login, installation_id: repo.installation_id, repo_id: repo.repo_id, payload: value, ...prev });
++    };
+     const payload = (kind: "needs" | "comment", title: string, body: string): Payload => ({
+       title: `${title}: ${node.title}`,
+       body,
