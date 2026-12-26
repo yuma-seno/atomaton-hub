@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T13:24:07.611Z",
+  "generatedAt": "2026-12-26T13:24:15.661Z",
   "fullReadAt": "2026-12-26T13:05:25.216Z",
-  "runNumber": "20",
+  "runNumber": "328",
   "truncated": [],
   "issues": [
     {
@@ -40,9 +40,11 @@
       "number": 170,
       "title": "実行環境に日本語フォントがなく、画面の画像で日本語が描けない",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/170",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -55,7 +57,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T13:23:23Z",
+      "updatedAt": "2026-12-26T13:24:14Z",
       "prs": []
     },
     {
