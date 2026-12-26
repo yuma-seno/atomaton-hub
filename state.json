@@ -685,7 +685,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -704,7 +704,7 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 80,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -724,7 +724,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 80,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -764,7 +764,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 81,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -784,7 +784,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 81,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -804,7 +804,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 81,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -824,7 +824,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 81,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -848,7 +848,7 @@
           "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
         }
       ],
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -878,7 +878,7 @@
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -897,7 +897,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 81,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -917,7 +917,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 80,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -940,7 +940,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 80,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -960,7 +960,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 105,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -980,7 +980,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 105,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -1000,7 +1000,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 105,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -1020,7 +1020,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 105,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -1040,7 +1040,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 105,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -1056,7 +1056,7 @@
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1079,7 +1079,7 @@
           "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
         }
       ],
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1103,7 +1103,7 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1122,7 +1122,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 80,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -1147,7 +1147,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1171,7 +1171,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1195,7 +1195,7 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1214,7 +1214,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 143,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -1234,7 +1234,7 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentNumber": 143,
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
@@ -1259,7 +1259,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1272,7 +1272,7 @@
       "labels": [
         "atomaton/in-progress"
       ],
-      "updatedAt": "2026-12-26T18:02:56Z",
+      "updatedAt": "2026-12-26T18:04:21Z",
       "state": "OPEN",
       "author": {
         "login": "yuma-seno",
@@ -1285,8 +1285,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
-      "parentReadAt": "2026-12-26T17:45:18.636Z"
+      "readAt": "2026-12-26T18:05:04.302Z",
+      "parentReadAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -1302,7 +1302,7 @@
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1328,7 +1328,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:31:19.947Z"
     },
     {
@@ -1344,7 +1344,7 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:07:29.958Z"
     },
     {
@@ -1370,7 +1370,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:43:01.524Z"
     },
     {
@@ -1394,7 +1394,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:14:40.698Z"
     },
     {
@@ -1415,7 +1415,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:13:16.299Z"
     },
     {
@@ -1438,7 +1438,7 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-26T18:03:48.745Z",
+      "readAt": "2026-12-26T18:05:04.302Z",
       "parentReadAt": "2026-12-26T17:50:31.955Z"
     }
   ],
@@ -3397,7 +3397,7 @@
       "issues": [
         146
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3417,7 +3417,7 @@
       "issues": [
         147
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": {
@@ -3440,7 +3440,7 @@
       "issues": [
         143
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3460,7 +3460,7 @@
       "issues": [
         151
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3477,7 +3477,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3494,7 +3494,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3511,7 +3511,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3528,7 +3528,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3550,7 +3550,7 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3572,7 +3572,7 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3594,7 +3594,7 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3616,7 +3616,7 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3638,7 +3638,7 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3655,7 +3655,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3677,7 +3677,7 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3697,7 +3697,7 @@
       "issues": [
         141
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3714,7 +3714,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3736,7 +3736,7 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": {
@@ -3756,7 +3756,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3773,7 +3773,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": {
@@ -3801,7 +3801,7 @@
       "issues": [
         170
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3821,7 +3821,7 @@
       "issues": [
         169
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3838,7 +3838,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3858,7 +3858,7 @@
       "issues": [
         169
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3878,7 +3878,7 @@
       "issues": [
         175
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3898,7 +3898,7 @@
       "issues": [
         174
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3918,7 +3918,7 @@
       "issues": [
         169
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3938,7 +3938,7 @@
       "issues": [
         182
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3957,7 +3957,7 @@
       "issues": [
         181
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3977,7 +3977,7 @@
       "issues": [
         169
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -3997,7 +3997,7 @@
       "issues": [
         179
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -4017,7 +4017,7 @@
       "issues": [
         174
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -4034,7 +4034,7 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -4054,7 +4054,7 @@
       "issues": [
         169
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     },
     {
       "lastHumanComment": null,
@@ -4062,7 +4062,7 @@
       "title": "約 6 MB の data.json を取り込めるようにする（閉じた Issue が開いたまま出る）",
       "state": "OPEN",
       "draft": false,
-      "checks": "PENDING",
+      "checks": "SUCCESS",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -4076,7 +4076,7 @@
       "issues": [
         189
       ],
-      "readAt": "2026-12-26T18:03:48.745Z"
+      "readAt": "2026-12-26T18:05:04.302Z"
     }
   ]
 }
