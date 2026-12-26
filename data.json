@@ -1,10 +1,41 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:17:02.425Z",
+  "generatedAt": "2026-12-26T16:18:08.669Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
+  "runNumber": "23",
   "truncated": [],
   "issues": [
+    {
+      "number": 181,
+      "title": "設定画面のFollowed treesにすべてのツリーが出てくるのが嫌",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/181",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T16:18:07Z",
+      "prs": []
+    },
     {
       "number": 179,
       "title": "画面との同期が即時で行われていない？",
@@ -35,7 +66,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T16:13:27Z",
+      "updatedAt": "2026-12-26T16:16:14Z",
       "prs": []
     },
     {
@@ -148,35 +179,6 @@
       ]
     },
     {
-      "number": 181,
-      "title": "設定画面のFollowed treesにすべてのツリーが出てくるのが嫌",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/181",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T16:15:54Z",
-      "prs": []
-    },
-    {
       "number": 169,
       "title": "絞り込みが使いづらい",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
@@ -213,11 +215,13 @@
           "title": "行の情報の位置をそろえ、行のクリックで開閉する (#169)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/180",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:10:40Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T16:18:06Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
