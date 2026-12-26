@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T10:22:34.994Z",
+  "generatedAt": "2026-12-26T10:22:47.514Z",
   "fullReadAt": "2026-12-26T10:05:34.082Z",
   "truncated": [],
   "issues": [
@@ -9,11 +9,9 @@
       "number": 151,
       "title": "絞り込み中のカードの件数と、薄く出る親の行の読みにくさを直す",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/151",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -35,7 +33,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T06:26:35Z",
+      "updatedAt": "2026-12-26T10:22:45Z",
       "prs": [
         {
           "number": 152,
@@ -64,8 +62,8 @@
       "number": 143,
       "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/143",
-      "state": "needs",
-      "subtreeState": "needs",
+      "state": "done",
+      "subtreeState": "done",
       "labels": [
         "atomaton/waiting-for-person"
       ],
@@ -187,7 +185,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-25T05:54:46Z",
+      "updatedAt": "2026-12-26T10:22:12Z",
       "prs": [
         {
           "number": 150,
