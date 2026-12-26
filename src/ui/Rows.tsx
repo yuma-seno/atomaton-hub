@@ -6,7 +6,7 @@ import type { Follows } from "./notifySettings";
 import { STATE_WORD } from "./states";
 import { type Guide, type MoreLine, rootKey, type RowLine } from "./tree";
 
-/** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先は repo/kind/number から作った URL だけ。 */
+/** 他リポ由来の文字列は Preact のテキストノードでだけ描く。リンク先はここで URL を組み立てたものだけ。 */
 export function ExtLink(props: { href: string; class?: string; title?: string; label?: string; children: ComponentChildren }) {
   return (
     <a class={props.class} href={props.href} title={props.title} aria-label={props.label} target="_blank" rel="noopener noreferrer">
@@ -45,9 +45,8 @@ function keepInView(e: { currentTarget: HTMLElement }) {
 /** 作成者、コメントした人の順。1 人 1 回。 */
 function People({ node }: { node: Node }) {
   const logins = [...new Set([...(node.author === null ? [] : [node.author]), ...node.commenters])];
-  if (!logins.length) return null;
   return (
-    <span class="people">
+    <>
       {logins.map((login) => {
         const author = login === node.author;
         const label = `${login} (${author ? "author" : "commenter"})`;
@@ -59,7 +58,7 @@ function People({ node }: { node: Node }) {
           </a>
         );
       })}
-    </span>
+    </>
   );
 }
 
@@ -131,8 +130,17 @@ export function Row(props: {
   const { entry, repo } = line;
   const n = entry.node;
   const root = line.parentKey === null;
+  // 三角のほか、行の余白でも開閉する。リンクやボタンは自分の動作を持ち、文字を選んだドラッグの終わりは開閉ではない。
+  const toggleFromRow = (e: MouseEvent) => {
+    if ((e.target as Element).closest("a, button") || getSelection()?.isCollapsed === false) return;
+    props.onToggle(line);
+  };
   return (
-    <div class={`row ${n.state}${root ? " root" : ""}${line.dimmed ? " dimmed" : ""}${props.selected ? " selected" : ""}`} data-key={line.key}>
+    <div
+      class={`row ${n.state}${root ? " root" : ""}${line.hasChildren ? " toggles" : ""}${line.dimmed ? " dimmed" : ""}${props.selected ? " selected" : ""}`}
+      data-key={line.key}
+      onClick={line.hasChildren ? toggleFromRow : undefined}
+    >
       <Guides guides={line.guides} />
       {line.hasChildren ? (
         <button
@@ -149,25 +157,36 @@ export function Row(props: {
         <StateIcon state={n.state} />
       </span>
       <span class="rb">
-        {n.kind === "pr" ? <PrTag /> : null}
-        <ExtLink class="t" title={n.title} href={nodeUrl(repo, n)}>{n.title}</ExtLink>
-        <span class="num">#{n.number}</span>
-        {props.changed.has(changedKey(repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
-        {n.state === "needs" ? <span class="tag">{STATE_WORD.needs}</span> : null}
-        {entry.progress.total ? (
-          <span class="progress" title="Child issues done">
-            <i aria-hidden="true">
-              <b style={{ width: `${(entry.progress.done / entry.progress.total) * 100}%` }} />
-            </i>
-            {entry.progress.done}/{entry.progress.total}
-          </span>
-        ) : null}
-        <span class={`ag${n.state !== "done" && isOutdated(n, now) ? " old" : ""}`}>
-          {n.agentLive && n.agent ? `${n.agent} working · ` : ""}
-          {shortAge(now - n.updatedAt)}
+        <span class="head">
+          {n.kind === "pr" ? <PrTag /> : null}
+          <ExtLink class="t" title={n.title} href={nodeUrl(repo, n)}>{n.title}</ExtLink>
         </span>
-        <People node={n} />
-        {follows && root && n.kind === "issue" && follows.author === n.author ? <FollowButton follows={follows} rootKey={rootKey(repo, n)} number={n.number} /> : null}
+        {/* 値が無くても枠は残す。どの行でも同じ横位置に出すため。 */}
+        <span class="meta">
+          <span class="num">#{n.number}</span>
+          <span class="flags">
+            {props.changed.has(changedKey(repo, n)) ? <span class="changed" title="Changed since you last looked" aria-label="Updated">●</span> : null}
+            {n.state === "needs" ? <span class="tag">{STATE_WORD.needs}</span> : null}
+          </span>
+          <span class="progress" title={entry.progress.total ? "Child issues done" : undefined}>
+            {entry.progress.total ? (
+              <>
+                <i aria-hidden="true">
+                  <b style={{ width: `${(entry.progress.done / entry.progress.total) * 100}%` }} />
+                </i>
+                {entry.progress.done}/{entry.progress.total}
+              </>
+            ) : null}
+          </span>
+          <span class="agent">{n.agentLive && n.agent ? `${n.agent} working` : ""}</span>
+          <span class={`ag${n.state !== "done" && isOutdated(n, now) ? " old" : ""}`}>{shortAge(now - n.updatedAt)}</span>
+          <span class="people">
+            <People node={n} />
+          </span>
+          <span class="bell-slot">
+            {follows && root && n.kind === "issue" && follows.author === n.author ? <FollowButton follows={follows} rootKey={rootKey(repo, n)} number={n.number} /> : null}
+          </span>
+        </span>
       </span>
     </div>
   );
