@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T17:43:46.449Z",
+  "generatedAt": "2026-12-26T17:45:18.636Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
-  "runNumber": "394",
+  "runNumber": "393",
   "truncated": [],
   "issues": [
     {
@@ -192,36 +192,6 @@
       ]
     },
     {
-      "number": 189,
-      "title": "閉じた Issue がダッシュボードに開いたまま出る",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T17:43:41Z",
-      "prs": []
-    },
-    {
       "number": 169,
       "title": "絞り込みが使いづらい",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
@@ -244,15 +214,35 @@
         "login": "yuma-seno",
         "at": "2026-12-26T17:37:17Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T17:41:49Z",
+      "updatedAt": "2026-12-26T17:44:59Z",
       "prs": [
+        {
+          "number": 190,
+          "title": "ツリーの行を 1 行にまとめる（デザイン v3） (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/190",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T17:44:57Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            169
+          ]
+        },
         {
           "number": 185,
           "title": "README のリンク先の記述に通知の行を足す (#169)",
@@ -338,6 +328,36 @@
           ]
         }
       ]
+    },
+    {
+      "number": 189,
+      "title": "閉じた Issue がダッシュボードに開いたまま出る",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T17:43:41Z",
+      "prs": []
     },
     {
       "number": 181,
