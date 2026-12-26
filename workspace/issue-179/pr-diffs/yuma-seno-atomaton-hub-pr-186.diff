@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 77108025..d8689416 100644
+index d2f16566..1d4c28b6 100644
 --- a/README.md
 +++ b/README.md
 @@ -8,7 +8,7 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ
@@ -250,7 +250,7 @@ index 00000000..0d6044b4
 +  };
 +}
 diff --git a/src/data/store.test.ts b/src/data/store.test.ts
-index f3ebf7ba..c629e840 100644
+index f3ebf7ba..e47f7575 100644
 --- a/src/data/store.test.ts
 +++ b/src/data/store.test.ts
 @@ -5,7 +5,42 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -305,7 +305,7 @@ index f3ebf7ba..c629e840 100644
    workerMock.mockReset().mockImplementation(async (path: string) => serve(path));
    setHidden(false);
    await reload();
-@@ -531,3 +568,112 @@ describe("表示の差し替えとキャッシュ", () => {
+@@ -531,3 +568,113 @@ describe("表示の差し替えとキャッシュ", () => {
      expect(state().changed).toEqual(["o/a#1", "o/a#2"]);
    });
  });
@@ -409,6 +409,7 @@ index f3ebf7ba..c629e840 100644
 +  it.each([
 +    ["画面が隠れる", () => setHidden(true)],
 +    ["ログアウトする", () => authListener!("signed-out")],
++    ["停止する", () => store.stop()],
 +  ])("%sと切断し、つなぎ直さない", async (_label, leave) => {
 +    await open();
 +    const first = socket();
@@ -419,7 +420,7 @@ index f3ebf7ba..c629e840 100644
 +  });
 +});
 diff --git a/src/data/store.ts b/src/data/store.ts
-index ad37a52a..6f578702 100644
+index ad37a52a..ff372f07 100644
 --- a/src/data/store.ts
 +++ b/src/data/store.ts
 @@ -7,6 +7,7 @@ import { parseDataJson } from "../model/normalize";
@@ -505,6 +506,14 @@ index ad37a52a..6f578702 100644
    if (next === "signed-in") void cycle();
    else {
      // 次に signed-in になるトークンが同じユーザーとは限らない。確かめ直す。
+@@ -331,6 +364,7 @@ export function stop() {
+   unsubscribeAuth?.();
+   unsubscribeAuth = null;
+   if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
++  listen();
+   schedule();
+ }
+ 
 diff --git a/src/model/signals.ts b/src/model/signals.ts
 new file mode 100644
 index 00000000..0ee88229
