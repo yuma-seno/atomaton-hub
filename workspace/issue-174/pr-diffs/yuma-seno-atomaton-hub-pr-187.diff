@@ -1,0 +1,107 @@
+diff --git a/README.md b/README.md
+index be1a38ae..c7310d01 100644
+--- a/README.md
++++ b/README.md
+@@ -70,12 +70,17 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用
+ 
+ ## CLI（AI エージェント向け）
+ 
+-atomaton を入れたリポジトリの状況を読み、コマンドを送る。npm には公開していないので、GitHub から呼ぶ。GitHub の操作には `gh` を使うため、人のアカウントで `gh auth login` を済ませておく。
++atomaton を入れたリポジトリの状況を読み、コマンドを送る。npm には公開していないので、GitHub から入れる。GitHub の操作には `gh` を使うため、人のアカウントで `gh auth login` を済ませておく。
+ 
+ ```sh
+-npx -y --allow-git=root github:yuma-seno/atomaton-hub <コマンド>
++npm install -g --allow-git=root github:yuma-seno/atomaton-hub
++atomaton-hub <コマンド>
+ ```
+ 
++入れた版は自動では更新されない。更新するときは、同じ `npm install -g` をもう一度実行する。使い方は `atomaton-hub --help` で出る。
++
++入れずに `npx -y --allow-git=root github:yuma-seno/atomaton-hub <コマンド>` でも呼べるが、呼ぶたびに GitHub へ取りに行く。1 回に 2〜3 分かかったという報告がある。原因は分かっておらず、入れてから使う形で直るかも、その環境では確かめていない。
++
+ `--allow-git=root` は、git からの取得を既定で禁じる npm 12 に必要（無いと `EALLOWGIT` で止まる）。npm 10.9 と 11.21 は、付けても動く。
+ 
+ | コマンド | 返すもの |
+diff --git a/bin/atomaton-hub.js b/bin/atomaton-hub.js
+index c88defdc..2ba9488c 100755
+--- a/bin/atomaton-hub.js
++++ b/bin/atomaton-hub.js
+@@ -412,7 +412,8 @@ ${body}`;
+ var USAGE = `使い方:
+   atomaton-hub list [--repo owner/name]
+   atomaton-hub tree <owner/name#番号>
+-  atomaton-hub send <owner/name#番号> <agent> (--body 文 | --body-file パス|-) [--wait 分]`;
++  atomaton-hub send <owner/name#番号> <agent> (--body 文 | --body-file パス|-) [--wait 分]
++  atomaton-hub --help`;
+ function target(text2) {
+   const match = /^([\w.-]+\/[\w.-]+)#([1-9]\d*)$/.exec(text2 ?? "");
+   if (!match) throw new Failure("usage", `対象は owner/name#番号 で指定します。
+@@ -428,7 +429,8 @@ function parse(argv) {
+         repo: { type: "string" },
+         body: { type: "string" },
+         "body-file": { type: "string" },
+-        wait: { type: "string" }
++        wait: { type: "string" },
++        help: { type: "boolean", short: "h" }
+       }
+     });
+   } catch (error) {
+@@ -438,6 +440,7 @@ ${USAGE}`);
+ }
+ async function dispatch(argv, world2, stdin) {
+   const { values, positionals } = parse(argv);
++  if (values.help) return { code: 0, output: { usage: USAGE } };
+   const [command, where, agent] = positionals;
+   if (command === "list") {
+     const output2 = await list(world2.gh, values.repo);
+diff --git a/cli/run.test.ts b/cli/run.test.ts
+index d744de48..3fa5fa93 100644
+--- a/cli/run.test.ts
++++ b/cli/run.test.ts
+@@ -94,6 +94,16 @@ describe("tree", () => {
+   });
+ });
+ 
++describe("使い方の表示", () => {
++  it.each([[["--help"]], [["-h"]], [["send", "--help"]]])("%j は、GitHub を呼ばずに使い方を返して 0 で終わる", async (argv) => {
++    const { code, output } = await call(argv, () => {
++      throw new Error("gh は呼ばない");
++    });
++    expect(code).toBe(0);
++    expect(output).toEqual({ usage: expect.stringContaining("atomaton-hub list") });
++  });
++});
++
+ /** 1 本の Issue を持つ GitHub の代わり。 */
+ function github(options: {
+   state?: string;
+diff --git a/cli/run.ts b/cli/run.ts
+index c9d8e7fb..16acb181 100644
+--- a/cli/run.ts
++++ b/cli/run.ts
+@@ -8,7 +8,8 @@ import { send, type World } from "./send";
+ const USAGE = `使い方:
+   atomaton-hub list [--repo owner/name]
+   atomaton-hub tree <owner/name#番号>
+-  atomaton-hub send <owner/name#番号> <agent> (--body 文 | --body-file パス|-) [--wait 分]`;
++  atomaton-hub send <owner/name#番号> <agent> (--body 文 | --body-file パス|-) [--wait 分]
++  atomaton-hub --help`;
+ 
+ export interface Result {
+   code: number;
+@@ -31,6 +32,7 @@ function parse(argv: string[]) {
+         body: { type: "string" },
+         "body-file": { type: "string" },
+         wait: { type: "string" },
++        help: { type: "boolean", short: "h" },
+       },
+     });
+   } catch (error) {
+@@ -40,6 +42,7 @@ function parse(argv: string[]) {
+ 
+ async function dispatch(argv: string[], world: World, stdin: () => Promise<string>): Promise<Result> {
+   const { values, positionals } = parse(argv);
++  if (values.help) return { code: 0, output: { usage: USAGE } };
+   const [command, where, agent] = positionals;
+   if (command === "list") {
+     const output = await list(world.gh, values.repo);
