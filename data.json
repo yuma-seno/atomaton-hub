@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:13:29.437Z",
+  "generatedAt": "2026-12-26T16:15:55.946Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
-  "runNumber": "22",
+  "runNumber": "23",
   "truncated": [],
   "issues": [
     {
@@ -144,6 +144,35 @@
           ]
         }
       ]
+    },
+    {
+      "number": 181,
+      "title": "設定画面のFollowed treesにすべてのツリーが出てくるのが嫌",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/181",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T16:15:54Z",
+      "prs": []
     },
     {
       "number": 169,
