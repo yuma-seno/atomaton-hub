@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T13:19:10.811Z",
+  "generatedAt": "2026-12-26T13:24:07.611Z",
   "fullReadAt": "2026-12-26T13:05:25.216Z",
   "runNumber": "20",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 169,
       "title": "絞り込みが使いづらい",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -26,13 +26,36 @@
         }
       ],
       "lastHumanComment": null,
+      "agent": "designer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T13:19:09Z",
+      "updatedAt": "2026-12-26T13:24:06Z",
+      "prs": []
+    },
+    {
+      "number": 170,
+      "title": "実行環境に日本語フォントがなく、画面の画像で日本語が描けない",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/170",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T13:23:23Z",
       "prs": []
     },
     {
