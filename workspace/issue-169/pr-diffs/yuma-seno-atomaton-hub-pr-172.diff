@@ -1295,7 +1295,7 @@ index 13db984e..27a2b1b6 100644
 -
  });
 diff --git a/src/ui/App.tsx b/src/ui/App.tsx
-index cf1fc1cc..6ecd8d08 100644
+index cf1fc1cc..0419dfa6 100644
 --- a/src/ui/App.tsx
 +++ b/src/ui/App.tsx
 @@ -1,21 +1,21 @@
@@ -1494,7 +1494,7 @@ index cf1fc1cc..6ecd8d08 100644
    // 通知の行: GitHub を新しいタブで開く（/issues/N は PR にも転送される）。
    const openEvent = (e: NotifyEvent) => openUrl(`https://github.com/${e.repo}/issues/${e.number}`);
    const unread = useUnread(notify);
-@@ -170,39 +144,34 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+@@ -170,39 +144,36 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
      if (e.key === "Escape") {
        if (overlay) setOverlay(null);
        else if (navOpen) setNavOpen(false);
@@ -1514,6 +1514,8 @@ index cf1fc1cc..6ecd8d08 100644
      if (isTyping(e.target) || overlay) return;
 -    const idx = items.findIndex((n) => n.key === selected);
 -    const cur = idx >= 0 ? items[idx] : null;
++    // 設定画面にツリーの行は無い。行の操作は止め、矢印キーはページのスクロールに残す。
++    if (screen.page === "settings" && !["/", "t", "?"].includes(e.key)) return;
 +    const idx = rows.findIndex((r) => r.key === selected);
 +    const cur = idx >= 0 ? rows[idx] : null;
      switch (e.key) {
@@ -1546,7 +1548,7 @@ index cf1fc1cc..6ecd8d08 100644
          break;
        case "l":
        case "ArrowRight":
-@@ -212,7 +181,7 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+@@ -212,7 +183,7 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
          searchRef.current?.focus();
          break;
        case "t":
@@ -1555,7 +1557,7 @@ index cf1fc1cc..6ecd8d08 100644
          break;
        case "?":
          setOverlay("help");
-@@ -234,70 +203,69 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+@@ -234,70 +205,69 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
    const signedOut = authState === "signed-out";
    const repoNames = entries.map(([r]) => r).sort();
    const loading = entries.length === 0 && state.refreshing;
@@ -1667,7 +1669,7 @@ index cf1fc1cc..6ecd8d08 100644
              )}
            </main>
          </div>
-@@ -313,7 +281,6 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
+@@ -313,7 +283,6 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl =
          />
        ) : null}
        {overlay === "help" ? <HelpDialog onClose={() => setOverlay(null)} /> : null}
@@ -2517,15 +2519,15 @@ index cdda8d6e..ff3dbf84 100644
  }
 diff --git a/src/ui/Settings.test.tsx b/src/ui/Settings.test.tsx
 new file mode 100644
-index 00000000..dce19739
+index 00000000..fb090b66
 --- /dev/null
 +++ b/src/ui/Settings.test.tsx
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,103 @@
 +// @vitest-environment jsdom
 +// 設定画面。通知とフォロー中のツリーは Follow.test.tsx。
-+import { describe, expect, it } from "vitest";
++import { describe, expect, it, vi } from "vitest";
 +import { demoSnapshots } from "./fixtures/demo";
-+import { NOW, auth, button, click, compact, demo, host, mount, section, source, useScreen } from "./fixtures/screen";
++import { NOW, auth, button, click, compact, demo, host, key, mount, section, settingsLink, source, useScreen } from "./fixtures/screen";
 +
 +useScreen();
 +
@@ -2599,6 +2601,20 @@ index 00000000..dce19739
 +    await mount();
 +    expect([...section("Keyboard")!.querySelectorAll("kbd")].map(compact)).toEqual(["j / k", "h / l", "Enter", "/", "Esc", "t"]);
 +    expect(compact(section("Keyboard"))).toContain("Open on GitHub");
++  });
++
++  it("row keys do nothing to the tree behind it, and leave arrow keys to scroll the page", async () => {
++    const openUrl = vi.fn();
++    await mount(demo(), auth(), openUrl);
++    await key("j");
++    await click(settingsLink());
++    await key("Enter");
++    await key("j");
++    await key("Enter");
++    expect(openUrl).not.toHaveBeenCalled();
++    const down = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
++    document.body.dispatchEvent(down);
++    expect(down.defaultPrevented).toBe(false);
 +  });
 +
 +  it("Account shows who is signed in and logs out", async () => {
