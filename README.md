@@ -74,7 +74,7 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用�
 npm ci
 npm run dev      # Vite の開発サーバー
 npm test         # vitest
-npm run build    # 型チェック + dist/ を生成
+npm run build:web # 型チェック + dist/ を生成
 npx wrangler dev # ビルド後、Worker + assets をローカルで確認
 npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 にテーブルを作る
 ```
@@ -85,7 +85,7 @@ npx wrangler d1 migrations apply atomaton-hub --local # ローカルの D1 に�
 
 1. `VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`HUB_GITHUB_WEBHOOK_SECRET` があることを確かめ、`HUB_GITHUB_APP_PRIVATE_KEY` を PKCS#8 に変換する。どれかが未登録か変換できなければ、何も配置せずに失敗する
 2. D1 データベース `atomaton-hub` を探し、無ければ作る。その ID を配置先の `wrangler.jsonc` に書く
-3. `npm run build`
+3. `npm run build:web`
 4. `wrangler d1 migrations apply DB --remote`
 5. `wrangler deploy`
 6. `wrangler secret put` で Worker に `HUB_GITHUB_APP_PRIVATE_KEY`（変換後の値）、`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`GITHUB_WEBHOOK_SECRET`、`GITHUB_CLIENT_SECRET` を設定する
