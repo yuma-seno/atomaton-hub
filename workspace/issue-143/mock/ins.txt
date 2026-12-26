@@ -1,9 +1,0 @@
-const repoCard = (name, phone, folded) => {
-  if (!phone) return repoCardOld(name, phone, folded);
-  const rows = trees[name];
-  const nd = rows.filter((r) => r.state === "needs").length;
-  const rn = rows.filter((r) => r.state === "running").length;
-  const slot = (x) => `<span class="slot">${x}</span>`;
-  const head = `<div class="rh"><span class="tg">${folded ? "▸" : "▾"}</span><span class="rn">${name}</span><a class="addb">＋ Issue</a></div><div class="rh2">${slot(nd ? `<span class="pl n">要対応 ${nd}</span>` : "")}${slot(rn ? `<span class="pl">動作中 ${rn}</span>` : "")}<span class="cnt">${rows.length} 件</span></div>`;
-  return `<section class="repo-card ${folded ? "collapsed" : ""}">${head}<div class="rowwrap">${rows.map((r) => row(r, phone)).join("")}</div></section>`;
-};
