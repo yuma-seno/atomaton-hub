@@ -5417,8 +5417,8 @@
     {
       "path": "sessions/issue-169/atomaton.json",
       "agent": "atomaton",
-      "messages": 68,
-      "calls": 10,
+      "messages": 78,
+      "calls": 13,
       "failed": 0,
       "refused": 0,
       "skills": [
@@ -5428,7 +5428,7 @@
       "tools": {
         "get_issue_family": 1,
         "bash": 5,
-        "fetch": 3,
+        "fetch": 6,
         "load_skill": 1
       },
       "acts": {
@@ -5494,6 +5494,21 @@
           "server_calls": {
             "web": {
               "fetch": 2
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T17:39:36Z",
+          "ended": "2026-12-26T17:39:51Z",
+          "seconds": 15,
+          "ended_because": "completed",
+          "messages": 78,
+          "compactions": 0,
+          "iterations": 3,
+          "server_calls": {
+            "web": {
+              "fetch": 3
             }
           },
           "loop_recoveries": 0
@@ -7112,8 +7127,8 @@
     {
       "path": "sessions/issue-179/reviewer.json",
       "agent": "reviewer",
-      "messages": 89,
-      "calls": 40,
+      "messages": 108,
+      "calls": 44,
       "failed": 0,
       "refused": 0,
       "skills": [
@@ -7124,14 +7139,15 @@
         "get_job_log": 4,
         "get_check_runs": 1,
         "get_workflow_run": 1,
-        "check_merge_readiness": 3,
+        "check_merge_readiness": 4,
         "get_branch": 2,
-        "grep": 6,
-        "get_pr_diff": 1,
+        "grep": 7,
+        "get_pr_diff": 2,
         "get_pr": 1,
         "load_skill": 1,
         "read": 19,
-        "get_pr_reviews": 1
+        "get_pr_reviews": 1,
+        "merge_pr": 1
       },
       "acts": {},
       "runs": [
@@ -7222,6 +7238,26 @@
               "get_pr": 1,
               "get_pr_diff": 1,
               "get_pr_reviews": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T17:39:14Z",
+          "ended": "2026-12-26T17:39:48Z",
+          "seconds": 34,
+          "ended_because": "completed",
+          "messages": 108,
+          "compactions": 0,
+          "iterations": 4,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 1
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_pr_diff": 1,
+              "merge_pr": 1
             }
           },
           "loop_recoveries": 0
