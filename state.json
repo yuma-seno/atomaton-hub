@@ -3638,7 +3638,10 @@
       "readAt": "2026-12-26T13:32:21.888Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T13:51:44Z"
+      },
       "number": 171,
       "title": "実行環境に日本語フォントを入れる (#170)",
       "state": "OPEN",
