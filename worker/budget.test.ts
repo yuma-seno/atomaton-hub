@@ -174,14 +174,25 @@ describe("Cron 1 回の外部要求は 50 未満", () => {
 
   it("画面への合図も数えて超えず、合図に失敗しても取得と通知は進む", async () => {
     let signals = 0;
+    // 宛先の引き方（get / getByName）にも呼び方（fetch / RPC）にもよらず、1 回の呼び出しを 1 件と数える。
+    const stub = new Proxy(
+      {},
+      {
+        get: (_, name) =>
+          name === "then"
+            ? undefined
+            : async () => {
+                signals++;
+                throw new Error("unavailable");
+              },
+      },
+    );
     env.SIGNALS = {
       idFromName: () => null,
-      get: () => ({
-        fetch: async () => {
-          signals++;
-          throw new Error("unavailable");
-        },
-      }),
+      idFromString: () => null,
+      newUniqueId: () => null,
+      get: () => stub,
+      getByName: () => stub,
     } as unknown as DurableObjectNamespace;
     github.install(1, "o/a");
     github.repo("o/a").data = needs(80);

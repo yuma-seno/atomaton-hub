@@ -83,6 +83,13 @@ async function screen(token: string) {
   return { socket, received, closed };
 }
 
+/** 相手に何も送られていないことを、待たずに確かめる。ping を送ると、先に送られた文は pong より前に届く。 */
+async function expectAfterPing({ socket, received }: Awaited<ReturnType<typeof screen>>, expected: string[]) {
+  socket.send("ping");
+  await expect.poll(() => received.at(-1)).toBe("pong");
+  expect(received).toEqual(expected);
+}
+
 let version = 0;
 
 /** GitHub の data.json を書き換えて、push の知らせを送る。 */
@@ -111,10 +118,11 @@ describe("合図の接続", () => {
 
     await push("o/a", 1);
     await expect.poll(() => alice.received).toEqual(["changed"]);
-    await push("o/b", 2);
-    await expect.poll(() => bob.received).toEqual(["changed"]);
+    await expectAfterPing(bob, ["pong"]);
 
-    expect(alice.received).toEqual(["changed"]);
+    await push("o/b", 2);
+    await expect.poll(() => bob.received).toEqual(["pong", "changed"]);
+    await expectAfterPing(alice, ["changed", "pong"]);
     alice.socket.close();
     bob.socket.close();
   });

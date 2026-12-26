@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const githubMock = vi.fn();
 const workerMock = vi.fn();
 let authListener: ((s: string) => void) | null = null;
-/** ブラウザの WebSocket。開く・届く・切れるはテストが起こす。 */
-class FakeSocket {
-  onopen: (() => void) | null = null;
-  onmessage: ((e: { data: string }) => void) | null = null;
-  onclose: (() => void) | null = null;
+/** ブラウザの WebSocket。開く・届く・切れるはテストが起こす。on* と addEventListener のどちらにも届く。 */
+class FakeSocket extends EventTarget {
+  onopen: ((e: Event) => void) | null = null;
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onclose: ((e: Event) => void) | null = null;
+  readyState = 0;
   sent: string[] = [];
   closed = false;
   send(data: string) {
@@ -17,6 +18,22 @@ class FakeSocket {
   }
   close() {
     this.closed = true;
+    this.readyState = 3;
+  }
+  open() {
+    this.readyState = 1;
+    this.emit(new Event("open"), this.onopen);
+  }
+  receive(data: string) {
+    this.emit(new MessageEvent("message", { data }), this.onmessage);
+  }
+  drop() {
+    this.readyState = 3;
+    this.emit(new Event("close"), this.onclose);
+  }
+  private emit<E extends Event>(e: E, handler: ((e: E) => void) | null) {
+    this.dispatchEvent(e);
+    handler?.call(this, e);
   }
 }
 let sockets: FakeSocket[];
@@ -561,11 +578,11 @@ describe("合図（WebSocket）", () => {
   async function alive(ms: number) {
     for (let t = 0; t < ms; t += 10_000) {
       await pass(10_000);
-      socket().onmessage!({ data: "pong" });
+      socket().receive("pong");
     }
   }
   async function open() {
-    socket().onopen!();
+    socket().open();
     await flush();
   }
 
@@ -579,9 +596,10 @@ describe("合図（WebSocket）", () => {
   });
 
   it("合図を受けると、定期の取得を待たずに取り直す", async () => {
+    expect(socketMock).toHaveBeenCalledWith("/signals", "hub.v1");
     await open();
     held["o/a"] = { hash: "h2", body: data([1, "needs"]) };
-    socket().onmessage!({ data: "changed" });
+    socket().receive("changed");
     await flush();
     expect(repo().snapshot?.roots[0].state).toBe("needs");
   });
@@ -598,7 +616,7 @@ describe("合図（WebSocket）", () => {
   it("切れたら 60 秒ごとに戻り、つなぎ直せたら取り直す", async () => {
     await open();
     socketMock.mockRejectedValue(new Error("unavailable"));
-    socket().onclose!();
+    socket().drop();
     await pass(MINUTE);
     expect(lists()).toBe(3);
     await pass(MINUTE);
@@ -612,7 +630,7 @@ describe("合図（WebSocket）", () => {
 
   it("つながらない間は、間隔を延ばしながら試し、60 秒ごとに更新する", async () => {
     socketMock.mockRejectedValue(new Error("unavailable"));
-    socket().onclose!();
+    socket().drop();
     socketMock.mockClear();
     await pass(1000 + 2000 + 4000);
     expect(socketMock).toHaveBeenCalledTimes(3);
@@ -625,9 +643,9 @@ describe("合図（WebSocket）", () => {
     await open();
     let release!: (r: Response) => void;
     override["/snapshots"] = () => new Promise<Response>((resolve) => (release = resolve));
-    socket().onmessage!({ data: "changed" });
+    socket().receive("changed");
     await flush();
-    socket().onmessage!({ data: "changed" });
+    socket().receive("changed");
     const stale = serve.bind(null, "/snapshots");
     delete override["/snapshots"];
     const before = lists();
