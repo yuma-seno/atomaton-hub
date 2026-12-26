@@ -1,0 +1,7 @@
+[{"name":"1-active.png","w":1280,"h":860},
+{"name":"2-needs.png","w":1280,"h":420,"url":"?view=needs"},
+{"name":"3-done.png","w":1280,"h":640,"url":"?repo=yuma-seno/atomaton-hub&view=done","click":["[data-k='yuma-seno/atomaton-hub80']"]},
+{"name":"4-settings.png","w":1280,"h":900,"url":"?page=settings","full":true},
+{"name":"5-mobile.png","w":390,"h":844,"scale":2},
+{"name":"m-drawer.png","w":390,"h":600,"click":[".burger"]},
+{"name":"6-dark.png","w":1280,"h":860,"dark":true}]

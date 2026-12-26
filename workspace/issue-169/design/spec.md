@@ -6,15 +6,14 @@
 - 絞り込みの単位はツリー(根の Issue)。行は消さない。
 - タブ: Active(既定。done でない行が 1 つでもあるツリー)/ Needs you / In progress(その状態の行か PR を含むツリー)/ Done(全部 done)/ All。
 - 件数はすべてツリー数。サイドバーの橙の数は Needs you のツリー数。
-- Active / Done / All は、全部 done の枝だけを初めは閉じる。開いた枝の中の done は灰色で残る。
+- 初めに閉じているのは、全部 done のツリーだけ。動いているツリーの中の done は、PR も含めて灰色で出る。
 - Needs you / In progress / 検索は、当たった行までの経路を開き、同じ親のほかの枝を「+ N more in this tree」にまとめる(押すと開く)。
 - 検索はタブの中で効く。タブの外に当たりがあれば件数と「Show all」を出す。
 - 廃止: Status チップ、Type(Issues / PRs)チップ、Hide done。
 
 ## ツリーの行
 - 並び: 罫線・開閉・状態の形・題名・#番号・PR・子の進み具合・作業中エージェントと経過・フォロー(根のみ)。右端寄せはしない。本文の幅は 900px まで。
-- PR は行にせず、Issue の行のタグにする。行の状態は Issue と PR のうち強いほう。Issue に紐づかない PR は行になる。
-- タグの語(review / checks / merged)は例。今のデータ(Node)にあるのは状態だけなので、実装では状態から決める(needs / running / done)。done が merged か closed かは Node に無い。
+- PR は Issue の下に 1 行ずつ並べる(子 Issue より上)。先頭の状態の形は Issue と同じで、「PR」タグで見分ける。各行は自分の状態を出す。子の進み具合は子 Issue だけを数える。
 - カードをやめ、リポ名の区切り線とツリーの区切り線だけにする。
 - 行を押して出る詳細(Opened by、コメントした人など)は廃止する案。
 
@@ -23,6 +22,10 @@
 - タブ・リポ・画面の切り替えは pushState(戻るが効く)、検索の入力は replaceState。
 - 古い `#repo=` は読み替えない。
 - ログイン(/auth/callback)をまたいでクエリを戻す処理が要る。
+
+## ヘッダー
+- 右上はベルと New issue だけ。設定はサイドバー下の Settings、スマートフォンは ☰ の引き出しの中。
+- 更新時刻は出さない(設定の Repositories も、取得に失敗したときだけ時点を出す)。
 
 ## 設定画面
 Notifications / Followed trees / Repositories(取得状況)/ Appearance / Keyboard / Account。今のメニュー ⋯ の中身を移したもので、新しく要るのはフォロー中ツリーの一覧だけ(データは既にある)。
