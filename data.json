@@ -1,10 +1,40 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T13:05:25.216Z",
+  "generatedAt": "2026-12-26T13:19:10.811Z",
   "fullReadAt": "2026-12-26T13:05:25.216Z",
+  "runNumber": "20",
   "truncated": [],
   "issues": [
+    {
+      "number": 169,
+      "title": "絞り込みが使いづらい",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T13:19:09Z",
+      "prs": []
+    },
     {
       "number": 143,
       "title": "画面を IDE として 0 から作り直す（まずデザインの画像を確かめる）",
