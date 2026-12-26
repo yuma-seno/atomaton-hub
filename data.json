@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:33:08.013Z",
+  "generatedAt": "2026-12-26T16:33:51.509Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
-  "runNumber": "360",
+  "runNumber": "361",
   "truncated": [],
   "issues": [
     {
@@ -145,8 +145,28 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T16:31:51Z",
+      "updatedAt": "2026-12-26T16:33:32Z",
       "prs": [
+        {
+          "number": 185,
+          "title": "README のリンク先の記述に通知の行を足す (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/185",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T16:33:29Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            169
+          ]
+        },
         {
           "number": 180,
           "title": "行の情報の位置をそろえ、行のクリックで開閉する (#169)",
@@ -306,7 +326,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T16:32:33Z",
+          "updatedAt": "2026-12-26T16:33:15Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
