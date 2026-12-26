@@ -152,6 +152,8 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
       return;
     }
     if (isTyping(e.target) || overlay) return;
+    // 設定画面にツリーの行は無い。行の操作は止め、矢印キーはページのスクロールに残す。
+    if (screen.page === "settings" && !["/", "t", "?"].includes(e.key)) return;
     const idx = rows.findIndex((r) => r.key === selected);
     const cur = idx >= 0 ? rows[idx] : null;
     switch (e.key) {

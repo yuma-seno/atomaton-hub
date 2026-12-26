@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // 設定画面。通知とフォロー中のツリーは Follow.test.tsx。
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { demoSnapshots } from "./fixtures/demo";
-import { NOW, auth, button, click, compact, demo, host, mount, section, source, useScreen } from "./fixtures/screen";
+import { NOW, auth, button, click, compact, demo, host, key, mount, section, settingsLink, source, useScreen } from "./fixtures/screen";
 
 useScreen();
 
@@ -76,6 +76,20 @@ describe("settings", () => {
     await mount();
     expect([...section("Keyboard")!.querySelectorAll("kbd")].map(compact)).toEqual(["j / k", "h / l", "Enter", "/", "Esc", "t"]);
     expect(compact(section("Keyboard"))).toContain("Open on GitHub");
+  });
+
+  it("row keys do nothing to the tree behind it, and leave arrow keys to scroll the page", async () => {
+    const openUrl = vi.fn();
+    await mount(demo(), auth(), openUrl);
+    await key("j");
+    await click(settingsLink());
+    await key("Enter");
+    await key("j");
+    await key("Enter");
+    expect(openUrl).not.toHaveBeenCalled();
+    const down = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(false);
   });
 
   it("Account shows who is signed in and logs out", async () => {
