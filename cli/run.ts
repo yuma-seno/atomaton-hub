@@ -8,7 +8,8 @@ import { send, type World } from "./send";
 const USAGE = `使い方:
   atomaton-hub list [--repo owner/name]
   atomaton-hub tree <owner/name#番号>
-  atomaton-hub send <owner/name#番号> <agent> (--body 文 | --body-file パス|-) [--wait 分]`;
+  atomaton-hub send <owner/name#番号> <agent> (--body 文 | --body-file パス|-) [--wait 分]
+  atomaton-hub --help`;
 
 export interface Result {
   code: number;
@@ -31,6 +32,7 @@ function parse(argv: string[]) {
         body: { type: "string" },
         "body-file": { type: "string" },
         wait: { type: "string" },
+        help: { type: "boolean", short: "h" },
       },
     });
   } catch (error) {
@@ -40,6 +42,7 @@ function parse(argv: string[]) {
 
 async function dispatch(argv: string[], world: World, stdin: () => Promise<string>): Promise<Result> {
   const { values, positionals } = parse(argv);
+  if (values.help) return { code: 0, output: { usage: USAGE } };
   const [command, where, agent] = positionals;
   if (command === "list") {
     const output = await list(world.gh, values.repo);
