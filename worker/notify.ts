@@ -30,6 +30,7 @@ interface Repo {
 interface Entry {
   key: string;
   rootKey: string;
+  rootNumber: number;
   rootAuthor: string | null;
   repo: Repo;
   node: Node;
@@ -102,7 +103,7 @@ function readEntries(repos: Repo[]): Entry[] {
     const visit = (node: Node, root: Node) => {
       const key = nodeKey(repo.full_name, node);
       const rootKey = nodeKey(repo.full_name, root);
-      entries.set(key, { key, rootKey, rootAuthor: root.author, repo, node, comment: comments.get(node.number) });
+      entries.set(key, { key, rootKey, rootNumber: root.number, rootAuthor: root.author, repo, node, comment: comments.get(node.number) });
       for (const child of node.children) visit(child, root);
     };
     for (const root of parsed.snapshot.roots) visit(root, root);
@@ -269,6 +270,10 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = 
   const seen = new Map((await all<Seen>("SELECT * FROM notify_seen")).map((s) => [s.issue_key, s]));
   const follows = await all<{ login: string; root_key: string }>("SELECT login, root_key FROM follows");
 
+  // 鐘を外した人とツリー。作成者として宛先になる場合もあるので、フォローを消すだけでは止まらない。
+  const optOuts = await all<{ login: string; repo_id: number; number: number }>("SELECT login, repo_id, number FROM follow_opt_outs");
+  const muted = new Set(optOuts.map((o) => `${o.login} ${o.repo_id}#${o.number}`));
+
   const followers = new Map<string, string[]>();
   for (const { login, root_key } of follows) followers.set(root_key, [...(followers.get(root_key) ?? []), login]);
 
@@ -276,7 +281,7 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = 
   const changed: SeenChange[] = [];
   const notices: Notice[] = [];
 
-  for (const { key, rootKey, rootAuthor, repo, node, comment } of readEntries(repos)) {
+  for (const { key, rootKey, rootNumber, rootAuthor, repo, node, comment } of readEntries(repos)) {
     const before = seen.get(key);
     const prev: SeenExpectation = before
       ? { prev_exists: 1, prev_needs_you: before.needs_you, prev_comment_at: before.last_human_comment_at }
@@ -284,8 +289,10 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = 
     const needs = node.state === "needs";
     const following = followers.get(rootKey);
     let commentedAt = before?.last_human_comment_at ?? null;
-    const notify = (login: string, value: Payload) =>
+    const notify = (login: string, value: Payload) => {
+      if (muted.has(`${login} ${repo.repo_id}#${rootNumber}`)) return;
       notices.push({ issue_key: key, login, installation_id: repo.installation_id, repo_id: repo.repo_id, payload: value, ...prev });
+    };
     const payload = (kind: "needs" | "comment", title: string, body: string): Payload => ({
       title: `${title}: ${node.title}`,
       body,
