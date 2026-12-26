@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 設定画面。通知とフォロー中のツリーは Follow.test.tsx。
+// 設定画面。通知とフォローは Follow.test.tsx。
 import { describe, expect, it, vi } from "vitest";
 import { demoSnapshots } from "./fixtures/demo";
 import { NOW, auth, button, click, compact, demo, host, key, mount, section, settingsLink, source, useScreen } from "./fixtures/screen";
@@ -11,10 +11,16 @@ const open = () => history.replaceState(null, "", "/?page=settings");
 const item = (repo: string) => [...section("Repositories")!.querySelectorAll("li")].find((x) => compact(x).includes(repo))!;
 
 describe("settings", () => {
-  it("has the six sections in order", async () => {
+  it("has the five sections in order", async () => {
     open();
     await mount();
-    expect([...host.querySelectorAll("main section h2")].map(compact)).toEqual(["Notifications", "Followed trees", "Repositories", "Appearance", "Keyboard", "Account"]);
+    expect([...host.querySelectorAll("main section h2")].map(compact)).toEqual(["Notifications", "Repositories", "Appearance", "Keyboard", "Account"]);
+  });
+
+  it("Notifications says that a tree's bell stops its notifications", async () => {
+    open();
+    await mount();
+    expect(compact(section("Notifications"))).toMatch(/tree's bell to stop its notifications/);
   });
 
   it("Repositories says which fetch failed and since when, and gives no time for the others", async () => {
