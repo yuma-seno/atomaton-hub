@@ -348,13 +348,13 @@ function createBarrier(parties: number) {
   };
 }
 
-/** notify_seen と notify_queue の読み込み後で待ち合わせ、競合の最悪の重なりを決定的に起こす D1。 */
+/** notify_state と notify_queue の読み込み後で待ち合わせ、競合の最悪の重なりを決定的に起こす D1。 */
 function barrierD1(real: D1Database, parties: number) {
   const originals = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
   const seen = createBarrier(parties);
   const queue = createBarrier(parties);
   const barrierFor = (sql: string) => {
-    if (/^\s*SELECT\b/i.test(sql) && /\bFROM\s+notify_seen\b/i.test(sql)) return seen;
+    if (/^\s*SELECT\b/i.test(sql) && /\bJOIN\s+notify_state\b/i.test(sql)) return seen;
     if (/^\s*SELECT\b/i.test(sql) && /\bFROM\s+notify_queue\b/i.test(sql)) return queue;
     return null;
   };
@@ -436,7 +436,7 @@ describe("通知", () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  it("cron 同士が同時に走り、notify_seen と notify_queue の読み込み後で重なっても、通知は 1 回だけ", async () => {
+  it("cron 同士が同時に走り、notify_state と notify_queue の読み込み後で重なっても、通知は 1 回だけ", async () => {
     await seedChangedRepo();
     const barrier = barrierD1(db, 2);
     env.DB = barrier.db;
@@ -452,7 +452,7 @@ describe("通知", () => {
     ]);
   });
 
-  it("cron と Webhook が同時に走り、notify_seen と notify_queue の読み込み後で重なっても、通知は 1 回だけ", async () => {
+  it("cron と Webhook が同時に走り、notify_state と notify_queue の読み込み後で重なっても、通知は 1 回だけ", async () => {
     await seedChangedRepo();
     const barrier = barrierD1(db, 2);
     env.DB = barrier.db;

@@ -145,10 +145,11 @@ async function synced(...issues: Issue[]) {
   const data = dataJson(...issues);
   await db
     .prepare(
-      "INSERT INTO repos (installation_id, repo_id, full_name, data, checked_at) VALUES (1, 10, 'o/a', ?1, 0) " +
-        "ON CONFLICT (installation_id, repo_id) DO UPDATE SET data = ?1",
+      "INSERT INTO repos (installation_id, repo_id, full_name, data, content_hash, checked_at) VALUES (1, 10, 'o/a', ?1, ?2, 0) " +
+        "ON CONFLICT (installation_id, repo_id) DO UPDATE SET data = ?1, content_hash = ?2",
     )
-    .bind(data)
+    // 同期と同じく、内容が違えば content_hash も違う。
+    .bind(data, data)
     .run();
 }
 
@@ -459,6 +460,20 @@ describe("人間コメントの通知", () => {
     ]);
   });
 
+  it("通知を調べた後にフォローしても、次のコメントは届き、前のコメントは届かない", async () => {
+    await subscribe("alice");
+    await synced({ number: 1 }, { number: 2, lastHumanComment: { login: "bob", at: at(NOW - MINUTE) } });
+    await notifyAfterSync(env);
+    await follow("alice", "o/a#1");
+    await follow("alice", "o/a#2");
+    vi.setSystemTime(NOW + 30 * MINUTE);
+    await synced({ number: 1, lastHumanComment: { login: "bob", at: later } }, { number: 2, lastHumanComment: { login: "bob", at: at(NOW - MINUTE) } });
+
+    await notifyAfterSync(env);
+
+    expect(sent()).toEqual([["alice", "comment:o/a#1"]]);
+  });
+
   it("初回は、過去のコメントを送らない", async () => {
     await followed({ number: 1, lastHumanComment: { login: "bob", at: at(NOW - MINUTE) } });
     await notifyAfterSync(env);
@@ -488,6 +503,29 @@ describe("人間コメントの通知", () => {
 
     expect(send).not.toHaveBeenCalled();
   });
+});
+
+// ---------------------------------------------------------------- D1 の読み取り
+
+// 無料枠は 1 日の rows_read で数える。同期は Webhook のたびに走る。
+it("調べ終えた data.json では、Issue やフォローの数に比例して読まない", async () => {
+  await subscribe("alice");
+  const issues = Array.from({ length: 200 }, (_, i) => ({ number: i + 1 }));
+  await synced(...issues);
+  for (const { number } of issues) await follow("alice", `o/a#${number}`);
+  await notifyAfterSync(env);
+
+  let read = 0;
+  const count = <T extends D1Result>(result: T) => ((read += result.meta.rows_read), result);
+  const counting = (statement: D1PreparedStatement): D1PreparedStatement =>
+    ({
+      bind: (...values: unknown[]) => counting(statement.bind(...values)),
+      all: async () => count(await statement.all()),
+      run: async () => count(await statement.run()),
+    }) as unknown as D1PreparedStatement;
+  await notifyAfterSync({ ...env, DB: { prepare: (sql: string) => counting(db.prepare(sql)) } as unknown as D1Database });
+
+  expect(read).toBeLessThan(10);
 });
 
 // ---------------------------------------------------------------- 閲覧権限
