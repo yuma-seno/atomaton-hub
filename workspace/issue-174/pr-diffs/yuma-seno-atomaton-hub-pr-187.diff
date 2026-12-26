@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index be1a38ae..c7310d01 100644
+index 77108025..d2f16566 100644
 --- a/README.md
 +++ b/README.md
 @@ -70,12 +70,17 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用
