@@ -1,12 +1,12 @@
 import type { ComponentChildren } from "preact";
 import type { RepoGroup } from "../model/derive";
 import { ago } from "./format";
-import type { Follows, PushSwitch } from "./notifySettings";
+import type { PushSwitch } from "./notifySettings";
 import { SHORTCUTS } from "./Panels";
 import { ExtLink } from "./Rows";
 import type { ThemeChoice } from "./settings";
 import type { RepoEntry } from "./source";
-import { inView, rootKey } from "./tree";
+import { inView } from "./tree";
 
 const THEMES: [ThemeChoice, string][] = [["auto", "System"], ["light", "Light"], ["dark", "Dark"]];
 
@@ -29,7 +29,6 @@ export function Settings(props: {
   /** 同期が止まっているリポ。 */
   stale: string[];
   now: number;
-  follows: Follows | null;
   push: PushSwitch | null;
   theme: ThemeChoice;
   user: string | null;
@@ -38,9 +37,7 @@ export function Settings(props: {
   onRefresh: () => void;
   onLogout: () => void;
 }) {
-  const { follows, push } = props;
-  // 手元に無いツリーもフォローは外せるように、キーだけでも行を出す。
-  const titles = new Map(props.groups.flatMap((g) => g.trees.map((t) => [rootKey(g.repo, t.node), t.node.title] as const)));
+  const { push } = props;
   const status = (repo: string, e: RepoEntry): [string, string] => {
     if (props.failed.includes(repo)) {
       return ["failed", e.lastSuccessAt === null ? "Fetch failed · could not be read" : `Fetch failed · showing data from ${ago(props.now - e.lastSuccessAt)}`];
@@ -53,7 +50,7 @@ export function Settings(props: {
   return (
     <div class="wrap set">
       <h1>Settings</h1>
-      <Section title="Notifications" note="Sent for trees you created or follow.">
+      <Section title="Notifications" note="Sent for trees you created. Turn off a tree's bell to stop its notifications.">
         {push ? (
           <div class="box">
             <div class="line">
@@ -66,27 +63,6 @@ export function Settings(props: {
           </div>
         ) : (
           <p>Push notifications are not available on this device.</p>
-        )}
-      </Section>
-      <Section title="Followed trees" note="Trees you create are followed automatically.">
-        {follows?.keys.size ? (
-          <ul class="box">
-            {[...follows.keys].sort().map((key) => {
-              const title = titles.get(key);
-              const label = key.replace("#", " #");
-              return (
-                <li class="line" key={key}>
-                  <div class="grow">
-                    {title ?? label}
-                    {title === undefined ? null : <small>{label}</small>}
-                  </div>
-                  <button type="button" class="btn" onClick={() => follows.toggle(key)}>Unfollow</button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p>{follows ? "You follow no trees." : "Not loaded."}</p>
         )}
       </Section>
       <Section title="Repositories" note="Repositories the GitHub App can read.">

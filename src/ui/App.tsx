@@ -243,7 +243,6 @@ export function App({ source, auth, clock = Date.now, loadInstallUrl, openUrl = 
                 failed={state.failed}
                 stale={stale}
                 now={now}
-                follows={follows}
                 push={push}
                 theme={theme}
                 user={state.user}
