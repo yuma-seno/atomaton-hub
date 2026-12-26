@@ -1,13 +1,14 @@
 // 配置をまたぐ行。0005 までの D1 に保存された行が、後のマイグレーションを当てた後の同期でも扱える。
 import { getPlatformProxy } from "wrangler";
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { largeDataJson } from "./fixtures/data";
 import { FakeGitHub } from "./fixtures/github";
 import { sync } from "./sync";
 
 const MIGRATIONS = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
 
 let db: D1Database;
-let dispose: () => Promise<void>;
+let dispose: (() => Promise<void>) | undefined;
 
 async function migrate(applies: (number: number) => boolean) {
   for (const path of Object.keys(MIGRATIONS).sort()) {
@@ -17,25 +18,39 @@ async function migrate(applies: (number: number) => boolean) {
   }
 }
 
-beforeAll(async () => {
+/** 0005 までの D1 に data を保存してから、後のマイグレーションを当てる。 */
+async function upgradeWith(data: string) {
   const proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
   db = proxy.env.DB;
   dispose = proxy.dispose;
-}, 60_000);
-
-afterAll(async () => {
-  vi.unstubAllGlobals();
-  await dispose?.();
-});
-
-it("前に保存した行は、data.json が 304 のままでも、改名後の名前で根の作成者をフォローにする", async () => {
-  const data = JSON.stringify({ issues: [{ number: 1, author: { login: "alice" } }] });
   await migrate((n) => n <= 5);
   await db
     .prepare("INSERT INTO repos (installation_id, repo_id, full_name, etag, data) VALUES (1, 1000, 'o/old', ?, ?)")
     .bind('"o/new-1"', data)
     .run();
   await migrate((n) => n > 5);
+}
+
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await dispose?.();
+});
+
+it("行の上限に近い data を持つ行は、マイグレーションの後も D1 の行に入る大きさに収まる", async () => {
+  await upgradeWith(largeDataJson(1_850_000));
+
+  const stored = await db
+    .prepare(
+      "SELECT length(CAST(data AS BLOB)) + coalesce(length(CAST(root_issues AS BLOB)), 0) AS bytes FROM repos",
+    )
+    .first<{ bytes: number }>();
+
+  // D1 の上限は 2,000,000 バイト。手元の workerd は D1 と上限が違いうるので、大きさで確かめる。
+  expect(stored!.bytes).toBeLessThanOrEqual(1_900_000);
+});
+
+it("前に保存した行は、data.json が 304 のままでも、改名後の名前で根の作成者をフォローにする", async () => {
+  await upgradeWith(JSON.stringify({ issues: [{ number: 1, author: { login: "alice" } }] }));
 
   const github = new FakeGitHub();
   github.install(1, "o/new");
