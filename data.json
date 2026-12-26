@@ -1,11 +1,87 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T15:42:46.957Z",
+  "generatedAt": "2026-12-26T15:45:02.020Z",
   "fullReadAt": "2026-12-26T15:05:53.757Z",
-  "runNumber": "345",
+  "runNumber": "347",
   "truncated": [],
   "issues": [
+    {
+      "number": 169,
+      "title": "絞り込みが使いづらい",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T15:12:17Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T15:45:00Z",
+      "prs": [
+        {
+          "number": 176,
+          "title": "行に人のアイコンを出し、Active の done をまとめる (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/176",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T15:42:00Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            169
+          ]
+        },
+        {
+          "number": 172,
+          "title": "絞り込みの画面を v2 案に作り直す (#169)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/172",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T15:03:25Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            169
+          ]
+        }
+      ]
+    },
     {
       "number": 170,
       "title": "実行環境に日本語フォントがなく、画面の画像で日本語が描けない",
@@ -99,7 +175,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [],
           "updatedAt": "2026-12-26T15:42:22Z",
           "author": {
@@ -110,82 +186,6 @@
           "lastHumanComment": null,
           "issues": [
             174
-          ]
-        }
-      ]
-    },
-    {
-      "number": 169,
-      "title": "絞り込みが使いづらい",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T15:12:17Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T15:42:10Z",
-      "prs": [
-        {
-          "number": 176,
-          "title": "行に人のアイコンを出し、Active の done をまとめる (#169)",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/176",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T15:42:00Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            169
-          ]
-        },
-        {
-          "number": 172,
-          "title": "絞り込みの画面を v2 案に作り直す (#169)",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/172",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T15:03:25Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            169
           ]
         }
       ]
