@@ -1,11 +1,66 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T17:42:23.780Z",
+  "generatedAt": "2026-12-26T17:43:01.524Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
-  "runNumber": "393",
+  "runNumber": "392",
   "truncated": [],
   "issues": [
+    {
+      "number": 179,
+      "title": "画面との同期が即時で行われていない？",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/179",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T16:16:14Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T17:42:59Z",
+      "prs": [
+        {
+          "number": 186,
+          "title": "WebSocket の合図で、開いている画面に変更をすぐ反映する",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/186",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T17:40:22Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            179
+          ]
+        }
+      ]
+    },
     {
       "number": 174,
       "title": "AI エージェント向けの CLI を用意する（npx で GitHub から直接呼ぶ）",
@@ -163,7 +218,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T17:41:55Z",
+      "updatedAt": "2026-12-26T17:42:30Z",
       "prs": []
     },
     {
@@ -280,61 +335,6 @@
           "agent": "reviewer",
           "issues": [
             169
-          ]
-        }
-      ]
-    },
-    {
-      "number": 179,
-      "title": "画面との同期が即時で行われていない？",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/179",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T16:16:14Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T17:40:45Z",
-      "prs": [
-        {
-          "number": 186,
-          "title": "WebSocket の合図で、開いている画面に変更をすぐ反映する",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/186",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T17:40:22Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            179
           ]
         }
       ]
