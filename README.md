@@ -8,7 +8,7 @@ atomaton を使うリポジトリの Issue / PR を横断して見る統合ダ�
 
 - `src/<module>/` — モジュールの境界（auth / data / model / pwa / ui）。各フォルダに README がある
 - テストは対象と同じ場所に `*.test.ts(x)` で置く。テスト用データは各モジュールの `fixtures/`
-- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` と、30 分ごとの同期と Push 通知（Cron）、GitHub からの知らせを受ける `/api/webhook` を扱う
+- `worker/` — Worker の入口。`/api/config` `/api/token` `/api/refresh` `/api/snapshots` `/api/signals`（開いている画面への合図）と、30 分ごとの同期と Push 通知（Cron）、GitHub からの知らせを受ける `/api/webhook` を扱う
 - `migrations/` — D1 のテーブル定義
 - `public/` — 中身は `dist/` にそのままコピーされる。CSP とキャッシュ指定の `_headers`、PWA の `manifest.webmanifest` と `sw.js`
 - `scripts/` — CI/CD から呼ぶスクリプト。`deploy.sh` は `.github/atomaton/config.yaml` の `deploy.on_merge` から呼ばれる
@@ -58,6 +58,15 @@ Worker が GitHub App として GitHub を読み、D1 に保存する。利用�
 - `data.json` が無くなったリポジトリは除外の印（`excluded`）を付けるだけで、前に保存した内容は残る。
 - 無料プランの上限に合わせ、1 回の実行の外部要求は、D1 の文を 1 つずつ数えて 49 まで。超える発見・取得・通知は次の回に続ける。続きの位置は D1 にある（発見は `sync_state`、取得は `repos.checked_at`、通知は `notify_queue`）。通知が有効な配置では、1 回の Cron で取り直すのは 2〜10 リポジトリほど。
 - リポジトリが 1,000 を超える installation は一覧を読み切れないため、新しいリポジトリは追加されず、削除も反映されない。
+
+## 開いている画面への合図
+
+同期で `data.json` の内容が変わると、そのリポジトリが見える利用者の画面に合図を送る。画面は合図を受けて `/api/snapshots` を取り直すので、合図にはリポジトリ名も本文も載せない。
+
+- `GET /api/signals` は WebSocket。同一オリジンだけを受け付ける。利用者トークンは URL に載せず、サブプロトコル（`Sec-WebSocket-Protocol: hub.v1, <token>`）で送る。
+- 接続は Durable Object（`Signals`、SQLite のクラス、WebSocket Hibernation API）が持つ。接続に残すのはトークンの SHA-256 だけ。
+- 閲覧の確認は下の API と同じ 10 分の期限を使う。期限が切れた接続は次の合図のときに閉じ、画面がつなぎ直して確認し直される。権限を外した利用者に合図が届くのは、最長で約 10 分。
+- 合図の送信は、1 回の実行の外部要求に 1 件として数える。失敗しても同期と通知は進み、画面は定期の取得で追いつく。
 
 ## 保存した内容の閲覧
 

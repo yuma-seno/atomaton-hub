@@ -172,6 +172,42 @@ describe("Cron 1 回の外部要求は 50 未満", () => {
     expect(new Set(delivered()).size).toBe(repos.length);
   }, 60_000);
 
+  it("画面への合図も数えて超えず、合図に失敗しても取得と通知は進む", async () => {
+    let signals = 0;
+    // 宛先の引き方（get / getByName）にも呼び方（fetch / RPC）にもよらず、1 回の呼び出しを 1 件と数える。
+    const stub = new Proxy(
+      {},
+      {
+        get: (_, name) =>
+          name === "then"
+            ? undefined
+            : async () => {
+                signals++;
+                throw new Error("unavailable");
+              },
+      },
+    );
+    env.SIGNALS = {
+      idFromName: () => null,
+      idFromString: () => null,
+      newUniqueId: () => null,
+      get: () => stub,
+      getByName: () => stub,
+    } as unknown as DurableObjectNamespace;
+    github.install(1, "o/a");
+    github.repo("o/a").data = needs(80);
+    await subscribe("https://push.example.com/1");
+
+    let run = 0;
+    for (; run < 10 && send.mock.calls.length < 80; run++) {
+      const before = signals;
+      expect((await cron(run)) + signals - before).toBeLessThan(50);
+    }
+
+    expect(send.mock.calls).toHaveLength(80);
+    expect(signals).toBe(1);
+  }, 30_000);
+
   // 画面の「not synced」のしきい値は、この下限を前提にする（worker/access.ts の CHECKED_PER_RUN）。
   it("発見が予算を使い切り、通知がある回でも、2 件は確認する", async () => {
     const names = Array.from({ length: 12 }, (_, i) => `u${i + 1}/a`);

@@ -7,6 +7,7 @@ import { parseDataJson } from "../model/normalize";
 import type { RepoSnapshot } from "../model/types";
 import { notifications } from "../notify/store";
 import { clearCache, loadCache, saveCache } from "./cache";
+import { watch, type Watch } from "./signals";
 
 export interface RepoState {
   /** 失敗しても前回の値を残す。失敗を「空」として扱わないため。 */
@@ -47,7 +48,10 @@ export interface StoreState {
   changed: string[];
 }
 
+/** 合図が届かない間の取得の間隔。 */
 export const POLL_INTERVAL_MS = 60_000;
+/** 合図が届く間の間隔。内容が変わらなくても checked_at は進むので、定期の取得は残す。 */
+export const CONNECTED_POLL_INTERVAL_MS = 5 * 60_000;
 export const MAX_CONCURRENCY = 4;
 
 /** 一覧の 1 件。 */
@@ -96,6 +100,11 @@ let auth: AuthState = "signed-out";
 let unsubscribeAuth: (() => void) | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let running: Promise<void> | null = null;
+/** 実行中の周が読んだ後の変化かもしれないので、終わったらもう 1 周する。 */
+let again = false;
+/** 最後の周が終わった時刻。 */
+let readAt = 0;
+let signals: Watch | null = null;
 
 export function getStoreState(): StoreState {
   return state;
@@ -288,25 +297,49 @@ function cycle(): Promise<void> {
   timer = null;
   running ??= runCycle().finally(() => {
     running = null;
-    schedule();
+    readAt = Date.now();
+    if (again && active()) {
+      again = false;
+      void cycle();
+    } else schedule();
   });
   return running;
 }
 
+/** 今より後の内容を読む。 */
+function refresh() {
+  if (running) again = true;
+  else void cycle();
+}
+
+/** 次の周を、最後の周からの間隔で予約する。 */
 function schedule() {
   if (timer) clearTimeout(timer);
   timer = null;
   if (!active() || running) return;
-  timer = setTimeout(() => void cycle(), POLL_INTERVAL_MS);
+  const interval = signals?.connected ? CONNECTED_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
+  timer = setTimeout(() => void cycle(), Math.max(0, readAt + interval - Date.now()));
+}
+
+/** 合図の接続は、表示中でログインしている間だけ持つ。 */
+function listen() {
+  if (active()) signals ??= watch(refresh, schedule);
+  else {
+    again = false;
+    signals?.close();
+    signals = null;
+  }
 }
 
 function onVisibility() {
+  listen();
   if (visible()) void cycle();
   else schedule();
 }
 
 function onAuth(next: AuthState) {
   auth = next;
+  listen();
   if (next === "signed-in") void cycle();
   else {
     // 次に signed-in になるトークンが同じユーザーとは限らない。確かめ直す。
@@ -331,6 +364,7 @@ export function stop() {
   unsubscribeAuth?.();
   unsubscribeAuth = null;
   if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+  listen();
   schedule();
 }
 
