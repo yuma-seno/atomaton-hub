@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { getPlatformProxy } from "wrangler";
 import worker from "./index";
 import { notifyAfterSync } from "./notify";
+import { largeDataJson } from "./fixtures/data";
 import { sendWebPush } from "./webpush";
 
 vi.mock("./webpush", () => ({ sendWebPush: vi.fn() }));
@@ -290,6 +291,26 @@ describe("「手が必要」の通知", () => {
 });
 
 describe("cron", () => {
+  it("約 6 MB の data.json も取り込んで通知し、根の作成者は鐘を付け直せる", async () => {
+    await subscribe("alice");
+    dashboard = largeDataJson(6_500_000);
+
+    const handler: ExportedHandler<typeof env & { GITHUB_APP_SLUG: string; GITHUB_CLIENT_SECRET: string }> = worker;
+
+    await handler.scheduled!(
+      { scheduledTime: NOW, cron: "*/30 * * * *", noRetry: () => {} },
+      { ...env, GITHUB_APP_SLUG: "my-app", GITHUB_CLIENT_SECRET: "s3cret" },
+      { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext,
+    );
+
+    expect(sent()).toEqual([["alice", "needs:o/a#1"]]);
+    await bell("alice", "off", "o/a#1");
+    await bell("alice", "on", "o/a#1");
+    expect((await db.prepare("SELECT login, root_key FROM follows").all()).results).toEqual([
+      { login: "alice", root_key: "o/a#1" },
+    ]);
+  });
+
   it("その回の同期で取り込んだ「手が必要」を送る", async () => {
     await subscribe("alice");
     dashboard = dataJson({ number: 1, state: "needs" });
