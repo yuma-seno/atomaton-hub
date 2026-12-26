@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T15:45:02.020Z",
+  "generatedAt": "2026-12-26T15:47:56.727Z",
   "fullReadAt": "2026-12-26T15:05:53.757Z",
-  "runNumber": "347",
+  "runNumber": "348",
   "truncated": [],
   "issues": [
     {
@@ -173,11 +173,13 @@
           "title": "AI エージェント向けの CLI（list・tree・send）を npx で GitHub から呼べるようにする",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/178",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2026-12-26T15:42:22Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T15:47:53Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
