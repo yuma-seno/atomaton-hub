@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T18:02:09.986Z",
+  "generatedAt": "2026-12-26T18:03:41.889Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
-  "runNumber": "398",
+  "runNumber": "400",
   "truncated": [],
   "issues": [
     {
@@ -192,60 +192,6 @@
       ]
     },
     {
-      "number": 189,
-      "title": "閉じた Issue がダッシュボードに開いたまま出る",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T17:50:13Z",
-      "prs": [
-        {
-          "number": 191,
-          "title": "約 6 MB の data.json を取り込めるようにする（閉じた Issue が開いたまま出る）",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/191",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "PENDING",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-26T18:01:29Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "issues": [
-            189
-          ]
-        }
-      ]
-    },
-    {
       "number": 169,
       "title": "絞り込みが使いづらい",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
@@ -275,27 +221,27 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T17:44:59Z",
+      "updatedAt": "2026-12-26T18:02:56Z",
       "prs": [
         {
           "number": 190,
           "title": "ツリーの行を 1 行にまとめる（デザイン v3） (#169)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/190",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T18:00:26Z",
+          "updatedAt": "2026-12-26T18:03:17Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "engineer",
+          "agent": "reviewer",
           "issues": [
             169
           ]
@@ -382,6 +328,60 @@
           "agent": "reviewer",
           "issues": [
             169
+          ]
+        }
+      ]
+    },
+    {
+      "number": 189,
+      "title": "閉じた Issue がダッシュボードに開いたまま出る",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T17:50:13Z",
+      "prs": [
+        {
+          "number": 191,
+          "title": "約 6 MB の data.json を取り込めるようにする（閉じた Issue が開いたまま出る）",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/191",
+          "state": "OPEN",
+          "turnState": "running",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T18:03:33Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "engineer",
+          "issues": [
+            189
           ]
         }
       ]
