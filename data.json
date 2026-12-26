@@ -1,11 +1,44 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T13:57:41.208Z",
+  "generatedAt": "2026-12-26T14:00:40.116Z",
   "fullReadAt": "2026-12-26T13:05:25.216Z",
   "runNumber": "139",
   "truncated": [],
   "issues": [
+    {
+      "number": 169,
+      "title": "絞り込みが使いづらい",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T13:56:23Z"
+      },
+      "agent": "designer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T14:00:38Z",
+      "prs": []
+    },
     {
       "number": 170,
       "title": "実行環境に日本語フォントがなく、画面の画像で日本語が描けない",
@@ -59,39 +92,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 169,
-      "title": "絞り込みが使いづらい",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T13:56:23Z"
-      },
-      "agent": "designer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T13:57:39Z",
-      "prs": []
     },
     {
       "number": 143,
