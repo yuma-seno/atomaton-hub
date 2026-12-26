@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T15:42:05.691Z",
+  "generatedAt": "2026-12-26T15:42:36.889Z",
   "fullReadAt": "2026-12-26T15:05:53.757Z",
-  "runNumber": "346",
+  "runNumber": "347",
   "truncated": [],
   "issues": [
     {
@@ -61,6 +61,60 @@
       ]
     },
     {
+      "number": 174,
+      "title": "AI エージェント向けの CLI を用意する（npx で GitHub から直接呼ぶ）",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/174",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T15:10:39Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T15:42:25Z",
+      "prs": [
+        {
+          "number": 178,
+          "title": "AI エージェント向けの CLI（list・tree・send）を npx で GitHub から呼べるようにする",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/178",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T15:42:22Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            174
+          ]
+        }
+      ]
+    },
+    {
       "number": 169,
       "title": "絞り込みが使いづらい",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
@@ -90,7 +144,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T15:41:04Z",
+      "updatedAt": "2026-12-26T15:42:10Z",
       "prs": [
         {
           "number": 176,
@@ -135,39 +189,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 174,
-      "title": "AI エージェント向けの CLI を用意する（npx で GitHub から直接呼ぶ）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/174",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T15:10:39Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T15:36:18Z",
-      "prs": []
     },
     {
       "number": 175,
