@@ -4,7 +4,7 @@
 import type { RepoState } from "./store";
 
 const KEY = "hub.cache.v1";
-const VERSION = 2;
+const VERSION = 3;
 
 export interface Cache {
   login: string;
