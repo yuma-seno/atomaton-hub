@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T17:29:15.140Z",
+  "generatedAt": "2026-12-26T17:29:47.218Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
-  "runNumber": "387",
+  "runNumber": "388",
   "truncated": [],
   "issues": [
     {
@@ -90,7 +90,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T17:28:19Z",
+      "updatedAt": "2026-12-26T17:29:43Z",
       "prs": [
         {
           "number": 187,
@@ -168,7 +168,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T17:27:57Z",
+      "updatedAt": "2026-12-26T17:29:20Z",
       "prs": [
         {
           "number": 185,
