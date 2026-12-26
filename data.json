@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T13:26:23.076Z",
+  "generatedAt": "2026-12-26T13:30:28.525Z",
   "fullReadAt": "2026-12-26T13:05:25.216Z",
-  "runNumber": "328",
+  "runNumber": "329",
   "truncated": [],
   "issues": [
     {
@@ -65,11 +65,13 @@
           "title": "実行環境に日本語フォントを入れる (#170)",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/171",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-26T13:26:03Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T13:30:25Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
