@@ -1,18 +1,73 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T17:24:35.835Z",
+  "generatedAt": "2026-12-26T17:26:09.569Z",
   "fullReadAt": "2026-12-26T17:07:29.958Z",
+  "runNumber": "149",
   "truncated": [],
   "issues": [
     {
-      "number": 169,
-      "title": "絞り込みが使いづらい",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
+      "number": 170,
+      "title": "実行環境に日本語フォントがなく、画面の画像で日本語が描けない",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/170",
       "state": "needs",
       "subtreeState": "needs",
       "labels": [
         "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T13:52:24Z",
+      "prs": [
+        {
+          "number": 171,
+          "title": "実行環境に日本語フォントを入れる (#170)",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/171",
+          "state": "CLOSED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T13:51:59Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-26T13:51:44Z"
+          },
+          "agent": "reviewer",
+          "issues": [
+            170
+          ]
+        }
+      ]
+    },
+    {
+      "number": 169,
+      "title": "絞り込みが使いづらい",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/169",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -35,7 +90,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T17:24:01Z",
+      "updatedAt": "2026-12-26T17:26:07Z",
       "prs": [
         {
           "number": 185,
@@ -126,60 +181,6 @@
       ]
     },
     {
-      "number": 170,
-      "title": "実行環境に日本語フォントがなく、画面の画像で日本語が描けない",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/170",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T13:52:24Z",
-      "prs": [
-        {
-          "number": 171,
-          "title": "実行環境に日本語フォントを入れる (#170)",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/171",
-          "state": "CLOSED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T13:51:59Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-26T13:51:44Z"
-          },
-          "agent": "reviewer",
-          "issues": [
-            170
-          ]
-        }
-      ]
-    },
-    {
       "number": 174,
       "title": "AI エージェント向けの CLI を用意する（npx で GitHub から直接呼ぶ）",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/174",
@@ -218,7 +219,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
@@ -296,18 +297,17 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "FAILURE",
+          "checks": "NONE",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T17:23:39Z",
+          "updatedAt": "2026-12-26T17:25:16Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
           "issues": [
             179
           ]
@@ -3367,9 +3367,9 @@
       "state": "OPEN",
       "turnState": "open",
       "draft": false,
-      "checks": "PENDING",
+      "checks": "SUCCESS",
       "labels": [],
-      "updatedAt": "2026-12-26T17:12:07Z",
+      "updatedAt": "2026-12-26T17:25:07Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
