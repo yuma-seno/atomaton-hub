@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T18:43:32.296Z",
+  "generatedAt": "2026-12-26T18:44:49.136Z",
   "fullReadAt": "2026-12-26T18:07:06.029Z",
+  "runNumber": "152",
   "truncated": [],
   "issues": [
     {
@@ -255,16 +256,21 @@
       "number": 170,
       "title": "実行環境に日本語フォントがなく、画面の画像で日本語が描けない",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/170",
-      "state": "needs",
-      "subtreeState": "needs",
+      "state": "running",
+      "subtreeState": "running",
       "labels": [
-        "atomaton/waiting-for-person"
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
-      "commenters": [],
+      "commenters": [
+        {
+          "login": "yuma-seno",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+        }
+      ],
       "lastHumanComment": {
         "login": "yuma-seno",
         "at": "2026-12-26T18:43:10Z"
@@ -275,7 +281,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T13:52:24Z",
+      "updatedAt": "2026-12-26T18:44:47Z",
       "prs": [
         {
           "number": 171,
@@ -3431,14 +3437,12 @@
       "number": 192,
       "title": "Take Atomaton v0.45.50 onto this tree",
       "url": "https://github.com/yuma-seno/atomaton-hub/pull/192",
-      "state": "OPEN",
-      "turnState": "needs",
+      "state": "MERGED",
+      "turnState": "done",
       "draft": false,
       "checks": "SUCCESS",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "updatedAt": "2026-12-26T18:42:01Z",
+      "labels": [],
+      "updatedAt": "2026-12-26T18:43:06Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
