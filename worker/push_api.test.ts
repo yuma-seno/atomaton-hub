@@ -227,9 +227,3 @@ it("対応しないメソッドは 405 で、使えるメソッドを示す", as
   const res = await call("/api/follows", { method: "POST", body: {} });
   expect([res.status, res.headers.get("allow")]).toEqual([405, "GET, PUT, DELETE"]);
 });
-
-it("notify_seen は issue ごとに 1 行を持てる", async () => {
-  const insert = db.prepare("INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) VALUES (?, ?, ?)");
-  await insert.bind("o/a#1", 1, null).run();
-  await expect(insert.bind("o/a#1", 0, null).run()).rejects.toThrow();
-});

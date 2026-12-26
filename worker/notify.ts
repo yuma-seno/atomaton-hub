@@ -24,6 +24,10 @@ interface Repo {
   installation_id: number;
   repo_id: number;
   full_name: string;
+  content_hash: string | null;
+  /** notify_state を作った data.json。 */
+  seen_hash: string | null;
+  seen: string | null;
   data: string;
 }
 
@@ -40,28 +44,17 @@ interface Entry {
   comment: Comment | undefined;
 }
 
-interface Seen {
-  issue_key: string;
-  needs_you: number;
-  last_human_comment_at: string | null;
-}
-
-interface SeenExpectation {
-  prev_exists: 0 | 1;
-  prev_needs_you: number | null;
-  prev_comment_at: string | null;
-}
-
-interface SeenChange extends Seen, SeenExpectation {}
+/** 番号ごとの [needs なら 1, 通知したコメントの基準の時刻]。null は移行前の行で、基準が無い。 */
+type Seen = Record<string, [number, string | null]>;
 
 type Payload = Parameters<typeof sendWebPush>[1];
 
-interface Notice extends SeenExpectation {
-  issue_key: string;
+interface Notice {
   login: string;
   installation_id: number;
   repo_id: number;
   payload: Payload;
+  prev_hash: string | null;
 }
 
 interface Queued {
@@ -259,109 +252,123 @@ export function canNotify(env: SyncEnv & Partial<PushEnv>): env is SyncEnv & Pus
   return !!(env.HUB_GITHUB_APP_PRIVATE_KEY && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
 }
 
+/**
+ * まだ調べていない内容の data.json から通知することを見つけて、notify_queue に積む。
+ * D1 の rows_read を抑えるため、調べ終えたリポジトリは読まず、フォローは通知することがある根の分だけ読む。
+ */
+async function queueNotices(db: D1Database): Promise<void> {
+  // 件数によらない文の数でまとめて読み書きする。
+  const { results: stored } = await db
+    .prepare(
+      "SELECT r.installation_id, r.repo_id, r.full_name, r.content_hash, r.data, n.content_hash AS seen_hash, n.seen " +
+        "FROM repos r LEFT JOIN notify_state n ON n.installation_id = r.installation_id AND n.repo_id = r.repo_id " +
+        "WHERE r.excluded = 0 AND r.data IS NOT NULL AND (n.repo_id IS NULL OR n.content_hash IS NOT r.content_hash)",
+    )
+    .all<StoredRepo>();
+  // 同時に展開すると、全リポジトリ分のストリームがメモリに並ぶ。
+  const repos: Repo[] = [];
+  for (const repo of stored) repos.push({ ...repo, data: await unpack(repo.data) });
+
+  const now = new Date().toISOString();
+  // data.json から消えた番号も残す。戻ったときに通知し直さないように。
+  const states = new Map<Repo, Seen>();
+  const events: (Entry & { becameNeeds: boolean; commented: Comment | undefined })[] = [];
+  for (const entry of readEntries(repos)) {
+    const { repo, node, comment } = entry;
+    let seen = states.get(repo);
+    if (seen === undefined) states.set(repo, (seen = JSON.parse(repo.seen ?? "{}") as Seen));
+    const [needed, since] = seen[node.number] ?? [0, null];
+    const needs = node.state === "needs";
+    // 初めて見る Issue や PR は今を基準にするだけで、過去のコメントは通知しない。
+    // フォローの有無によらず基準を持つ。後からフォローした人にも、次のコメントから届くように。
+    let commentedAt = since ?? now;
+    let commented: Comment | undefined;
+    if (since !== null && comment && Date.parse(comment.at) > Date.parse(since)) {
+      commentedAt = comment.at;
+      commented = comment;
+    }
+    seen[node.number] = [needs ? 1 : 0, commentedAt];
+    const becameNeeds = needs && !needed;
+    if (becameNeeds || commented) events.push({ ...entry, becameNeeds, commented });
+  }
+  if (states.size === 0) return;
+
+  const notices: Notice[] = [];
+  if (events.length > 0) {
+    const { results: follows } = await db
+      .prepare("SELECT login, root_key FROM follows WHERE root_key IN (SELECT value FROM json_each(?))")
+      .bind(JSON.stringify([...new Set(events.map((e) => e.rootKey))]))
+      .all<{ login: string; root_key: string }>();
+    const followers = new Map<string, string[]>();
+    for (const { login, root_key } of follows) followers.set(root_key, [...(followers.get(root_key) ?? []), login]);
+    // 鐘を外した人とツリー。作成者として宛先になる場合もあるので、フォローを消すだけでは止まらない。
+    const { results: optOuts } = await db
+      .prepare("SELECT login, repo_id, number FROM follow_opt_outs")
+      .all<{ login: string; repo_id: number; number: number }>();
+    const muted = new Set(optOuts.map((o) => `${o.login} ${o.repo_id}#${o.number}`));
+
+    for (const { key, rootKey, rootNumber, rootAuthor, repo, node, becameNeeds, commented } of events) {
+      const following = followers.get(rootKey) ?? [];
+      const notify = (login: string, kind: "needs" | "comment", title: string, body: string) => {
+        if (muted.has(`${login} ${repo.repo_id}#${rootNumber}`)) return;
+        const payload = { title: `${title}: ${node.title}`, body, url: nodeUrl(repo.full_name, node), tag: `${kind}:${key}` };
+        const { installation_id, repo_id, seen_hash: prev_hash } = repo;
+        notices.push({ login, installation_id, repo_id, payload, prev_hash });
+      };
+      if (becameNeeds) {
+        // エージェントが作った子や PR の作成者は bot で購読が無い。根の作成者とフォロワーで人に届ける。
+        for (const login of new Set([node.author, rootAuthor, ...following])) {
+          if (login !== null) notify(login, "needs", "手が必要", key);
+        }
+      }
+      if (commented) {
+        for (const login of following) {
+          if (login !== commented.login) notify(login, "comment", "コメント", `${key} — ${commented.login}`);
+        }
+      }
+    }
+  }
+
+  const changed = [...states].map(([{ installation_id, repo_id, content_hash, seen_hash }, seen]) => ({
+    installation_id,
+    repo_id,
+    content_hash,
+    seen,
+    prev_hash: seen_hash,
+  }));
+  // 「通知した」の記録と列への追加は一緒に行う。片方だけ残ると、通知が落ちるか毎回積まれる。
+  // 読んだ後に別の実行が記録を進めていたら反映せず、二重登録を防ぐ。反映しなかった内容は次の実行が調べる。
+  // notify_queue への INSERT は、更新前の notify_state を参照するため先に並べる。
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO notify_queue (login, endpoint, installation_id, repo_id, payload, created_at) " +
+          "SELECT s.login, s.endpoint, n.value ->> 'installation_id', n.value ->> 'repo_id', n.value ->> 'payload', ?2 " +
+          "FROM json_each(?1) n JOIN push_subscriptions s ON s.login = n.value ->> 'login' " +
+          "LEFT JOIN notify_state t ON t.installation_id = n.value ->> 'installation_id' AND t.repo_id = n.value ->> 'repo_id' " +
+          "WHERE t.content_hash IS n.value ->> 'prev_hash' ORDER BY n.key",
+      )
+      .bind(JSON.stringify(notices), Date.now()),
+    db
+      .prepare(
+        "INSERT INTO notify_state (installation_id, repo_id, content_hash, seen) " +
+          "SELECT c.value ->> 'installation_id', c.value ->> 'repo_id', c.value ->> 'content_hash', c.value ->> 'seen' " +
+          "FROM json_each(?1) c LEFT JOIN notify_state t " +
+          "ON t.installation_id = c.value ->> 'installation_id' AND t.repo_id = c.value ->> 'repo_id' " +
+          "WHERE t.content_hash IS c.value ->> 'prev_hash' " +
+          "ON CONFLICT (installation_id, repo_id) DO UPDATE SET content_hash = excluded.content_hash, seen = excluded.seen",
+      )
+      .bind(JSON.stringify(changed)),
+  ]);
+}
+
 export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = new Budget()): Promise<void> {
   // 送れないうちに「通知した」と記録しない。
   if (!canNotify(env)) return;
   const { HUB_GITHUB_APP_PRIVATE_KEY: appKey, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
   const db = metered(env.DB, budget);
 
-  // 件数によらない文の数でまとめて読み書きする。
-  const all = async <T>(sql: string) => (await db.prepare(sql).all<T>()).results;
-  const stored = await all<StoredRepo>(
-    "SELECT installation_id, repo_id, full_name, data FROM repos WHERE excluded = 0 AND data IS NOT NULL",
-  );
-  // 同時に展開すると、全リポジトリ分のストリームがメモリに並ぶ。
-  const repos: Repo[] = [];
-  for (const repo of stored) repos.push({ ...repo, data: await unpack(repo.data) });
-  const seen = new Map((await all<Seen>("SELECT * FROM notify_seen")).map((s) => [s.issue_key, s]));
-  const follows = await all<{ login: string; root_key: string }>("SELECT login, root_key FROM follows");
-
-  // 鐘を外した人とツリー。作成者として宛先になる場合もあるので、フォローを消すだけでは止まらない。
-  const optOuts = await all<{ login: string; repo_id: number; number: number }>("SELECT login, repo_id, number FROM follow_opt_outs");
-  const muted = new Set(optOuts.map((o) => `${o.login} ${o.repo_id}#${o.number}`));
-
-  const followers = new Map<string, string[]>();
-  for (const { login, root_key } of follows) followers.set(root_key, [...(followers.get(root_key) ?? []), login]);
-
-  const now = new Date().toISOString();
-  const changed: SeenChange[] = [];
-  const notices: Notice[] = [];
-
-  for (const { key, rootKey, rootNumber, rootAuthor, repo, node, comment } of readEntries(repos)) {
-    const before = seen.get(key);
-    const prev: SeenExpectation = before
-      ? { prev_exists: 1, prev_needs_you: before.needs_you, prev_comment_at: before.last_human_comment_at }
-      : { prev_exists: 0, prev_needs_you: null, prev_comment_at: null };
-    const needs = node.state === "needs";
-    const following = followers.get(rootKey);
-    let commentedAt = before?.last_human_comment_at ?? null;
-    const notify = (login: string, value: Payload) => {
-      if (muted.has(`${login} ${repo.repo_id}#${rootNumber}`)) return;
-      notices.push({ issue_key: key, login, installation_id: repo.installation_id, repo_id: repo.repo_id, payload: value, ...prev });
-    };
-    const payload = (kind: "needs" | "comment", title: string, body: string): Payload => ({
-      title: `${title}: ${node.title}`,
-      body,
-      url: nodeUrl(repo.full_name, node),
-      tag: `${kind}:${key}`,
-    });
-
-    if (needs && !before?.needs_you) {
-      // エージェントが作った子や PR の作成者は bot で購読が無い。根の作成者とフォロワーで人に届ける。
-      for (const login of new Set([node.author, rootAuthor, ...(following ?? [])])) {
-        if (login !== null) notify(login, payload("needs", "手が必要", key));
-      }
-    }
-    if (following) {
-      // 初めて見る Issue や PR は今を基準にするだけで、過去のコメントは通知しない。
-      if (commentedAt === null) commentedAt = now;
-      else if (comment && Date.parse(comment.at) > Date.parse(commentedAt)) {
-        commentedAt = comment.at;
-        for (const login of following) {
-          if (login !== comment.login) {
-            notify(login, payload("comment", "コメント", `${key} — ${comment.login}`));
-          }
-        }
-      }
-    }
-
-    const next: Seen = { issue_key: key, needs_you: needs ? 1 : 0, last_human_comment_at: commentedAt };
-    // 行が無いのは「needs でなく、基準も無い」と同じなので、その行は作らない。
-    if (next.needs_you !== (before?.needs_you ?? 0) || next.last_human_comment_at !== (before?.last_human_comment_at ?? null)) {
-      changed.push({ ...next, ...prev });
-    }
-  }
-
-  // 「通知した」の記録と列への追加は一緒に行う。片方だけ残ると、通知が落ちるか毎回積まれる。
-  // 読み込み時点の notify_seen と一致する行だけを反映し、同時実行での二重登録を防ぐ。
-  // notify_queue への INSERT は、更新前の notify_seen を参照するため先に並べる。
-  if (changed.length > 0) {
-    await db.batch([
-      db
-        .prepare(
-          "INSERT INTO notify_queue (login, endpoint, installation_id, repo_id, payload, created_at) " +
-            "SELECT s.login, s.endpoint, n.value ->> 'installation_id', n.value ->> 'repo_id', n.value ->> 'payload', ?2 " +
-            "FROM json_each(?1) n JOIN push_subscriptions s ON s.login = n.value ->> 'login' " +
-            "LEFT JOIN notify_seen seen ON seen.issue_key = n.value ->> 'issue_key' " +
-            "WHERE (CASE WHEN seen.issue_key IS NULL THEN 0 ELSE 1 END) = (n.value ->> 'prev_exists') " +
-            "AND seen.needs_you IS (n.value ->> 'prev_needs_you') " +
-            "AND seen.last_human_comment_at IS (n.value ->> 'prev_comment_at') " +
-            "ORDER BY n.key",
-        )
-        .bind(JSON.stringify(notices), Date.now()),
-      db
-        .prepare(
-          "INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) " +
-            "SELECT c.value ->> 'issue_key', c.value ->> 'needs_you', c.value ->> 'last_human_comment_at' " +
-            "FROM json_each(?1) c LEFT JOIN notify_seen seen ON seen.issue_key = c.value ->> 'issue_key' " +
-            "WHERE (CASE WHEN seen.issue_key IS NULL THEN 0 ELSE 1 END) = (c.value ->> 'prev_exists') " +
-            "AND seen.needs_you IS (c.value ->> 'prev_needs_you') " +
-            "AND seen.last_human_comment_at IS (c.value ->> 'prev_comment_at') " +
-            "ON CONFLICT (issue_key) DO UPDATE SET needs_you = excluded.needs_you, last_human_comment_at = excluded.last_human_comment_at",
-        )
-        .bind(JSON.stringify(changed)),
-    ]);
-  }
+  await queueNotices(db);
   await deliver(db, budget, new Access(budget, env.GITHUB_CLIENT_ID, appKey), {
     VAPID_PUBLIC_KEY,
     VAPID_PRIVATE_KEY,

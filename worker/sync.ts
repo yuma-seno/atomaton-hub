@@ -204,21 +204,23 @@ class Run {
    * 読み直した data.json だけを対象にしないのは、改名の後の 304 や、この機能より前に保存した行も拾うため。
    * SQL の中で読むのは Worker の CPU を使わないため。
    */
-  async followRootAuthors(): Promise<void> {
+  async followRootAuthors(only: RepoId[] | null = null): Promise<void> {
     await this.db
       .prepare(
         "INSERT OR IGNORE INTO follows (login, root_key, created_at) " +
           "SELECT author, full_name || '#' || number, ?1 FROM (" +
           "SELECT r.repo_id, r.full_name, i.value ->> '$.number' AS number, i.value ->> '$.author.login' AS author, " +
           "coalesce(i.value ->> '$.author.avatarUrl', '') AS avatar " +
-          "FROM repos r, json_each(r.root_issues) i WHERE r.excluded = 0) AS root " +
+          "FROM repos r, json_each(r.root_issues) i WHERE r.excluded = 0 " +
+          // 主キーで引く。全リポジトリの根を読むと D1 の rows_read が増える。
+          "AND (?2 IS NULL OR (r.installation_id, r.repo_id) IN (SELECT value ->> 0, value ->> 1 FROM json_each(?2)))) AS root " +
           "WHERE author IS NOT NULL AND number IS NOT NULL " +
           // bot の login は data.json では [bot] が付かないことがある。GitHub App のアイコンは /in/ の下にある。
           "AND author NOT LIKE '%[bot]' AND avatar NOT LIKE 'https://avatars.githubusercontent.com/in/%' " +
           "AND NOT EXISTS (SELECT 1 FROM follow_opt_outs o " +
           "WHERE o.login = root.author AND o.repo_id = root.repo_id AND o.number = root.number)",
       )
-      .bind(new Date().toISOString())
+      .bind(new Date().toISOString(), only && JSON.stringify(only))
       .run();
   }
 
@@ -291,6 +293,7 @@ export async function syncRepos(env: SyncEnv, installationId: number, repos: Rep
   await run(env, budget, async (current) => {
     await current.add(installationId, repos);
     await current.fetchOldest({ installationId, repos });
-    await current.followRootAuthors();
+    // Webhook は多いので、内容が変わった分だけ。改名などの取りこぼしは Cron が拾う。
+    if (current.changed.length > 0) await current.followRootAuthors(current.changed);
   });
 }

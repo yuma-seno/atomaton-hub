@@ -19,7 +19,7 @@ async function migrate(applies: (number: number) => boolean) {
 }
 
 /** 0005 までの D1 に data を保存してから、後のマイグレーションを当てる。 */
-async function upgradeWith(data: string) {
+async function upgradeWith(data: string, seed: () => Promise<unknown> = async () => {}) {
   const proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
   db = proxy.env.DB;
   dispose = proxy.dispose;
@@ -28,6 +28,7 @@ async function upgradeWith(data: string) {
     .prepare("INSERT INTO repos (installation_id, repo_id, full_name, etag, data) VALUES (1, 1000, 'o/old', ?, ?)")
     .bind('"o/new-1"', data)
     .run();
+  await seed();
   await migrate((n) => n > 5);
 }
 
@@ -67,5 +68,25 @@ it("前に保存した行は、data.json が 304 のままでも、改名後の�
 
   expect((await db.prepare("SELECT login, root_key FROM follows").all()).results).toEqual([
     { login: "alice", root_key: "o/new#1" },
+  ]);
+});
+
+it("移行前の「通知した」記録は、リポジトリごとの 1 行に引き継ぐ", async () => {
+  await upgradeWith("{}", () =>
+    db.batch(
+      [
+        ["o/old#1", 1, null],
+        ["o/old#12", 0, "2026-01-01T00:00:00Z"],
+        ["o/older#3", 1, null],
+      ].map((row) =>
+        db.prepare("INSERT INTO notify_seen (issue_key, needs_you, last_human_comment_at) VALUES (?, ?, ?)").bind(...row),
+      ),
+    ),
+  );
+
+  const { results } = await db.prepare("SELECT repo_id, content_hash, seen FROM notify_state").all<{ seen: string }>();
+
+  expect(results.map((r) => ({ ...r, seen: JSON.parse(r.seen) }))).toEqual([
+    { repo_id: 1000, content_hash: null, seen: { "1": [1, null], "12": [0, "2026-01-01T00:00:00Z"] } },
   ]);
 });
