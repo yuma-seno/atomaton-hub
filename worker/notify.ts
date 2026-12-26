@@ -4,6 +4,7 @@ import { parseDataJson } from "../src/model/normalize";
 import type { Node } from "../src/model/types";
 import { Budget, MAX_SUBREQUESTS, metered } from "./budget";
 import { appJwt, Requests } from "./github";
+import { unpack, type StoredData } from "./stored_data";
 import type { SyncEnv } from "./sync";
 import { sendWebPush, type PushEnv, type PushSubscriptionJSON } from "./webpush";
 
@@ -25,6 +26,8 @@ interface Repo {
   full_name: string;
   data: string;
 }
+
+type StoredRepo = Omit<Repo, "data"> & { data: StoredData };
 
 /** Issue か PR。 */
 interface Entry {
@@ -264,9 +267,12 @@ export async function notifyAfterSync(env: SyncEnv & Partial<PushEnv>, budget = 
 
   // 件数によらない文の数でまとめて読み書きする。
   const all = async <T>(sql: string) => (await db.prepare(sql).all<T>()).results;
-  const repos = await all<Repo>(
+  const stored = await all<StoredRepo>(
     "SELECT installation_id, repo_id, full_name, data FROM repos WHERE excluded = 0 AND data IS NOT NULL",
   );
+  // 同時に展開すると、全リポジトリ分のストリームがメモリに並ぶ。
+  const repos: Repo[] = [];
+  for (const repo of stored) repos.push({ ...repo, data: await unpack(repo.data) });
   const seen = new Map((await all<Seen>("SELECT * FROM notify_seen")).map((s) => [s.issue_key, s]));
   const follows = await all<{ login: string; root_key: string }>("SELECT login, root_key FROM follows");
 

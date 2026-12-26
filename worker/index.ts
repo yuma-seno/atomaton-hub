@@ -136,7 +136,13 @@ async function snapshots(request: Request, env: Env, repo: string | undefined): 
   }
   if (repo === undefined) return json({ snapshots: await visible.list(), stale_after_ms: await visible.staleAfterMs() });
   const data = await visible.data(repo);
-  return data === null ? fail(404, "not_found") : raw(data);
+  if (data === null) return fail(404, "not_found");
+  if (typeof data === "string") return raw(data);
+  // 展開せずに返す。6 MB の展開は CPU 時間を数十 ms 使う。manual にしないと workerd がもう一度圧縮する。
+  return new Response(new Uint8Array(data), {
+    encodeBody: "manual",
+    headers: { "content-type": "application/json", "content-encoding": "gzip", "cache-control": "no-store" },
+  });
 }
 
 /** 合図の接続。トークンはサブプロトコルで受ける（src/model/signals.ts）。 */

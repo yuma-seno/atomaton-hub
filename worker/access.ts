@@ -1,6 +1,7 @@
 // 利用者に見える範囲の確認と、その範囲だけの D1 読み出し。
 // D1 には全利用者の private リポジトリが入っているので、API が repos を読む経路はここの authorize() だけにする。
 import { Budget } from "./budget";
+import type { StoredData } from "./stored_data";
 import { Requests } from "./github";
 
 const CACHE_MS = 10 * 60_000;
@@ -34,8 +35,8 @@ export interface VisibleSnapshots {
   list(): Promise<SnapshotSummary[]>;
   /** checked_at がこれより古ければ、同期が止まっている。 */
   staleAfterMs(): Promise<number>;
-  /** data.json の原文。見えない・無い・本文が無いは区別せず null。 */
-  data(fullName: string): Promise<string | null>;
+  /** 保存した data.json。見えない・無い・本文が無いは区別せず null。 */
+  data(fullName: string): Promise<StoredData | null>;
 }
 
 async function sha256(text: string): Promise<string> {
@@ -103,7 +104,7 @@ export async function authorize(db: D1Database, token: string): Promise<VisibleS
       const row = await db
         .prepare(`SELECT r.data ${PERMITTED} AND r.full_name = ?2 AND r.data IS NOT NULL ORDER BY r.changed_at DESC LIMIT 1`)
         .bind(pairs, fullName)
-        .first<{ data: string }>();
+        .first<{ data: StoredData }>();
       return row?.data ?? null;
     },
   };

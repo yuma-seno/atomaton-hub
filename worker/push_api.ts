@@ -3,6 +3,7 @@ import { parseDataJson } from "../src/model/normalize";
 import { authorize } from "./access";
 import { Budget } from "./budget";
 import { GitHubError, Requests } from "./github";
+import { unpack } from "./stored_data";
 
 const DEADLINE_MS = 10_000;
 const ROOT_KEY = /^([\w.-]+\/[\w.-]+)#([1-9]\d*)$/;
@@ -70,7 +71,7 @@ const follow: Handler = async (db, token, { root_key }) => {
   const login = await loginOf(token);
   const data = await visible.data(repo);
   if (data === null) return forbidden;
-  const result = parseDataJson(data, { repo, fetchedAt: 0 });
+  const result = parseDataJson(await unpack(data), { repo, fetchedAt: 0 });
   // 読めない data.json では作成者を確かめられないので、保存しない。
   // roots には issue に紐づかない PR も並ぶので、kind も見る。
   const mine =

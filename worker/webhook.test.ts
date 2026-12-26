@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
 import { countingD1 } from "./fixtures/d1";
+import { storedText } from "./fixtures/data";
 import { FakeGitHub } from "./fixtures/github";
 import worker, { type Env } from "./index";
 import { sendWebPush } from "./webpush";
@@ -112,10 +113,13 @@ const repoOf = (name: string) => {
 const push = (name: string, ref = DASHBOARD, installation = 1) =>
   deliver("push", { ref, repository: repoOf(name), installation: { id: installation } });
 
-const rows = async () =>
-  (await db.prepare("SELECT * FROM repos ORDER BY full_name").all<{
+/** data は、保存の形によらず原文にして返す。 */
+const rows = async () => {
+  const { results } = await db.prepare("SELECT * FROM repos ORDER BY full_name").all<{
     full_name: string; data: string | null; etag: string | null; excluded: number; last_error: string | null;
-  }>()).results;
+  }>();
+  return Promise.all(results.map(async (r) => ({ ...r, data: await storedText(r.data) })));
+};
 const stored = async () => (await rows()).map((r) => [r.full_name, r.data]);
 
 function change(name: string, version = 2) {
