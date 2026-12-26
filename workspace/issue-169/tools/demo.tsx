@@ -33,7 +33,7 @@ const data = [
         ] }),
       ] }),
       n(153, "キーボード操作を新しい木に合わせる", "running", 12 * M, { ...live("engineer"), children: [pr(155, "キーボードの移動先を木の行にする", "running", 12 * M, live("engineer"))] }),
-      n(154, "ダークテーマの配色を見直す", "open", D + H),
+      n(154, "ダークテーマの配色を見直す", "open", D + H, { commenters: ["alice", "bob", "carol", "dave", "erin"], ...live("very-long-release-manager-agent") }),
     ] }),
     n(169, "絞り込みが使いづらい", "running", 4 * M, { ...live("designer"), author: "yuma-seno" }),
     n(80, "github との同期を worker 側で行うようにする", "done", 5 * D, { children: [done(129, "ツリーの作成者を自動でフォローする", 6 * D), done(105, "PWA 化し、通知とツリーのフォローを作る", 7 * D)] }),
@@ -48,7 +48,7 @@ const data = [
 ];
 const state = {
   partial: false, user: "yuma-seno", lastError: null, progress: { done: 0, total: 0 }, refreshing: false, fromCache: false, lastSyncAt: NOW, staleAfterMs: null,
-  failed: location.search.includes("page=settings") ? ["acme/widgets"] : [], changed: [],
+  failed: location.search.includes("page=settings") ? ["acme/widgets"] : [], changed: ["yuma-seno/atomaton-hub#161", "yuma-seno/atomaton-hub#153"],
   repos: Object.fromEntries(data.map((s) => [s.repo, { snapshot: s, lastSuccessAt: NOW - 3 * H, checkedAt: NOW, contentHash: null, lastError: null }])),
 };
 render(
