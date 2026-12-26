@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T16:50:27.626Z",
+  "generatedAt": "2026-12-26T16:52:17.171Z",
   "fullReadAt": "2026-12-26T16:07:18.348Z",
-  "runNumber": "371",
+  "runNumber": "372",
   "truncated": [],
   "issues": [
     {
@@ -151,9 +151,9 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "FAILURE",
           "labels": [],
-          "updatedAt": "2026-12-26T16:45:05Z",
+          "updatedAt": "2026-12-26T16:51:32Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -224,11 +224,13 @@
           "title": "WebSocket の合図で、開いている画面に変更をすぐ反映する",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/186",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:41:37Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T16:51:58Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -280,11 +282,11 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "SUCCESS",
+          "checks": "NONE",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T16:50:19Z",
+          "updatedAt": "2026-12-26T16:51:28Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -400,11 +402,11 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "SUCCESS",
+          "checks": "NONE",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T16:50:17Z",
+          "updatedAt": "2026-12-26T16:52:10Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
