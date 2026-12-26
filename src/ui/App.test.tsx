@@ -228,10 +228,17 @@ describe("tree rows", () => {
     for (const k of ["acme/x#issue2", "acme/x#pr3"]) expect(row(k)!.querySelector(`[aria-label="${word}"]`)).not.toBeNull();
   });
 
-  it("spells out Needs you on the row itself", async () => {
+  it("says Needs you with the state icon, not with a written tag", async () => {
     await mount();
-    expect(compact(row(`${W}#issue2`))).toContain("Needs you");
-    expect(compact(row(`${W}#issue1`))).not.toContain("Needs you");
+    expect(compact(row(`${W}#issue2`))).not.toContain("Needs you");
+    expect(row(`${W}#issue2`)!.querySelector('[aria-label="Needs you"]')).not.toBeNull();
+  });
+
+  // 画面では 1〜2 行で切るので、全文はホバーで読めるようにする。
+  it("keeps the whole title readable on the title link", async () => {
+    const title = "開閉状態を保存し、読み込み直しても同じ枝が開いたままになるようにする".repeat(3);
+    await mount(only([node("issue", 1, "open", [], { title })]));
+    expect(row("acme/x#issue1")!.querySelector("a.t")!.getAttribute("title")).toBe(title);
   });
 
   it("starts with the title, followed by the number", async () => {
@@ -261,7 +268,8 @@ describe("tree rows", () => {
 
   it("names the agent only while it is working", async () => {
     await mount();
-    expect(compact(row(`${W}#issue3`))).toContain("engineer working");
+    expect(compact(row(`${W}#issue3`))).toContain("engineer");
+    expect(compact(row(`${W}#issue3`))).not.toContain("working");
     expect(compact(row(`${W}#issue4`))).not.toContain("engineer");
   });
 
