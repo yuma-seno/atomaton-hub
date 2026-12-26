@@ -81,7 +81,7 @@ describe("offline shell", () => {
     const worker = startWorker();
     await worker.dispatch("install");
     worker.network.mockResolvedValueOnce(page("<svg/>", "image/svg+xml"));
-    await worker.get("/favicon.svg", "navigate");
+    await worker.get("/favicon-light.svg", "navigate");
     worker.offline();
     expect(await (await worker.get("/", "navigate"))?.text()).toBe(`network ${ORIGIN}/`);
   });
