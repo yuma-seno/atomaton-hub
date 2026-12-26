@@ -41,7 +41,15 @@ describe("tabs", () => {
     await mount(only([node("issue", 1, "open", [node("issue", 3, "done"), node("issue", 5, "needs"), node("pr", 2, "done"), node("pr", 4, "open")])]));
     expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr4", "acme/x#issue5"]);
     await click(more(2));
-    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr2", "acme/x#pr4", "acme/x#issue3", "acme/x#issue5"]);
+    // 開いた後の並びは畳む前と同じ規則（未完了が先）。
+    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr4", "acme/x#pr2", "acme/x#issue5", "acme/x#issue3"]);
+  });
+
+  it("Active opens an unfinished Issue whose children are all done, showing only the folded line", async () => {
+    await mount(only([node("issue", 1, "open", [node("pr", 2, "done"), node("pr", 3, "done")])]));
+    expect(rowKeys()).toEqual(["acme/x#issue1"]);
+    await click(more(2));
+    expect(rowKeys()).toEqual(["acme/x#issue1", "acme/x#pr2", "acme/x#pr3"]);
   });
 
   it("Active keeps a finished row that leads to an unfinished one", async () => {

@@ -92,7 +92,11 @@ export function treeLines(repo: string, tree: TreeEntry, view: View, q: string, 
     ? (n) => matches(repo, n, q)
     : view === "needs" || view === "running"
       ? (n) => n.state === view
-      : null;
+      : view === "active"
+        ? (n) => n.state !== "done"
+        : null;
+  // Active は、子が全部 done でも親を開いて「+ N more」を出す。検索や状態のタブは当たりがある枝だけ畳む。
+  const finishedFolds = !q && view === "active";
   const leads = (e: TreeEntry) => focus !== null && some(e, focus);
   const out: Line[] = [];
   // below は、この行の子の行が引き継ぐ罫線。
@@ -101,11 +105,11 @@ export function treeLines(repo: string, tree: TreeEntry, view: View, q: string, 
     const children = [...e.children.filter((c) => c.node.kind === "pr"), ...e.children.filter((c) => c.node.kind !== "pr")];
     const onPath = children.some(leads);
     // 探していないときは、全部 done のツリーの根だけ閉じる。
-    const byDefault = focus ? onPath : !(parentKey === null && e.aggregate === "done");
+    const byDefault = finishedFolds || (focus ? onPath : !(parentKey === null && e.aggregate === "done"));
     const expanded = children.length > 0 && (folding.toggled[foldKey(scope, key)] ?? byDefault);
     out.push({ kind: "row", key, parentKey, repo, entry: e, guides, hasChildren: children.length > 0, expanded, dimmed: focus !== null && !focus(e.node) });
     if (!expanded) return;
-    const shown = onPath && !folding.unfolded.has(foldKey(scope, key)) ? children.filter(leads) : children;
+    const shown = (finishedFolds || onPath) && !folding.unfolded.has(foldKey(scope, key)) ? children.filter(leads) : children;
     const rest = children.length - shown.length;
     shown.forEach((child, i) => {
       const last = rest === 0 && i === shown.length - 1;
