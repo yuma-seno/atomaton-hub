@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-27T00:14:59.070Z",
-  "fullReadAt": "2026-12-27T00:14:59.070Z",
+  "generatedAt": "2026-12-27T01:07:06.986Z",
+  "fullReadAt": "2026-12-27T01:07:06.986Z",
   "truncated": [],
   "issues": [
     {
@@ -282,6 +282,28 @@
           ]
         }
       ]
+    },
+    {
+      "number": 197,
+      "title": "In progressで絞り込んだとき、実際には動いてないツリーが表示される",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/197",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-27T00:28:10Z",
+      "prs": []
     },
     {
       "number": 195,
@@ -3501,6 +3523,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 196,
+      "title": "Take Atomaton v0.45.51 onto this tree",
+      "url": "https://github.com/yuma-seno/atomaton-hub/pull/196",
+      "state": "MERGED",
+      "turnState": "done",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-27T00:32:29Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 192,
       "title": "Take Atomaton v0.45.50 onto this tree",
