@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-26T23:05:38.979Z",
-  "fullReadAt": "2026-12-26T23:05:38.979Z",
+  "generatedAt": "2026-12-27T00:14:59.070Z",
+  "fullReadAt": "2026-12-27T00:14:59.070Z",
   "truncated": [],
   "issues": [
     {
@@ -282,6 +282,28 @@
           ]
         }
       ]
+    },
+    {
+      "number": 195,
+      "title": "D1の操作量が多すぎる",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/195",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-27T00:14:33Z",
+      "prs": []
     },
     {
       "number": 170,
