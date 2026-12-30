@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-30T07:19:39.374Z",
+  "generatedAt": "2026-12-30T07:23:42.123Z",
   "fullReadAt": "2026-12-30T07:06:47.952Z",
   "runNumber": "414",
   "truncated": [],
@@ -113,15 +113,36 @@
         "login": "yuma-seno",
         "at": "2026-12-30T07:08:34Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-30T07:19:28Z",
-      "prs": []
+      "updatedAt": "2026-12-30T07:23:21Z",
+      "prs": [
+        {
+          "number": 199,
+          "title": "Webhook の自動フォローを、親を持たない Issue が変わったときだけ読むようにする",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/199",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2026-12-30T07:23:17Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            195
+          ]
+        }
+      ]
     },
     {
       "number": 197,
@@ -160,11 +181,13 @@
           "title": "In progress の絞り込みを、実際に動いている行とそこまでの経路だけにする",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/198",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2026-12-30T07:18:14Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-30T07:23:24Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
