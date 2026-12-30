@@ -1,4 +1,0 @@
-[{"name":"rows-desktop.png","w":1280,"h":700,"url":"?view=all","full":true},
-{"name":"rows-mobile.png","w":390,"h":800,"scale":2,"url":"?view=all","full":true},
-{"name":"rows-active.png","w":1280,"h":620,"url":"?repo=yuma-seno/atomaton-hub","hover":".row[data-key='yuma-seno/atomaton-hub#pr161'] .who:nth-child(3)"},
-{"name":"rows-dark.png","w":1280,"h":700,"url":"?view=all","full":true,"dark":true}]
