@@ -1460,7 +1460,10 @@
       "parentReadAt": "2026-12-30T07:06:47.952Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-30T07:08:32Z"
+      },
       "number": 197,
       "title": "In progressで絞り込んだとき、実際には動いてないツリーが表示される",
       "labels": [],
