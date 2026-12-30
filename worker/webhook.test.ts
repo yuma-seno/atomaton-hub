@@ -436,6 +436,30 @@ describe("通知", () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  // 改名した直後の push は、新しい名前のフォローが無いまま通知を調べると、コメントを落とす。
+  it.each([
+    ["コメントの push が改名後の最初の知らせ", false],
+    ["改名後、中身が同じ push の後にコメントの push", true],
+  ])("改名の後のコメントは、Cron を待たずに作成者へ届く（%s）", async (_label, unchangedFirst) => {
+    const issue = { number: 1, state: "open" as const, author: "alice" };
+    github.install(1, "o/a");
+    const repo = github.repo("o/a");
+    repo.data = dataJson(issue);
+    await subscribe("alice");
+    await cron();
+    repo.name = "o/renamed";
+    if (unchangedFirst) await push("o/renamed");
+
+    Object.assign(repo, {
+      data: dataJson({ ...issue, lastHumanComment: { login: "bob", at: at(NOW + 5 * MINUTE) } }),
+      etag: '"o/a-2"',
+    });
+    vi.setSystemTime(NOW + 10 * MINUTE);
+    await push("o/renamed");
+
+    expect(sent()).toEqual([["alice", "comment:o/renamed#1"]]);
+  });
+
   it("cron 同士が同時に走り、notify_state と notify_queue の読み込み後で重なっても、通知は 1 回だけ", async () => {
     await seedChangedRepo();
     const barrier = barrierD1(db, 2);
@@ -499,5 +523,54 @@ describe("通知", () => {
     expect(github.reads().length).toBeGreaterThan(0);
     expect(send.mock.calls.length).toBeGreaterThan(0);
     expect(github.sent.length + send.mock.calls.length + d1.executed()).toBeLessThan(50);
+  });
+});
+
+// ---------------------------------------------------------------- 根の作成者の自動フォロー
+
+describe("push の後の自動フォロー", () => {
+  const root = (number: number, login = "alice", title = "t") => ({ number, title, author: { login } });
+  /** 200 件の根。GitHub の data.json は番号順とは限らない。 */
+  const many = Array.from({ length: 200 }, (_, i) => root(i + 1));
+
+  async function publish(version: number, issues: object[]) {
+    Object.assign(github.repo("o/a"), { data: JSON.stringify({ issues }), etag: `"o/a-${version}"` });
+  }
+  const follows = async () =>
+    (await db.prepare("SELECT login, root_key FROM follows").all<{ login: string; root_key: string }>()).results.map(
+      (f) => `${f.login} ${f.root_key}`,
+    );
+
+  beforeEach(async () => {
+    github.install(1, "o/a");
+    await publish(1, many);
+    await cron();
+  });
+
+  it("根の番号と作成者が同じなら、内容や並びが変わっても、根の数に比例して読まない", async () => {
+    await publish(2, [...many].reverse().map((i) => ({ ...i, title: "renamed" })));
+    const counted = countingD1(db);
+    env.DB = counted.db;
+
+    await push("o/a");
+
+    expect(await stored()).toEqual([["o/a", github.repo("o/a").data]]);
+    expect(counted.rowsRead()).toBeLessThan(20);
+  });
+
+  it("根が増えたら、その場で作成者をフォローにする", async () => {
+    await publish(2, [...many, root(201, "bob")]);
+
+    await push("o/a");
+
+    expect(await follows()).toContain("bob o/a#201");
+  });
+
+  it("根の作成者が変わったら、その場で新しい作成者をフォローにする", async () => {
+    await publish(2, [root(1, "bob"), ...many.slice(1)]);
+
+    await push("o/a");
+
+    expect(await follows()).toContain("bob o/a#1");
   });
 });

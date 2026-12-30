@@ -512,7 +512,11 @@ it("調べ終えた data.json では、Issue やフォローの数に比例し�
   await subscribe("alice");
   const issues = Array.from({ length: 200 }, (_, i) => ({ number: i + 1 }));
   await synced(...issues);
-  for (const { number } of issues) await follow("alice", `o/a#${number}`);
+  // 1 つの文で入れる。文を 200 回送ると、負荷の高い実行でテストが時間切れになる。
+  await db
+    .prepare("INSERT INTO follows (login, root_key, created_at) SELECT 'alice', 'o/a#' || (value ->> 'number'), ?1 FROM json_each(?2)")
+    .bind(at(NOW), JSON.stringify(issues))
+    .run();
   await notifyAfterSync(env);
 
   let read = 0;

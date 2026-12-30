@@ -40,11 +40,14 @@ interface Repo {
   installation_id: number;
   etag: string | null;
   content_hash: string | null;
+  root_issues: string | null;
 }
 
 class Run {
   /** この実行で data.json の内容が変わったリポジトリ。 */
   readonly changed: RepoId[] = [];
+  /** そのうち、根の番号か作成者が変わったか、改名されたリポジトリ。 */
+  readonly rootsChanged: RepoId[] = [];
   private readonly db: D1Database;
   private readonly requests: Requests;
   private readonly tokens = new Map<number, string>();
@@ -150,12 +153,17 @@ class Run {
     ]);
   }
 
+  /**
+   * 改名した行は root_issues の末尾に空白を足し、次に内容が変わったときの比較（fetchDashboard）を不一致にする。
+   * フォローは名前で持つので、新しい名前で作り直すため。NULL にしないのは、304 の間も Cron の自動フォローが読むから。
+   */
   private upsert(db: D1Database, installationId: number, repos: RepoRef[]): D1PreparedStatement {
     return db
       .prepare(
         "INSERT INTO repos (repo_id, installation_id, full_name) " +
           "SELECT value ->> 'id', ?1, value ->> 'full_name' FROM json_each(?2) WHERE true " +
-          "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name",
+          "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name, " +
+          "root_issues = iif(full_name = excluded.full_name, root_issues, root_issues || ' ')",
       )
       .bind(installationId, JSON.stringify(repos));
   }
@@ -177,7 +185,7 @@ class Run {
   async fetchOldest(only?: { installationId: number; repos: RepoRef[] }): Promise<void> {
     const { results } = await this.db
       .prepare(
-        "SELECT r.repo_id, r.installation_id, r.etag, r.content_hash FROM repos r " +
+        "SELECT r.repo_id, r.installation_id, r.etag, r.content_hash, r.root_issues FROM repos r " +
           "LEFT JOIN sync_state s ON s.installation_id = r.installation_id " +
           "WHERE coalesce(s.rate_limited_until, 0) <= ?1 " +
           "AND (?2 IS NULL OR (r.installation_id = ?2 AND r.repo_id IN (SELECT value ->> 'id' FROM json_each(?3)))) " +
@@ -263,6 +271,7 @@ class Run {
       Date.now(),
     );
     this.changed.push([repo.installation_id, repo.repo_id]);
+    if (roots !== repo.root_issues) this.rootsChanged.push([repo.installation_id, repo.repo_id]);
   }
 }
 
@@ -293,7 +302,7 @@ export async function syncRepos(env: SyncEnv, installationId: number, repos: Rep
   await run(env, budget, async (current) => {
     await current.add(installationId, repos);
     await current.fetchOldest({ installationId, repos });
-    // Webhook は多いので、内容が変わった分だけ。改名などの取りこぼしは Cron が拾う。
-    if (current.changed.length > 0) await current.followRootAuthors(current.changed);
+    // Webhook は多いので、根か名前が変わった分だけ。取りこぼしは Cron が拾う。
+    if (current.rootsChanged.length > 0) await current.followRootAuthors(current.rootsChanged);
   });
 }
