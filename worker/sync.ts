@@ -46,7 +46,7 @@ interface Repo {
 class Run {
   /** この実行で data.json の内容が変わったリポジトリ。 */
   readonly changed: RepoId[] = [];
-  /** そのうち、根の番号か作成者が変わったリポジトリ。 */
+  /** そのうち、根の番号か作成者が変わったか、改名されたリポジトリ。 */
   readonly rootsChanged: RepoId[] = [];
   private readonly db: D1Database;
   private readonly requests: Requests;
@@ -153,12 +153,17 @@ class Run {
     ]);
   }
 
+  /**
+   * 改名した行は root_issues の末尾に空白を足し、次に内容が変わったときの比較（fetchDashboard）を不一致にする。
+   * フォローは名前で持つので、新しい名前で作り直すため。NULL にしないのは、304 の間も Cron の自動フォローが読むから。
+   */
   private upsert(db: D1Database, installationId: number, repos: RepoRef[]): D1PreparedStatement {
     return db
       .prepare(
         "INSERT INTO repos (repo_id, installation_id, full_name) " +
           "SELECT value ->> 'id', ?1, value ->> 'full_name' FROM json_each(?2) WHERE true " +
-          "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name",
+          "ON CONFLICT (installation_id, repo_id) DO UPDATE SET full_name = excluded.full_name, " +
+          "root_issues = iif(full_name = excluded.full_name, root_issues, root_issues || ' ')",
       )
       .bind(installationId, JSON.stringify(repos));
   }
@@ -297,7 +302,7 @@ export async function syncRepos(env: SyncEnv, installationId: number, repos: Rep
   await run(env, budget, async (current) => {
     await current.add(installationId, repos);
     await current.fetchOldest({ installationId, repos });
-    // Webhook は多いので、根が変わった分だけ。改名などの取りこぼしは Cron が拾う。
+    // Webhook は多いので、根か名前が変わった分だけ。取りこぼしは Cron が拾う。
     if (current.rootsChanged.length > 0) await current.followRootAuthors(current.rootsChanged);
   });
 }
