@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-30T07:28:09.659Z",
+  "generatedAt": "2026-12-30T07:28:39.184Z",
   "fullReadAt": "2026-12-30T07:06:47.952Z",
-  "runNumber": "416",
+  "runNumber": "417",
   "truncated": [],
   "issues": [
     {
@@ -127,11 +127,13 @@
           "title": "Webhook の自動フォローを、親を持たない Issue が変わったときだけ読むようにする",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/199",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-30T07:26:58Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-30T07:28:22Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
