@@ -1445,7 +1445,10 @@
       "parentReadAt": "2026-12-30T07:06:47.952Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-30T07:08:34Z"
+      },
       "number": 195,
       "title": "D1の操作量が多すぎる",
       "labels": [],
