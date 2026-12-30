@@ -182,6 +182,12 @@ describe("In progress", () => {
     expect(tabLabels()).toContain("In progress 0");
   });
 
+  it("looks below the direct children for unfinished work", async () => {
+    await inProgress([node("issue", 1, "running", [node("issue", 2, "done", [node("issue", 3, "open")])])]);
+    expect(rowKeys()).toEqual([]);
+    expect(tabLabels()).toContain("In progress 0");
+  });
+
   it("opens the way down to a working row, dims the waiting parents and folds the other branches", async () => {
     await inProgress([
       node("issue", 1, "running", [node("issue", 2, "running", [node("issue", 3, "running"), node("issue", 4, "open")]), node("issue", 5, "needs")]),
