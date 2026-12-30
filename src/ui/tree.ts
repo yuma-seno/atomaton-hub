@@ -1,6 +1,6 @@
 // 絞り込みの単位はツリー（根の Issue）。ここは「どのツリーを出すか」と「ツリーをどの行に並べるか」。
 import { nodeKey as changedKey, type RepoGroup, type TreeEntry } from "../model/derive";
-import type { Node } from "../model/types";
+import type { Node, State } from "../model/types";
 import { STATE_WORD } from "./states";
 
 export const VIEWS = [
@@ -23,7 +23,16 @@ function matches(repo: string, n: Node, q: string): boolean {
   return q.toLowerCase().split(/\s+/).every((word) => hay.includes(word));
 }
 
-const some = (e: TreeEntry, test: (n: Node) => boolean): boolean => test(e.node) || e.children.some((c) => some(c, test));
+type Test = (e: TreeEntry) => boolean;
+
+const some = (e: TreeEntry, test: Test): boolean => test(e) || e.children.some((c) => some(c, test));
+
+/**
+ * 状態のタブが当てる行。running は、子孫がすべて done の行だけ。子の完了を待つ親にも
+ * atomaton/in-progress が付くので、状態だけで当てると動いていないツリーが出る。
+ */
+const inState = (state: State): Test => (e) =>
+  e.node.state === state && (state !== "running" || e.children.every((c) => c.aggregate === "done"));
 
 export function inView(tree: TreeEntry, view: View): boolean {
   switch (view) {
@@ -34,13 +43,13 @@ export function inView(tree: TreeEntry, view: View): boolean {
     case "done":
       return tree.aggregate === "done";
     default:
-      return some(tree, (n) => n.state === view);
+      return some(tree, inState(view));
   }
 }
 
 /** タブと検索に当たるツリーだけを残す。ツリーの中身は削らない。 */
 export function findTrees(groups: RepoGroup[], view: View, q: string): RepoGroup[] {
-  return groups.map((g) => ({ ...g, trees: g.trees.filter((t) => inView(t, view) && some(t, (n) => matches(g.repo, n, q))) }));
+  return groups.map((g) => ({ ...g, trees: g.trees.filter((t) => inView(t, view) && some(t, (e) => matches(g.repo, e.node, q))) }));
 }
 
 export const countTrees = (groups: RepoGroup[]): number => groups.reduce((sum, g) => sum + g.trees.length, 0);
@@ -88,12 +97,12 @@ export const foldKey = (scope: string, key: string) => `${scope} ${key}`;
 /** 1 ツリーを上から順の行にする。PR は子 Issue より上。 */
 export function treeLines(repo: string, tree: TreeEntry, view: View, q: string, folding: Folding): Line[] {
   const scope = foldScope(view, q);
-  const focus: ((n: Node) => boolean) | null = q
-    ? (n) => matches(repo, n, q)
+  const focus: Test | null = q
+    ? (e) => matches(repo, e.node, q)
     : view === "needs" || view === "running"
-      ? (n) => n.state === view
+      ? inState(view)
       : view === "active"
-        ? (n) => n.state !== "done"
+        ? (e) => e.node.state !== "done"
         : null;
   // Active は、子が全部 done でも親を開いて「+ N more」を出す。検索や状態のタブは当たりがある枝だけ畳む。
   const finishedFolds = !q && view === "active";
@@ -107,7 +116,7 @@ export function treeLines(repo: string, tree: TreeEntry, view: View, q: string, 
     // 探していないときは、全部 done のツリーの根だけ閉じる。
     const byDefault = finishedFolds || (focus ? onPath : !(parentKey === null && e.aggregate === "done"));
     const expanded = children.length > 0 && (folding.toggled[foldKey(scope, key)] ?? byDefault);
-    out.push({ kind: "row", key, parentKey, repo, entry: e, guides, hasChildren: children.length > 0, expanded, dimmed: focus !== null && !focus(e.node) });
+    out.push({ kind: "row", key, parentKey, repo, entry: e, guides, hasChildren: children.length > 0, expanded, dimmed: focus !== null && !focus(e) });
     if (!expanded) return;
     const shown = (finishedFolds || onPath) && !folding.unfolded.has(foldKey(scope, key)) ? children.filter(leads) : children;
     const rest = children.length - shown.length;

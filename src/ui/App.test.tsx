@@ -164,6 +164,63 @@ describe("repositories", () => {
   });
 });
 
+describe("In progress", () => {
+  const X = (kind: "issue" | "pr", n: number) => `acme/x#${kind}${n}`;
+  const inProgress = async (roots: Node[]) => {
+    await mount(only(roots));
+    await click(tab("In progress"));
+  };
+  const dimmed = () => rows().filter((r) => r.classList.contains("dimmed")).map((r) => r.getAttribute("data-key"));
+
+  it("leaves out a parent that is only waiting for children which are not working", async () => {
+    await inProgress([
+      node("issue", 1, "running", [node("issue", 2, "needs")]),
+      node("issue", 3, "running", [node("issue", 4, "open")]),
+      node("issue", 5, "running", [node("pr", 6, "open")]),
+    ]);
+    expect(rowKeys()).toEqual([]);
+    expect(tabLabels()).toContain("In progress 0");
+  });
+
+  it("looks below the direct children for unfinished work", async () => {
+    await inProgress([node("issue", 1, "running", [node("issue", 2, "done", [node("issue", 3, "open")])])]);
+    expect(rowKeys()).toEqual([]);
+    expect(tabLabels()).toContain("In progress 0");
+  });
+
+  it("opens the way down to a working row, dims the waiting parents and folds the other branches", async () => {
+    await inProgress([
+      node("issue", 1, "running", [node("issue", 2, "running", [node("issue", 3, "running"), node("issue", 4, "open")]), node("issue", 5, "needs")]),
+    ]);
+    expect(rowKeys()).toEqual([X("issue", 1), X("issue", 2), X("issue", 3)]);
+    expect(dimmed()).toEqual([X("issue", 1), X("issue", 2)]);
+    expect(button("+ 1 more in this tree")).not.toBeNull();
+    expect(tabLabels()).toContain("In progress 1");
+  });
+
+  it("shows a running Issue whose child Issues and PRs are all done", async () => {
+    await inProgress([node("issue", 1, "running", [node("pr", 2, "done"), node("issue", 3, "done", [node("pr", 4, "done")])])]);
+    expect(rowKeys()).toEqual([X("issue", 1)]);
+    expect(dimmed()).toEqual([]);
+  });
+
+  it("shows the way to a running PR", async () => {
+    await inProgress([node("issue", 1, "running", [node("pr", 2, "running")])]);
+    expect(rowKeys()).toEqual([X("issue", 1), X("pr", 2)]);
+    expect(dimmed()).toEqual([X("issue", 1)]);
+  });
+
+  it("picks the same trees while searching", async () => {
+    await inProgress([
+      node("issue", 1, "running", [node("issue", 2, "open")]),
+      node("issue", 3, "running"),
+    ]);
+    await search("acme");
+    expect(rowKeys()).toEqual([X("issue", 3)]);
+    expect(tabLabels()).toContain("In progress 1");
+  });
+});
+
 describe("search", () => {
   it("shows only the trees of the current tab that match, and counts them", async () => {
     await mount();
