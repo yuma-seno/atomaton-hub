@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-30T07:17:59.822Z",
+  "generatedAt": "2026-12-30T07:18:43.331Z",
   "fullReadAt": "2026-12-30T07:06:47.952Z",
-  "runNumber": "158",
+  "runNumber": "413",
   "truncated": [],
   "issues": [
     {
@@ -91,6 +91,60 @@
       ]
     },
     {
+      "number": 197,
+      "title": "In progressで絞り込んだとき、実際には動いてないツリーが表示される",
+      "url": "https://github.com/yuma-seno/atomaton-hub/issues/197",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-30T07:08:32Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-30T07:18:18Z",
+      "prs": [
+        {
+          "number": 198,
+          "title": "In progress の絞り込みを、実際に動いている行とそこまでの経路だけにする",
+          "url": "https://github.com/yuma-seno/atomaton-hub/pull/198",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2026-12-30T07:18:14Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            197
+          ]
+        }
+      ]
+    },
+    {
       "number": 195,
       "title": "D1の操作量が多すぎる",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/195",
@@ -120,62 +174,8 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-30T07:17:35Z",
+      "updatedAt": "2026-12-30T07:18:09Z",
       "prs": []
-    },
-    {
-      "number": 197,
-      "title": "In progressで絞り込んだとき、実際には動いてないツリーが表示される",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/197",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-30T07:08:32Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-30T07:14:41Z",
-      "prs": [
-        {
-          "number": 198,
-          "title": "In progress の絞り込みを、実際に動いている行とそこまでの経路だけにする",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/198",
-          "state": "OPEN",
-          "turnState": "open",
-          "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-30T07:17:59Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "issues": [
-            197
-          ]
-        }
-      ]
     },
     {
       "number": 169,
