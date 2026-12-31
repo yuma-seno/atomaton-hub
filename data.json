@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-31T01:07:03.410Z",
-  "fullReadAt": "2026-12-31T01:07:03.410Z",
+  "generatedAt": "2026-12-31T02:08:33.032Z",
+  "fullReadAt": "2026-12-31T02:08:33.032Z",
   "truncated": [],
   "issues": [
     {
@@ -3445,140 +3445,6 @@
       },
       "updatedAt": "2026-12-17T04:37:46Z",
       "prs": []
-    },
-    {
-      "number": 13,
-      "title": "auth の startLogin が /api/config の応答キーを読み違えている（client_id と clientId）",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/13",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [
-        {
-          "login": "yuma-seno",
-          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T01:34:19Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T01:34:41Z",
-      "prs": []
-    },
-    {
-      "number": 25,
-      "title": "ログイン後に、読めるリポジトリの一覧と追加・変更の導線を出す",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/25",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T01:34:19Z",
-      "prs": [
-        {
-          "number": 26,
-          "title": "ログイン後に読めているリポジトリの一覧と追加・変更リンクを出す",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/26",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T01:33:08Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            25
-          ]
-        }
-      ]
-    },
-    {
-      "number": 21,
-      "title": "GitHub App の Client ID と slug を設定して、ログインできるようにする",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/21",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T01:22:22Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T01:22:32Z",
-      "prs": [
-        {
-          "number": 22,
-          "title": "GitHub App の Client ID と slug を設定する",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/22",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-16T17:57:07Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            21
-          ]
-        }
-      ]
     }
   ],
   "unlinkedPrs": [
