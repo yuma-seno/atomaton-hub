@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-31T11:05:16.367Z",
+  "generatedAt": "2026-12-31T11:05:29.970Z",
   "fullReadAt": "2026-12-31T10:06:58.861Z",
   "truncated": [],
   "issues": [
@@ -11,9 +11,7 @@
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/189",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -35,7 +33,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-31T11:04:47Z",
+      "updatedAt": "2026-12-31T11:05:26Z",
       "prs": [
         {
           "number": 194,
@@ -95,9 +93,7 @@
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/195",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -119,7 +115,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-31T11:04:45Z",
+      "updatedAt": "2026-12-31T11:05:24Z",
       "prs": [
         {
           "number": 199,
