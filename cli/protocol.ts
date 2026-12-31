@@ -11,7 +11,7 @@ export const AGENT_DEFINITIONS_DIR = ".github/atomaton/agent-definitions";
 export const AGENT_NAME_PATTERN = "[a-z][a-z0-9-]*";
 export const COMMAND_RE = new RegExp(`^\\/(${AGENT_NAME_PATTERN})(?:\\s+(.*))?$`);
 export const CONTROL_RE = /^!([a-z][a-z0-9_-]*)(?:\s+(.*))?$/;
-export const CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch"];
+export const CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch", "freeze", "unfreeze"];
 export const DISPATCH_RE = new RegExp(`^<!--\\s*atomaton:dispatch\\s*=\\s*(${AGENT_NAME_PATTERN})\\s*-->`);
 export const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 

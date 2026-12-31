@@ -156,7 +156,7 @@ var AGENT_DEFINITIONS_DIR = ".github/atomaton/agent-definitions";
 var AGENT_NAME_PATTERN = "[a-z][a-z0-9-]*";
 var COMMAND_RE = new RegExp(`^\\/(${AGENT_NAME_PATTERN})(?:\\s+(.*))?$`);
 var CONTROL_RE = /^!([a-z][a-z0-9_-]*)(?:\s+(.*))?$/;
-var CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch"];
+var CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch", "freeze", "unfreeze"];
 var DISPATCH_RE = new RegExp(`^<!--\\s*atomaton:dispatch\\s*=\\s*(${AGENT_NAME_PATTERN})\\s*-->`);
 var FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 var TAG_PREFIX = "atomaton:";
