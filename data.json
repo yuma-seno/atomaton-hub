@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-31T21:05:31.880Z",
-  "fullReadAt": "2026-12-31T21:05:31.880Z",
+  "generatedAt": "2026-12-31T22:06:12.687Z",
+  "fullReadAt": "2026-12-31T22:06:12.687Z",
   "truncated": [],
   "issues": [
     {
@@ -2493,36 +2493,6 @@
       ]
     },
     {
-      "number": 56,
-      "title": "Restore the local changes v0.45.3 overwrote",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/56",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [
-        {
-          "login": "yuma-seno",
-          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T22:00:48Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T22:00:49Z",
-      "prs": []
-    },
-    {
       "number": 19,
       "title": "Cloudflare への配置（CD）を Atomaton の deploy で組む",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/19",
@@ -4326,33 +4296,6 @@
         "login": "yuma-seno",
         "at": "2026-12-18T08:36:44Z"
       },
-      "issues": []
-    },
-    {
-      "number": 55,
-      "title": "Take Atomaton v0.45.3 onto this tree",
-      "url": "https://github.com/yuma-seno/atomaton-hub/pull/55",
-      "state": "MERGED",
-      "turnState": "done",
-      "draft": false,
-      "checks": "SUCCESS",
-      "labels": [],
-      "updatedAt": "2026-12-17T21:11:37Z",
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T21:07:26Z"
-      },
-      "agent": "reviewer",
       "issues": []
     }
   ]
