@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-31T07:06:47.448Z",
-  "fullReadAt": "2026-12-31T07:06:47.448Z",
+  "generatedAt": "2026-12-31T08:08:14.706Z",
+  "fullReadAt": "2026-12-31T08:08:14.706Z",
   "truncated": [],
   "issues": [
     {
@@ -3329,59 +3329,6 @@
           "agent": "reviewer",
           "issues": [
             37
-          ]
-        }
-      ]
-    },
-    {
-      "number": 31,
-      "title": "README の URL を yuma-seno.workers.dev に合わせる",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/31",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T07:33:45Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T07:33:58Z",
-      "prs": [
-        {
-          "number": 32,
-          "title": "README の URL を yuma-seno.workers.dev に合わせる",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/32",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T07:32:41Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            31
           ]
         }
       ]
