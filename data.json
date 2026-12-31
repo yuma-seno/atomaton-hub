@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2026-12-31T11:05:41.869Z",
-  "fullReadAt": "2026-12-31T11:05:41.869Z",
+  "generatedAt": "2026-12-31T12:08:15.496Z",
+  "fullReadAt": "2026-12-31T12:08:15.496Z",
   "truncated": [],
   "issues": [
     {
@@ -2698,108 +2698,6 @@
           "agent": "reviewer",
           "issues": [
             34
-          ]
-        }
-      ]
-    },
-    {
-      "number": 39,
-      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
-      "url": "https://github.com/yuma-seno/atomaton-hub/issues/39",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T11:43:02Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [
-        {
-          "number": 42,
-          "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
-          "url": "https://github.com/yuma-seno/atomaton-hub/issues/42",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 39,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:10:02Z",
-          "prs": [
-            {
-              "number": 44,
-              "title": "フォルダ整理：fixtures 移動・README 構成節・.gitignore",
-              "url": "https://github.com/yuma-seno/atomaton-hub/pull/44",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-17T11:08:00Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                42
-              ]
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-17T11:43:09Z",
-      "prs": [
-        {
-          "number": 46,
-          "title": "フォルダ整理：fixtures 移動・README 構成節の書き直し・.gitignore 追記",
-          "url": "https://github.com/yuma-seno/atomaton-hub/pull/46",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T11:41:35Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            39
           ]
         }
       ]
