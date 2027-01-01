@@ -1487,7 +1487,10 @@
       "parentReadAt": "2027-01-01T21:04:56.651Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T22:02:08Z"
+      },
       "number": 208,
       "title": "アプリのアイコンの絵柄が中心からずれて見えるのを直す",
       "labels": [
