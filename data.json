@@ -1,18 +1,19 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2027-01-01T22:05:45.659Z",
+  "generatedAt": "2027-01-01T22:09:13.446Z",
   "fullReadAt": "2027-01-01T22:05:45.659Z",
+  "runNumber": "165",
   "truncated": [],
   "issues": [
     {
       "number": 208,
       "title": "アプリのアイコンの絵柄が中心からずれて見えるのを直す",
       "url": "https://github.com/yuma-seno/atomaton-hub/issues/208",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -35,7 +36,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T22:04:48Z",
+      "updatedAt": "2027-01-01T22:09:11Z",
       "prs": []
     },
     {
