@@ -1,0 +1,242 @@
+environment:
+  setup_commands:
+    - npm ci
+  # Rebuilds of the environment one piece of work may ask for. The refusal goes
+  # to the agent, which carries on -- unlike the counters under `chain`.
+  max_reloads: 3
+
+
+# How a change is verified. Either let Atomaton run your checks, or name
+# `your_workflow` instead. Both is a configuration error.
+#
+# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+# add a check, rename one, or widen what one reaches, and an entry may name its own
+# secrets.
+checks:
+environment:
+  setup_commands:
+    - npm ci
+  # Rebuilds of the environment one piece of work may ask for. The refusal goes
+  # to the agent, which carries on -- unlike the counters under `chain`.
+  max_reloads: 3
+
+
+# How a change is verified. Either let Atomaton run your checks, or name
+# `your_workflow` instead. Both is a configuration error.
+#
+# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+# add a check, rename one, or widen what one reaches, and an entry may name its own
+# secrets.
+checks:
+  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+  # failure names itself. `commands` run in order, stopping at the first failure.
+  #
+  # `wave` groups them: entries in the same wave run at the same time, and a wave
+  # starts when the one before it has finished. Default 1, so a list that never
+  # mentions it is one wave and everything in it runs together. Use it when one
+  # check has to see what another left behind. Number the waves from 1 with no
+  # gaps, and no higher than 5 — the workflow has one job per wave.
+  #
+  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+What the project needs *installed* is separate from what verifies it:
+
+```yaml
+environment:
+  setup_commands:
+    - bun install --frozen-lockfile
+```
+
+Write it here once and every job runs it: the agent's own shell, the checks, and
+the deployment. That is the point of the separate block. Putting `bun install` at
+the front of a check's entry instead looks equivalent and is not — the agent's
+shell then has the dependencies and CI installs them again, or the reverse, and the
+two environments drift. A test that passes for the agent and fails in CI comes back
+to an engineer as a defect that does not reproduce.
+
+**A pull request that adds a dependency needs nothing extra.** The setup step runs
+in the pull request's own tree, from the default branch's `setup_commands`, before
+that pull request's checks — so a new dependency in the manifest is installed there
+and the same pull request proves it. Do not add an install command to a check to
+make this work.
+
+System packages belong here too, and only here. An agent cannot install one during
+a run.
+
+## Verification
+
+`checks` is one list, or `checks.your_workflow` instead — never both. Fill in the
+list and the shipped workflow runs your commands:
+**File an environment issue.** `create_root_issue` is for the tools and the environment only; a defect in the code of the tree you work in goes in your report on your own issue or pull request, with the turn left to a person, not into a parentless issue. Call `create_root_issue` for the gap with `defect: {source: "environment", kind: "missing"}`. Say what
+is missing, what it is needed for, and where it belongs. When your issue cannot go on without
+it, `commit_and_push` anything worth keeping first; what comes next **ends your run**.
+
+- **Your issue is a root issue:** pass `waiting_issue` (the number of the issue you are working
+  on, and no other) on that call, or call `wait_for_issue` if the gap is already filed. Your
+  issue waits as it would for a child. When the environment issue is closed, the machinery
+  comments on the waiting issue and starts an agent on it again. If it was not completed, the
+  comment says so: decide whether to go on without the fix or change the plan.
+- **Your issue is a sub-issue:** do not wait, because the fix never reaches your branch that
+  way. File without `waiting_issue`, then call `return_to_parent` with the environment issue as
+  `needs`.
+
+When your issue can go on without it, report and stop.
+
+Why an issue rather than a fix on your own branch: a sub-issue's branch merges into
+its parent's, so a change there reaches the default branch only when the whole tree
+delivers — and `environment.setup_commands` is read from the default branch. A fix
+made on your branch is not in the environment you, your siblings or CI will get.
+The environment issue's deliverable is a change under `.github/atomaton/**`, a
+governed path: a person merges it.
+
+```yaml
+environment:
+  setup_commands:
+    - sudo apt-get install -y libpq-dev
+    - bun install --frozen-lockfile
+```
+
+`setup_commands` run on every job. Something heavy (an Android SDK, an emulator
+image) goes under `environment.extras` instead: a named set of `commands` and
+`cache`, installed only by the checks that list the name in `extras` and the
+agents whose definition lists it in `extras`.
+
+Do not reload hoping it will appear: the setup commands come from the default
+branch, so a line you added to your branch is not in them yet. You would get the
+same environment back and spend a run finding out.
+
+## 3. Is the environment broken, or does it need what you just declared?
+
+You added a dependency to a manifest and want it installed by the project's own
+command. Or you deleted `node_modules` and want it back. Or an install left
+something half-done.
+
+**`reload_environment`.** It re-runs `environment.setup_commands` as a
+privileged step against your current work tree, then starts a new run.
+
+The split is what makes it safe and what makes it useful: **the commands come from
+the default branch, the data from your work tree.** So your edited manifest gets
+installed by a command you did not write and cannot change.
+
+Two things to know before you call it:
+
+- **Your session ends immediately.** Commit what is worth keeping first. Leave
+  notes in `/tmp/atomaton-workspace`, which survives into the next run.
+- **There is a limit**, because each reload starts a new run and resets the
+  run's time budget. The tool tells you where you stand. When it refuses, report
+  what you found — that is the useful thing left.
+
+## What not to do
+
+**Do not install things ad hoc and carry on.** It works for the rest of your run
+and for nobody afterwards, including CI. The check job runs
+`environment.setup_commands` and nothing else, so a passing test in your shell and
+a failing one in CI is exactly what that produces — and the failure comes back to
+an agent that cannot reproduce it.
+
+**Do not edit the setup commands to work around a failing install.** If
+`bun install --frozen-lockfile` fails because the lockfile is stale, the answer is
+the lockfile, not `--no-frozen-lockfile`.
+
+**Do not guess whether something is installed.** Ask:
+
+```
+command -v pg_config
+bun pm ls | grep zod
+```
+
+`$HOME` cannot be listed, so look things up by name rather than by browsing.
+  # under /tmp, which `shell` and `files` both reach but GitHub cannot, so this
+  # line is what makes the work shippable at all.
+  #
+  # It is also the only path out: GitHub's own upload endpoint does not accept the
+  # token a run holds -- uploads.github.com answers 404 to every POST from it, while
+  # the same token reads and writes the repository -- so nothing is ever attached to
+  # a thread, and a picture reaches a person by being published. The credential that
+  # spends is the one `actions/checkout` left in the checkout's own `.git/config`.
+  - attachments
+  - github
+  # `reload_environment` -- the same server the engineer has, with
+  # `launch_sub_agent` withheld, so a designer cannot dispatch an agent.
+  - atomaton_env
+---
+.github/atomaton-runtime/tools/mcp/atomaton.ts 1
+1c1,2
+< 
+---
+> name: "launch_sub_agent"
+> name: "reload_environment"
+.github/atomaton-runtime/tools/mcp/attachments.ts 1
+1c1,2
+< 
+---
+> name: "fetch_attachment"
+> name: "publish_draft"
+.github/atomaton-runtime/tools/mcp/delegate.ts 1
+.github/atomaton-runtime/tools/mcp/files.ts 1
+1c1,6
+< 
+---
+> name: "edit"
+> name: "glob"
+> name: "grep"
+> name: "list"
+> name: "read"
+> name: "write"
+.github/atomaton-runtime/tools/mcp/github-public.ts 1
+1c1,2
+< 
+---
+> name: "read_public_thread"
+> name: "search_public_issues"
+.github/atomaton-runtime/tools/mcp/github.ts 1
+1c1,31
+< 
+---
+> name: "check_merge_readiness"
+> name: "close_sub_issue"
+> name: "commit_and_push"
+> name: "create_pr"
+> name: "create_root_issue"
+> name: "create_sub_issue"
+> name: "edit_sub_issue_body"
+> name: "get_branch"
+> name: "get_check_runs"
+> name: "get_issue"
+> name: "get_issue_comments"
+> name: "get_issue_family"
+> name: "get_job_log"
+> name: "get_pr"
+> name: "get_pr_diff"
+> name: "get_pr_reviews"
+> name: "get_workflow_run"
+> name: "hand_off_after_ci"
+> name: "list_issues"
+> name: "list_pr_review_comments"
+> name: "list_prs"
+> name: "list_workflow_runs"
+> name: "merge_base_into_branch"
+> name: "merge_pr"
+> name: "open_base_edit_pr"
+> name: "request_close_issue"
+> name: "return_to_parent"
+> name: "search_remote_code"
+> name: "sync_branch"
+> name: "update_pr"
+> name: "wait_for_issue"
+.github/atomaton-runtime/tools/mcp/search.ts 1
+1c1,2
+< 
+---
+> name: "search_code"
+> name: "search_issues"
+.github/atomaton-runtime/tools/mcp/shell.ts 1
+1c1
+< 
+---
+> name: "bash"
+.github/atomaton-runtime/tools/mcp/web.ts 1
+1c1
+< 
+---
+> name: "fetch"
