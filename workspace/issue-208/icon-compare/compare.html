@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1120px;
+    background: #0F172A;
+    color: #F1F5F9;
+    font-family: "Noto Sans CJK JP", "Hiragino Sans", system-ui, sans-serif;
+    padding: 28px;
+  }
+  h1 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .lead { font-size: 13px; color: #94A3B8; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .col {
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .title { font-size: 14px; font-weight: 700; text-align: center; }
+  .sub { font-size: 11px; color: #94A3B8; text-align: center; min-height: 30px; }
+  .tile {
+    width: 180px; height: 180px;
+    background: #15191F;
+    border: 1px solid #334155;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tile.ios {
+    width: 128px; height: 128px;
+    border-radius: 28px;
+    border: 1px solid #475569;
+  }
+  .tile.circle {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    border: 1px solid #475569;
+  }
+  .clean-row { display: flex; gap: 12px; align-items: center; justify-content: center; }
+  .fav-row { display: flex; gap: 14px; align-items: center; justify-content: center; width: 100%; padding-top: 6px; border-top: 1px solid #334155; }
+  .tab {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 10px; border-radius: 8px; font-size: 11px;
+  }
+  .tab.light { background: #F7F7F5; color: #15191F; }
+  .tab.dark { background: #15191F; color: #F7F7F5; border: 1px solid #334155; }
+  .caption { font-size: 10px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.04em; }
+  .note { font-size: 11px; color: #CBD5E1; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>中心揃え 4 案の比較（同じ PNG スケール 230.5/512 と favicon 表示）</h1>
+  <div class="lead">上段はガイド付き（青破線: 中央 / 黄枠: 外接矩形 / 赤点: 面積重心）、中段はガイドなし（iOS 風角丸 / Android 風円形）、下段はブラウザタブ風（ライト・ダーク、24px）です。</div>
+  <div class="grid">
+    
+      <div class="col">
+        <div>
+          <div class="title">A. 外接矩形中央 (cx=48.00)</div>
+          <div class="sub">PNG 現行と同じ / SVG を +0.75 右へ</div>
+        </div>
+        <div class="caption">ガイド付き（512px 相当）</div>
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+    <g fill="none" stroke="#F7F7F5" stroke-width="19.135791015625003" stroke-linecap="round">
+      <circle cx="90" cy="90" r="30.954956054687504"/>
+      <path d="M120.9549560546875 49.4771484375 V130.5228515625" stroke-linecap="butt"/>
+    </g>
+    
+    <line x1="90" y1="0" x2="90" y2="180" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
+    <line x1="0" y1="90" x2="180" y2="90" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
+    <circle cx="90" cy="90" r="72" fill="none" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
+    <rect x="49.4771484375" y="49.4771484375" width="81.045703125" height="81.045703125" fill="none" stroke="#FBBF24" stroke-width="1.2" opacity="0.95"/>
+    <line x1="90" y1="41.4771484375" x2="90" y2="138.5228515625" stroke="#FBBF24" stroke-width="1" opacity="0.7"/>
+    <circle cx="94.79524449058474" cy="90" r="4" fill="#F43F5E" stroke="#15191F" stroke-width="1.2"/>
+  
+  </svg></div>
+        <div class="caption">ガイドなし（角丸 / 円形マスク）</div>
+        <div class="clean-row">
+          <div class="tile ios"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+    <g fill="none" stroke="#F7F7F5" stroke-width="13.60767361111111" stroke-linecap="round">
+      <circle cx="64" cy="64" r="22.012413194444445"/>
+      <path d="M86.01241319444445 35.18375 V92.81625" stroke-linecap="butt"/>
+    </g>
+    
+  </svg></div>
+          <div class="tile circle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+    <g fill="none" stroke="#F7F7F5" stroke-width="10.630995008680555" stroke-linecap="round">
+      <circle cx="50" cy="50" r="17.19719780815972"/>
+      <path d="M67.19719780815973 27.4873046875 V72.5126953125" stroke-linecap="butt"/>
+    </g>
+    
+  </svg></div>
+        </div>
+        <div class="fav-row">
+          <div class="tab light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="24" height="24">
+    <g fill="none" stroke="#15191F" stroke-width="17" stroke-linecap="round">
+      <circle cx="48" cy="48" r="27.5"/>
+      <path d="M75.5 12 V84" stroke-linecap="butt"/>
+    </g>
+    
+  </svg><span>hub</span></div>
+          <div class="tab dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="24" height="24">
+    <g fill="none" stroke="#F7F7F5" stroke-width="17" stroke-linecap="round">
+      <circle cx="48" cy="48" r="27.5"/>
+      <path d="M75.5 12 V84" stroke-linecap="butt"/>
+    </g>
+    
+  </svg><span>hub</span></div>
+        </div>
+        <div class="note">SVG: 外接 0.00 / 重心 +4.44%<br/>PNG(45%): 外接 0.00px / 重心 +2.67%</div>
+      </div>
+    
+      <div class="col">
+        <div>
+          <div class="title">B. 上流一致 (cx=47.25)</div>
+          <div class="sub">SVG 現行と同じ (atomaton#1450 承認済)</div>
+        </div>
+        <div class="caption">ガイド付き（512px 相当）</div>
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+    <g fill="none" stroke="#F7F7F5" stroke-width="19.135791015625003" stroke-linecap="round">
+      <circle cx="89.15577392578125" cy="90" r="30.954956054687504"/>
+      <path d="M120.11072998046875 49.4771484375 V130.5228515625" stroke-linecap="butt"/>
+    </g>
+    
+    <line x1="90" y1="0" x2="90" y2="180" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
+    <line x1="0" y1="90" x2="180" y2="90" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
+    <circle cx="90" cy="90" r="72" fill="none" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
+    <rect x="48.632922363281246" y="49.4771484375" width="81.045703125" height="81.045703125" fill="none" stroke="#FBBF24" stroke-width="1.2" opacity="0.95"/>
+    <line x1="89.15577392578125" y1="41.4771484375" x2="89.15577392578125" y2="138.5228515625" stroke="#FBBF24" stroke-width="1" opacity="0.7"/>
+    <circle cx="93.95101841636598" cy="90" r="4" fill="#F43F5E" stroke="#15191F" stroke-width="1.2"/>
+  
+  </svg></div>
+        <div class="caption">ガイドなし（角丸 / 円形マスク）</div>
+        <div class="clean-row">
+          <div class="tile ios"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+    <g fill="none" stroke="#F7F7F5" stroke-width="13.60767361111111" stroke-linecap="round">
+      <circle cx="63.399661458333334" cy="64" r="22.012413194444445"/>
+      <path d="M85.41207465277778 35.18375 V92.81625" stroke-linecap="butt"/>
+    </g>
+    
+  </svg></div>
+          <div class="tile circle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+    <g fill="none" stroke="#F7F7F5" stroke-width="10.630995008680555" stroke-linecap="round">
+      <circle cx="49.530985514322914" cy="50" r="17.19719780815972"/>
+      <path d="M66.72818332248264 27.4873046875 V72.5126953125" stroke-linecap="butt"/>
+    </g>
+    
+  </svg></div>
+        </div>
+        <div class="fav-row">
+          <div class="tab light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="24" height="24">
+    <g fill="none" stroke="#15191F" stroke-width="17" stroke-linecap="round">
+      <circle cx="47.25" cy="48" r="27.5"/>
+      <path d="M74.75 12 V84" stroke-linecap="butt"/>
+    </g>
+    
+  </svg><span>hub</span></div>
+          <div class="tab dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="24" height="24">
+    <g fill="none" stroke="#F7F7F5" stroke-width="17" stroke-linecap="round">
+      <circle cx="47.25" cy="48" r="27.5"/>
+      <path d="M74.75 12 V84" stroke-linecap="butt"/>
+    </g>
+    
+  </svg><span>hub</span></div>
+        </div>
+        <div class="note">SVG: 外接 -0.78% / 重心 +3.66%<br/>PNG(45%): 外接 -2.40px / 重心 +2.19%</div>
+      </div>
+    
+      <div class="col">
+        <div>
+          <div class="title">C. 中間案 (cx=45.75)</div>
+          <div class="sub">外接枠の偏りと重心の中間</div>
+        </div>
+        <div class="caption">ガイド付き（512px 相当）</div>
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+    <g fill="none" stroke="#F7F7F5" stroke-width="19.135791015625003" stroke-linecap="round">
+      <circle cx="87.46732177734376" cy="90" r="30.954956054687504"/>
+      <path d="M118.42227783203126 49.4771484375 V130.5228515625" stroke-linecap="butt"/>
+    </g>
+    
+    <line x1="90" y1="0" x2="90" y2="180" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
+    <line x1="0" y1="90" x2="180" y2="90" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
+    <circle cx="90" cy="90" r="72" fill="none" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
+    <rect x="46.94447021484375" y="49.4771484375" width="81.045703125" height="81.045703125" fill="none" stroke="#FBBF24" stroke-width="1.2" opacity="0.95"/>
+    <line x1="87.46732177734376" y1="41.4771484375" x2="87.46732177734376" y2="138.5228515625" stroke="#FBBF24" stroke-width="1" opacity="0.7"/>
+    <circle cx="92.26256626792849" cy="90" r="4" fill="#F43F5E" stroke="#15191F" stroke-width="1.2"/>
+  
+  </svg></div>
+        <div class="caption">ガイドなし（角丸 / 円形マスク）</div>
+        <div class="clean-row">
+          <div class="tile ios"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+    <g fill="none" stroke="#F7F7F5" stroke-width="13.60767361111111" stroke-linecap="round">
+      <circle cx="62.198984375" cy="64" r="22.012413194444445"/>
+      <path d="M84.21139756944444 35.18375 V92.81625" stroke-linecap="butt"/>
+    </g>
+    
+  </svg></div>
+          <div class="tile circle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+    <g fill="none" stroke="#F7F7F5" stroke-width="10.630995008680555" stroke-linecap="round">
+      <circle cx="48.59295654296875" cy="50" r="17.19719780815972"/>
+      <path d="M65.79015435112848 27.4873046875 V72.5126953125" stroke-linecap="butt"/>
+    </g>
+    
+  </svg></div>
+        </div>
+        <div class="fav-row">
+          <div class="tab light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="24" height="24">
+    <g fill="none" stroke="#15191F" stroke-width="17" stroke-linecap="round">
+      <circle cx="45.75" cy="48" r="27.5"/>
+      <path d="M73.25 12 V84" stroke-linecap="butt"/>
+    </g>
+    
+  </svg><span>hub</span></div>
+          <div class="tab dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="24" height="24">
+    <g fill="none" stroke="#F7F7F5" stroke-width="17" stroke-linecap="round">
+      <circle cx="45.75" cy="48" r="27.5"/>
+      <path d="M73.25 12 V84" stroke-linecap="butt"/>
+    </g>
+    
+  </svg><span>hub</span></div>
+        </div>
+        <div class="note">SVG: 外接 -2.34% / 重心 +2.09%<br/>PNG(45%): 外接 -7.20px / 重心 +1.26%</div>
+      </div>
+    
+      <div class="col">
+        <div>
+          <div class="title">D. 面積重心中央 (cx=43.74)</div>
+          <div class="sub">インク重み付きの重心をど真ん中へ</div>
+        </div>
+        <div class="caption">ガイド付き（512px 相当）</div>
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+    <g fill="none" stroke="#F7F7F5" stroke-width="19.135791015625003" stroke-linecap="round">
+      <circle cx="85.20475550941526" cy="90" r="30.954956054687504"/>
+      <path d="M116.15971156410276 49.4771484375 V130.5228515625" stroke-linecap="butt"/>
+    </g>
+    
+    <line x1="90" y1="0" x2="90" y2="180" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
+    <line x1="0" y1="90" x2="180" y2="90" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
+    <circle cx="90" cy="90" r="72" fill="none" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
+    <rect x="44.68190394691526" y="49.4771484375" width="81.045703125" height="81.045703125" fill="none" stroke="#FBBF24" stroke-width="1.2" opacity="0.95"/>
+    <line x1="85.20475550941526" y1="41.4771484375" x2="85.20475550941526" y2="138.5228515625" stroke="#FBBF24" stroke-width="1" opacity="0.7"/>
+    <circle cx="90" cy="90" r="4" fill="#F43F5E" stroke="#15191F" stroke-width="1.2"/>
+  
+  </svg></div>
+        <div class="caption">ガイドなし（角丸 / 円形マスク）</div>
+        <div class="clean-row">
+          <div class="tile ios"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+    <g fill="none" stroke="#F7F7F5" stroke-width="13.60767361111111" stroke-linecap="round">
+      <circle cx="60.590048362250855" cy="64" r="22.012413194444445"/>
+      <path d="M82.6024615566953 35.18375 V92.81625" stroke-linecap="butt"/>
+    </g>
+    
+  </svg></div>
+          <div class="tile circle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+    <g fill="none" stroke="#F7F7F5" stroke-width="10.630995008680555" stroke-linecap="round">
+      <circle cx="47.33597528300848" cy="50" r="17.19719780815972"/>
+      <path d="M64.53317309116821 27.4873046875 V72.5126953125" stroke-linecap="butt"/>
+    </g>
+    
+  </svg></div>
+        </div>
+        <div class="fav-row">
+          <div class="tab light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="24" height="24">
+    <g fill="none" stroke="#15191F" stroke-width="17" stroke-linecap="round">
+      <circle cx="43.73996411889232" cy="48" r="27.5"/>
+      <path d="M71.23996411889232 12 V84" stroke-linecap="butt"/>
+    </g>
+    
+  </svg><span>hub</span></div>
+          <div class="tab dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="24" height="24">
+    <g fill="none" stroke="#F7F7F5" stroke-width="17" stroke-linecap="round">
+      <circle cx="43.73996411889232" cy="48" r="27.5"/>
+      <path d="M71.23996411889232 12 V84" stroke-linecap="butt"/>
+    </g>
+    
+  </svg><span>hub</span></div>
+        </div>
+        <div class="note">SVG: 外接 -4.44% / 重心 0.00%<br/>PNG(45%): 外接 -13.63px / 重心 0.00%</div>
+      </div>
+    
+  </div>
+</body>
+</html>
