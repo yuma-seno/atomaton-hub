@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2027-01-01T08:08:13.264Z",
-  "fullReadAt": "2027-01-01T08:08:13.264Z",
+  "generatedAt": "2027-01-01T09:06:57.850Z",
+  "fullReadAt": "2027-01-01T09:06:57.850Z",
   "truncated": [],
   "issues": [
     {
@@ -4293,27 +4293,6 @@
       "lastHumanComment": {
         "login": "yuma-seno",
         "at": "2026-12-18T12:10:28Z"
-      },
-      "issues": []
-    },
-    {
-      "number": 58,
-      "title": "Take Atomaton v0.45.4 onto this tree",
-      "url": "https://github.com/yuma-seno/atomaton-hub/pull/58",
-      "state": "CLOSED",
-      "turnState": "done",
-      "draft": false,
-      "checks": "SUCCESS",
-      "labels": [],
-      "updatedAt": "2026-12-18T08:36:45Z",
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-18T08:36:44Z"
       },
       "issues": []
     }
