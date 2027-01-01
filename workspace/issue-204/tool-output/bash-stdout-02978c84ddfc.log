@@ -1,0 +1,108 @@
+On branch atomaton/update-v0.45.56
+Your branch is up to date with 'origin/atomaton/update-v0.45.56'.
+
+nothing to commit, working tree clean
+60c988e Take Atomaton v0.45.56 onto this tree
+.github/atomaton/README.md
+.github/atomaton/agent-definitions/architect.md
+.github/atomaton/agent-definitions/atomaton.md
+.github/atomaton/agent-definitions/auditor.md
+.github/atomaton/agent-definitions/designer.md
+.github/atomaton/agent-definitions/engineer.md
+.github/atomaton/agent-definitions/reviewer.md
+.github/atomaton/config.yaml
+.github/atomaton/delegates/delegate/agent.md
+.github/atomaton/delegates/delegate/tools.yaml
+.github/atomaton/delegates/delegate_large/agent.md
+.github/atomaton/delegates/delegate_large/tools.yaml
+.github/atomaton/delegates/delegate_readonly/agent.md
+.github/atomaton/delegates/delegate_readonly/tools.yaml
+.github/atomaton/delegates/delegate_readonly_large/agent.md
+.github/atomaton/delegates/delegate_readonly_large/tools.yaml
+.github/atomaton/delegates/delegates.yaml
+.github/atomaton/models.yaml
+.github/atomaton/prompt-template.md
+.github/atomaton/rulesets/main.json
+.github/atomaton/skills/delivery/pipeline-setup/SKILL.md
+.github/atomaton/skills/design/diagram/LICENSE.txt
+.github/atomaton/skills/design/diagram/SKILL.md
+.github/atomaton/skills/design/diagram/scripts/render.mjs
+.github/atomaton/skills/design/diagram/scripts/spec.schema.md
+.github/atomaton/skills/design/explainer-video/LICENSE.txt
+.github/atomaton/skills/design/explainer-video/NOTICE.md
+.github/atomaton/skills/design/explainer-video/SKILL.md
+.github/atomaton/skills/design/explainer-video/scripts/check.mjs
+.github/atomaton/skills/design/explainer-video/scripts/deps.mjs
+.github/atomaton/skills/design/explainer-video/scripts/doctor.mjs
+.github/atomaton/skills/design/explainer-video/scripts/make-video.mjs
+.github/atomaton/skills/design/explainer-video/scripts/preview-plan.mjs
+.github/atomaton/skills/design/explainer-video/template.html
+.github/atomaton/skills/design/screenshot/SKILL.md
+.github/atomaton/skills/design/screenshot/scripts/shot.mjs
+.github/atomaton/skills/design/screenshot/templates/comparison-table.html
+.github/atomaton/skills/design/screenshot/templates/steps.html
+.github/atomaton/skills/design/screenshot/templates/summary-card.html
+.github/atomaton/skills/design/vector-design/SKILL.md
+.github/atomaton/skills/design/visual-design/SKILL.md
+.github/atomaton/skills/docs/customer-doc/SKILL.md
+.github/atomaton/skills/docs/customer-doc/assets/templates/book.fods
+.github/atomaton/skills/docs/customer-doc/assets/templates/deck.fodp
+.github/atomaton/skills/docs/customer-doc/assets/templates/report.fodt
+.github/atomaton/skills/docs/customer-doc/scripts/customer-doc.mjs
+.github/atomaton/skills/docs/customer-doc/scripts/deps.mjs
+.github/atomaton/skills/engineering/environment/SKILL.md
+.github/atomaton/skills/engineering/invariant-shape/SKILL.md
+.github/atomaton/skills/engineering/object-design/SKILL.md
+.github/atomaton/skills/engineering/project-bootstrap/SKILL.md
+.github/atomaton/skills/engineering/secrets-in-a-check/SKILL.md
+.github/atomaton/skills/engineering/testing/SKILL.md
+.github/atomaton/skills/research/reference-repos/SKILL.md
+.github/atomaton/skills/research/web-search/SKILL.md
+.github/atomaton/skills/security/agent-prompt-surface/SKILL.md
+.github/atomaton/skills/security/gh-actions-surface/SKILL.md
+.github/atomaton/skills/security/on-demand-audit/SKILL.md
+.github/atomaton/skills/writing/japanese/SKILL.md
+.github/atomaton/agent-definitions/atomaton.md:6:  - reviewer
+.github/atomaton/agent-definitions/atomaton.md:12:  # handed whole — the craft is not decomposable into reviewer-sized steps — and
+.github/atomaton/agent-definitions/atomaton.md:132:pull request, name the reviewer. Code that changes behaviour is not yours to write,
+.github/atomaton/agent-definitions/atomaton.md:210:| Every child is done and their work needs delivering | `create_pr` for this issue's branch, or `/engineer` when it needs work first |
+.github/atomaton/agent-definitions/atomaton.md:226:5. Deliver the accumulated work. Each child merged into this issue's own branch rather than into the base, so the base has none of it yet — call `create_pr(title=..., body=..., reviewer=...)` to open that branch's pull request, or hand the delivery to `/engineer` when it needs work first. `reviewer` is required and is one value: an existing agent's name, which is dispatched once CI passes, or `""` to make the pull request a person's — they are told on it and get the turn once CI is green. Skip this only when no child produced code.
+.github/atomaton/agent-definitions/atomaton.md:232:names the issue it needs, #X. `request_close_issue` and `create_pr` are refused on
+.github/atomaton/agent-definitions/atomaton.md:256:- You may edit files: `files` and `shell` are yours, and so is the delivery path — commit, open a pull request, name the reviewer.
+.github/atomaton/agent-definitions/engineer.md:5:  - reviewer
+.github/atomaton/agent-definitions/engineer.md:41:## After pushing to an open pull request, end with `/reviewer`
+.github/atomaton/agent-definitions/engineer.md:43:**The last line of your closing message is `/reviewer`, alone** (or whichever agent
+.github/atomaton/agent-definitions/engineer.md:45:nobody: `create_pr(reviewer=...)` names the next agent only when the pull request
+.github/atomaton/agent-definitions/engineer.md:47:CI is still running — the call is held until CI finishes on your head, and a red
+.github/atomaton/agent-definitions/engineer.md:50:**Ending with "the reviewer gets it once the checks pass" and no `/reviewer` line is
+.github/atomaton/agent-definitions/engineer.md:65:  ordinary pull request with `create_pr`, with this line, exactly, in the body:
+.github/atomaton/agent-definitions/engineer.md:66:  `Tests only — implementation to follow.` CI is red on purpose: the reviewer
+.github/atomaton/agent-definitions/engineer.md:70:  with `commit_and_push`, and end with `/reviewer` on a line of its own. The
+.github/atomaton/agent-definitions/engineer.md:71:  reviewer is started once CI is green; on red the work comes back to you.
+.github/atomaton/agent-definitions/engineer.md:90:6. Call `create_pr(title=..., body=..., reviewer="reviewer")`, with the
+.github/atomaton/agent-definitions/engineer.md:91:   behaviour and the verification in the body. `reviewer` is required, and it is
+.github/atomaton/agent-definitions/engineer.md:92:   one value: an existing agent's name — that agent is dispatched once CI passes —
+.github/atomaton/agent-definitions/engineer.md:94:   once CI is green. Then read `validation_dispatched` in the result — when it is
+.github/atomaton/agent-definitions/engineer.md:109:| The work is implemented and validated | `commit_and_push`, then `create_pr` |
+.github/atomaton/agent-definitions/engineer.md:110:| The pull request is already open and you pushed to it | `commit_and_push`, then `/reviewer` as the last line |
+.github/atomaton/agent-definitions/engineer.md:185:  behaviour, and how it was verified. `create_pr` wrote that body for the first
+.github/atomaton/agent-definitions/architect.md:7:  - reviewer
+.github/atomaton/agent-definitions/reviewer.md:2:name: reviewer
+.github/atomaton/agent-definitions/reviewer.md:189:in an `Opened by` line — `create_pr` writes it, at the end of the body, with a
+.github/atomaton/agent-definitions/reviewer.md:204:`/reviewer` line and without saying it is ready for a person to merge. This takes
+.github/atomaton/agent-definitions/reviewer.md:212:implementation to follow.` and its diff changes nothing but tests. CI is red on
+.github/atomaton/agent-definitions/reviewer.md:239:| `checks-missing` | a required check has not run on the head commit | report which one and end — you cannot wait for it inside your turn, and retrying the merge does not make it land. End with `/reviewer` as a line of its own: a verdict routes only the call a comment asks for, so that line is what brings you back once the check lands |
+.github/atomaton/agent-definitions/reviewer.md:241:| `checks-pending` | a required check has not finished | the same: report which one and end, with `/reviewer` on a line of its own to be called back on the verdict |
+.github/atomaton/agent-definitions/designer.md:134:| The deliverable is files in a repository, named in the work | commit them, open a pull request naming the reviewer, and report |
+.github/atomaton/delegates/delegate_readonly/tools.yaml:5:# reviewer — cannot reach a writing server by delegating to one: a sub-run's servers
+.github/atomaton/delegates/delegate_readonly/agent.md:11:  # caller's. The reviewer holds `files_readonly` and nothing that writes; if it
+.github/atomaton/delegates/delegate_readonly/agent.md:20:  # reviewer has no shell, and a shell is a way to write.
+.github/atomaton/delegates/delegate_readonly_large/tools.yaml:5:# reviewer — cannot reach a writing server by delegating to one: a sub-run's servers
+.github/atomaton/delegates/delegate_readonly_large/agent.md:11:  # reviewer has no shell, and a shell is a way to write.
+.github/atomaton/models.yaml:68:  reviewer:
+.github/atomaton/models.yaml:73:      - { provider: orcarouter, model: anthropic/claude-sonnet-5.6, context_limit: 200000, extra_headers: { X-OrcaRouter-Session-Id: atomaton-reviewer } }
+.github/atomaton/skills/docs/customer-doc/SKILL.md:246:(`vision: true`) and `reviewer` (`vision: true`) run it as written. `atomaton` and
+.github/atomaton/skills/engineering/environment/SKILL.md:104:a failing one in CI is exactly what that produces — and the failure comes back to
+.github/atomaton/skills/engineering/invariant-shape/SKILL.md:85:handOff({ agent: "reviewer" })
+.github/atomaton/skills/engineering/invariant-shape/SKILL.md:89:handOff({ agent: resolveAgent("reviewer") })
+.github/atomaton/README.md:52:| `reviewer` | Reviews one pull request for concrete merge-blocking defects and applies the configured merge policy. |

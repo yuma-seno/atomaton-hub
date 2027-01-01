@@ -1,0 +1,51 @@
+ .github/atomaton/agent-definitions/atomaton.md |  2 +-
+ .github/atomaton/agent-definitions/engineer.md | 46 ++++++++++++++++----------
+ 2 files changed, 29 insertions(+), 19 deletions(-)
+- **There is a limit**, because each reload starts a new run and resets the
+  run's time budget. The tool tells you where you stand. When it refuses, report
+  what you found — that is the useful thing left.
+
+## What not to do
+
+**Do not install things ad hoc and carry on.** It works for the rest of your run
+and for nobody afterwards, including CI. The check job runs
+`environment.setup_commands` and nothing else, so a passing test in your shell and
+a failing one in CI is exactly what that produces — and the failure comes back to
+an agent that cannot reproduce it.
+
+**Do not edit the setup commands to work around a failing install.** If
+`bun install --frozen-lockfile` fails because the lockfile is stale, the answer is
+the lockfile, not `--no-frozen-lockfile`.
+
+**Do not guess whether something is installed.** Ask:
+
+22695:  on_red: stringType().optional().describe("The agent dispatched when CI does not pass, required when `reviewer` names an agent and refused when " + 'it is "". Name `reviewer`\'s own value when the red is intended (tests committed before the ' + "implementation), and the agent that fixes it otherwise.")
+22699:  on_red: stringType().describe("The agent dispatched when CI does not pass: an existing agent's name."),
+27175:  const redGiven = (a.on_red ?? "").trim();
+27177:    mcpFail(`\`on_red\` names an agent to start after CI, and \`reviewer: ""\` hands the pull request to a person. Drop one of them.`);
+27179:  const onRed = reviewer === "" ? "" : agentArgument("on_red", redGiven);
+27410:    mcpFail("hand_off_after_ci works on a pull request run. To open a pull request, call create_pr with `reviewer` and `on_red`.");
+27413:  const onRed = agentArgument("on_red", a.on_red);
+29259:    description: "Create a pull request from the checked-out Atomaton branch and return its number, URL and base. The base is resolved from the tree and is not yours to choose: a sub-issue's pull request targets its parent's branch (created here if it is not on origin yet; the call is refused when that fails), and anything else targets the configured base branch. Call commit_and_push first: this tool requires a clean worktree and exact local/remote HEAD equality, and it never pushes for you. On success it dispatches CI validation -- NOT the reviewer directly: validation runs the checks and then dispatches whichever agent the result calls for, the one named in `reviewer` when CI passes and the one named in `on_red` when it does not. CI cancelled or never concluding starts nobody and leaves it to a person. Read `validation_dispatched`: when it is true the session ends here and you are re-invoked later; when it is false nothing is scheduled and the session stays open for you to act.",
+29266:    description: "End this pull request run by handing the pull request on once CI has judged its head: `on_green` is dispatched when CI passes and `on_red` when it does not. Call commit_and_push first: local HEAD must be the pull request's head, with a clean worktree. CI that already finished is used as it stands. CI cancelled or never concluding, or a newer commit arriving first, starts nobody and tells a person. Use a `/<agent>` line in your closing message instead when the next agent should start at once. THE SESSION ENDS: pass `report`, your closing report.",
+/usr/local/bin/atoma
+Atoma is a lightweight, stateless CLI that orchestrates AI agents via Model Context Protocol (MCP). It connects LLMs (OpenAI-compatible) with MCP server tools in an autonomous inference loop.
+
+It does NOT depend on any specific platform (GitHub, etc.). It is a pure protocol orchestrator: parse agent definition → call LLM → execute tools → repeat until final response.
+
+Usage: atoma [OPTIONS] <COMMAND>
+
+Commands:
+  run       Run an agent against a prompt
+  validate  Validate an agent definition and optional tools file
+  init      Generate a default atoma.toml configuration file
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --no-process-protection
+          Allow a debugger to attach to this process, at the cost of its confinement
+          
+          By default `atoma` makes itself non-dumpable, so a tool server it spawns cannot read its environment or memory even though both run as the same user. That also stops `gdb`, `strace` and `perf` attaching without `sudo`. Pass this when debugging a run; the credentials this process holds are then readable by anything running as you.
+
+      --credentials-file <FILE>
+          Read credentials from a JSON file instead of the environment, and delete it
