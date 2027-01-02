@@ -1,0 +1,173 @@
+[90mstderr[2m | worker/budget.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/budget.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/sync.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/sync.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/notify.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/notify.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/webhook.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/webhook.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/follow.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/follow.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/snapshots.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/snapshots.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/push_api.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/push_api.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m行の上限に近い data を持つ行は、マイグレーションの後も D1 の行に入る大きさに収まる
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m行の上限に近い data を持つ行は、マイグレーションの後も D1 の行に入る大きさに収まる
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m前に保存した行は、data.json が 304 のままでも、改名後の名前で根の作成者をフォローにする
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m前に保存した行は、data.json が 304 のままでも、改名後の名前で根の作成者をフォローにする
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m移行前の「通知した」記録は、リポジトリごとの 1 行に引き継ぐ
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m移行前の「通知した」記録は、リポジトリごとの 1 行に引き継ぐ
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m scripts/build-cli.test.ts[2m > [22mコミット済みの JS は、まとめ直した結果と一致する（違えば npm run build:cli）
+[31m[1mAssertionError[22m: expected '#!/usr/bin/env node\n// `npm run buil…' to be '#!/usr/bin/env node\n// `npm run buil…' // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -159,11 +159,11 @@[39m
+[2m  var CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch", "freeze", "unfreeze"];[22m
+[2m  var DISPATCH_RE = new RegExp(`^<!--\\s*atomaton:dispatch\\s*=\\s*(${AGENT_NAME_PATTERN})\\s*-->`);[22m
+[2m  var FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;[22m
+[2m  var TAG_PREFIX = "atomaton:";[22m
+[2m  var TOOK_VALUE = String.raw`(\d+) run=(\d+)(?: head=([0-9a-f]{7,64}))?`;[22m
+[32m- var ENDED_VALUE = String.raw`(stopped|limit|done|handoff|[7mlaunched|[27mwaiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}[7m|unread[27m))?`;[39m
+[31m+ var ENDED_VALUE = String.raw`(stopped|limit|done|handoff|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}))?`;[39m
+[2m  var tag = (key, value) => new RegExp(`<!--\\s*${TAG_PREFIX}${key}=(${value})\\s*-->`);[22m
+[2m  var TOOK_TAG = tag("took", TOOK_VALUE);[22m
+[2m  var ENDED_TAG = tag("ended", ENDED_VALUE);[22m
+[2m  var AGENT_TAG = tag("agent", AGENT_NAME_PATTERN);[22m
+[2m  var QUOTES_TAG = tag("quotes", "\\d+");[22m
+
+[36m [2m❯[22m scripts/build-cli.test.ts:[2m13:37[22m[39m
+    [90m 11|[39m [34mit[39m([32m"コミット済みの JS は、まとめ直した結果と一致する（違えば npm run build:cli）"[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m 12|[39m   [35mconst[39m { outputFiles } [33m=[39m [35mawait[39m [34mbuild[39m({ [33m...[39moptions[33m,[39m write[33m:[39m [35mfalse[39m })[33m;[39m
+    [90m 13|[39m   [34mexpect[39m([34mreadFileSync[39m(bin[33m,[39m [32m"utf8"[39m))[33m.[39m[34mtoBe[39m(outputFiles[33m![39m[[34m0[39m][33m.[39mtext)[33m;[39m
+    [90m   |[39m                                     [31m^[39m
+    [90m 14|[39m })[33m;[39m
+    [90m 15|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+

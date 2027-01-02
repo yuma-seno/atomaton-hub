@@ -1,0 +1,3385 @@
+[90mstderr[2m | worker/notify.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/notify.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/sync.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/sync.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/webhook.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/webhook.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/snapshots.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/snapshots.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/budget.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/budget.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/push_api.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/push_api.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/follow.test.ts
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/follow.test.ts
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m行の上限に近い data を持つ行は、マイグレーションの後も D1 の行に入る大きさに収まる
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m行の上限に近い data を持つ行は、マイグレーションの後も D1 の行に入る大きさに収まる
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m前に保存した行は、data.json が 304 のままでも、改名後の名前で根の作成者をフォローにする
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m前に保存した行は、data.json が 304 のままでも、改名後の名前で根の作成者をフォローにする
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m移行前の「通知した」記録は、リポジトリごとの 1 行に引き継ぐ
+[22m[39m[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1m				You have defined bindings to the following internal Durable Objects:[0m
+
+  				- {"name":"SIGNALS","class_name":"Signals"}
+  				These will not work in local development, but they should work in production.
+  
+  				If you want to develop these locally, you can define your DO in a separate Worker, with a separate configuration file.
+  				For detailed instructions, refer to the Durable Objects section here: [4mhttps://developers.cloudflare.com/workers/wrangler/api#supported-bindings[0m
+
+
+
+[90mstderr[2m | worker/migration.test.ts[2m > [22m[2m移行前の「通知した」記録は、リポジトリごとの 1 行に引き継ぐ
+[22m[39mA DurableObjectNamespace in the config referenced the class "Signals", but no such Durable Object class is exported from the worker. Please make sure the class name matches, it is exported, and the class extends 'DurableObject'. Attempts to call to this Durable Object class will fail at runtime, but historically this was not a startup-time error. Future versions of workerd may make this a startup-time error.
+
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m cli/protocol.test.ts[2m > [22mコマンドの形と印[2m > [22mmakeCompoundTag("ended", String.raw`(stopped|limit|done|handoff|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}))?`
+[31m[1mAssertionError[22m: expected '#!/usr/bin/env bun\n// @bun\n\n// src…' to contain 'makeCompoundTag("ended", String.raw`(…'[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- makeCompoundTag("ended", String.raw`(stopped|limit|done|handoff|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}))?`[39m
+[31m+ #!/usr/bin/env bun[39m
+[31m+ // @bun[39m
+[31m+[39m
+[31m+ // src/entrypoints/machinery/guard-comment-during-run.ts[39m
+[31m+ import { parseArgs } from "util";[39m
+[31m+[39m
+[31m+ // src/adapters/github/work-tree-git.ts[39m
+[31m+ var PASSED = new Set([[39m
+[31m+   "PATH",[39m
+[31m+   "HOME",[39m
+[31m+   "LANG",[39m
+[31m+   "LC_ALL",[39m
+[31m+   "LC_CTYPE",[39m
+[31m+   "TZ",[39m
+[31m+   "TMPDIR",[39m
+[31m+   "XDG_CACHE_HOME",[39m
+[31m+   "XDG_CONFIG_HOME",[39m
+[31m+   "XDG_DATA_HOME",[39m
+[31m+   "BUN_INSTALL_CACHE_DIR",[39m
+[31m+   "npm_config_cache",[39m
+[31m+   "PIP_CACHE_DIR",[39m
+[31m+   "CARGO_HOME"[39m
+[31m+ ]);[39m
+[31m+[39m
+[31m+ // src/domain/machinery/bun-isolation.ts[39m
+[31m+ var BUN_ISOLATION_FLAGS = ["--config=/dev/null", "--no-env-file"];[39m
+[31m+ var ISOLATED_BUN = ["bun", ...BUN_ISOLATION_FLAGS].join(" ");[39m
+[31m+[39m
+[31m+ // src/shared/fence.ts[39m
+[31m+ function fenceSegments(text) {[39m
+[31m+   const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? [];[39m
+[31m+   const segments = [];[39m
+[31m+   let open = null;[39m
+[31m+   let current = { text: "", code: false };[39m
+[31m+   let startsBlock = true;[39m
+[31m+   let previousDepth = 0;[39m
+[31m+   const flush = () => {[39m
+[31m+     if (current.text)[39m
+[31m+       segments.push(current);[39m
+[31m+     current = { text: "", code: false };[39m
+[31m+   };[39m
+[31m+   for (let index = 0;index < lines.length; index += 1) {[39m
+[31m+     const line = lines[index];[39m
+[31m+     const bare = line.replace(/\r?\n$/, "");[39m
+[31m+     const { depth, rest } = stripQuotes(bare, Number.POSITIVE_INFINITY);[39m
+[31m+     if (depth > previousDepth)[39m
+[31m+       startsBlock = true;[39m
+[31m+     previousDepth = depth;[39m
+[31m+     if (open !== null && depth < open.depth) {[39m
+[31m+       flush();[39m
+[31m+       open = null;[39m
+[31m+       startsBlock = true;[39m
+[31m+     }[39m
+[31m+     if (open === null) {[39m
+[31m+       const fence = FENCE.exec(rest);[39m
+[31m+       if (fence !== null && (fence[1][0] !== "`" || !fence[2].includes("`"))) {[39m
+[31m+         flush();[39m
+[31m+         open = { char: fence[1][0], length: fence[1].length, depth, indent: null };[39m
+[31m+         current = { text: line, code: true };[39m
+[31m+         startsBlock = false;[39m
+[31m+         continue;[39m
+[31m+       }[39m
+[31m+       const indented = INDENTED_FENCE.exec(rest);[39m
+[31m+       const opensIndented = indented !== null && startsBlock && (indented[2][0] !== "`" || !indented[3].includes("`")) && hasIndentedCloser(lines, index, depth, indented[1].length, indented[2]);[39m
+[31m+       if (opensIndented) {[39m
+[31m+         flush();[39m
+[31m+         open = {[39m
+[31m+           char: indented[2][0],[39m
+[31m+           length: indented[2].length,[39m
+[31m+           depth,[39m
+[31m+           indent: indented[1].length[39m
+[31m+         };[39m
+[31m+         current = { text: line, code: true };[39m
+[31m+         startsBlock = false;[39m
+[31m+         continue;[39m
+[31m+       }[39m
+[31m+       current.text += line;[39m
+[31m+       startsBlock = indented !== null && !startsBlock ? false : endsBlock(rest);[39m
+[31m+       continue;[39m
+[31m+     }[39m
+[31m+     current.text += line;[39m
+[31m+     if (closesFence(stripQuotes(bare, open.depth).rest, open)) {[39m
+[31m+       flush();[39m
+[31m+       open = null;[39m
+[31m+       startsBlock = true;[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+   flush();[39m
+[31m+   return segments;[39m
+[31m+ }[39m
+[31m+ var FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;[39m
+[31m+ var INDENTED_FENCE = /^( {4,})(`{3,}|~{3,})(.*)$/;[39m
+[31m+ var ATX_HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;[39m
+[31m+ var THEMATIC_BREAK = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;[39m
+[31m+ var LIST_ITEM = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]+|$)/;[39m
+[31m+ function endsBlock(rest) {[39m
+[31m+   if (rest.trim() === "")[39m
+[31m+     return true;[39m
+[31m+   return ATX_HEADING.test(rest) || THEMATIC_BREAK.test(rest) || LIST_ITEM.test(rest) || FENCE.test(rest) || INDENTED_FENCE.test(rest);[39m
+[31m+ }[39m
+[31m+ function closesFence(rest, open) {[39m
+[31m+   if (open.indent === null) {[39m
+[31m+     const normal = FENCE.exec(rest);[39m
+[31m+     return normal !== null && normal[1][0] === open.char && normal[1].length >= open.length && normal[2].trim() === "";[39m
+[31m+   }[39m
+[31m+   const indented = INDENTED_FENCE.exec(rest);[39m
+[31m+   if (indented === null)[39m
+[31m+     return false;[39m
+[31m+   const indent = indented[1].length;[39m
+[31m+   return indent >= 4 && indent <= open.indent + 3 && indented[2][0] === open.char && indented[2].length >= open.length && indented[3].trim() === "";[39m
+[31m+ }[39m
+[31m+ function hasIndentedCloser(lines, opener, depth, indent, marker) {[39m
+[31m+   for (let index = opener + 1;index < lines.length; index += 1) {[39m
+[31m+     const bare = lines[index].replace(/\r?\n$/, "");[39m
+[31m+     const { depth: lineDepth, rest } = stripQuotes(bare, depth);[39m
+[31m+     if (lineDepth < depth)[39m
+[31m+       return false;[39m
+[31m+     if (rest.trim() !== "" && rest.length - rest.trimStart().length < indent)[39m
+[31m+       return false;[39m
+[31m+     if (closesFence(rest, { char: marker[0], length: marker.length, depth, indent }))[39m
+[31m+       return true;[39m
+[31m+   }[39m
+[31m+   return false;[39m
+[31m+ }[39m
+[31m+ function stripQuotes(line, limit) {[39m
+[31m+   let rest = line;[39m
+[31m+   let depth = 0;[39m
+[31m+   while (depth < limit) {[39m
+[31m+     const marker = /^ {0,3}> ?/.exec(rest);[39m
+[31m+     if (marker === null)[39m
+[31m+       break;[39m
+[31m+     rest = rest.slice(marker[0].length);[39m
+[31m+     depth += 1;[39m
+[31m+   }[39m
+[31m+   return { depth, rest };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/mention.ts[39m
+[31m+ var LOGIN_PATTERN = "[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}";[39m
+[31m+ var MENTION = new RegExp(`(^|[^\\w@/-])@(${LOGIN_PATTERN})\\b(?!\\/)`, "g");[39m
+[31m+ function mentionPrefix(login) {[39m
+[31m+   const name = (login ?? "").trim();[39m
+[31m+   return name ? `@${name} ` : "";[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/closed-target.ts[39m
+[31m+ function isMerged(target) {[39m
+[31m+   return target.known && target.kind === "pr" && target.state === "done";[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/delivery/api-usage.ts[39m
+[31m+ function isSearchCall(args) {[39m
+[31m+   const key = endpointKey(args);[39m
+[31m+   return key.startsWith("api search/") || key.startsWith("search ");[39m
+[31m+ }[39m
+[31m+ var VALUE_FLAGS = new Set([[39m
+[31m+   "-X",[39m
+[31m+   "--method",[39m
+[31m+   "-f",[39m
+[31m+   "--raw-field",[39m
+[31m+   "-F",[39m
+[31m+   "--field",[39m
+[31m+   "-H",[39m
+[31m+   "--header",[39m
+[31m+   "-q",[39m
+[31m+   "--jq",[39m
+[31m+   "-t",[39m
+[31m+   "--template",[39m
+[31m+   "--input",[39m
+[31m+   "-R",[39m
+[31m+   "--repo",[39m
+[31m+   "--cache",[39m
+[31m+   "--hostname"[39m
+[31m+ ]);[39m
+[31m+ function endpointKey(args) {[39m
+[31m+   const positional = [];[39m
+[31m+   for (let i = 0;i < args.length; i++) {[39m
+[31m+     const arg = args[i];[39m
+[31m+     if (arg.startsWith("-")) {[39m
+[31m+       if (VALUE_FLAGS.has(arg))[39m
+[31m+         i++;[39m
+[31m+       continue;[39m
+[31m+     }[39m
+[31m+     positional.push(arg);[39m
+[31m+   }[39m
+[31m+   if (positional[0] !== "api")[39m
+[31m+     return positional.slice(0, 2).join(" ") || "(none)";[39m
+[31m+   const path = (positional[1] ?? "(none)").split(/[?#]/)[0].replace(/^\//, "");[39m
+[31m+   return `api ${path.replace(/^repos\/[^/]+\/[^/]+/, "repos/:repo").replace(/\/\d+(?=\/|$)/g, "/:n")}`;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ class CallCounter {[39m
+[31m+   counts = new Map;[39m
+[31m+   notModified = 0;[39m
+[31m+   record(args, requests = 1) {[39m
+[31m+     const key = endpointKey(args);[39m
+[31m+     this.counts.set(key, (this.counts.get(key) ?? 0) + requests);[39m
+[31m+   }[39m
+[31m+   recordNotModified() {[39m
+[31m+     this.notModified++;[39m
+[31m+   }[39m
+[31m+   snapshot() {[39m
+[31m+     return Object.fromEntries(this.counts);[39m
+[31m+   }[39m
+[31m+   get total() {[39m
+[31m+     let sum = 0;[39m
+[31m+     for (const n of this.counts.values())[39m
+[31m+       sum += n;[39m
+[31m+     return sum;[39m
+[31m+   }[39m
+[31m+   summary() {[39m
+[31m+     if (this.total === 0)[39m
+[31m+       return "";[39m
+[31m+     const rows = [...this.counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));[39m
+[31m+     const free = this.notModified > 0 ? ` not-modified=${this.notModified}` : "";[39m
+[31m+     return `[gh-calls] total=${this.total}${free} ${rows.map(([key, n]) => `${key}=${n}`).join(" ")}`;[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ var DEBUG_LINE = /^(?:\* Request (?:at|to|took) |\[git(?:\.exe)? .*\]$)/;[39m
+[31m+ var REQUEST_LINE = /^\* Request to /;[39m
+[31m+ function splitDebugStderr(stderr) {[39m
+[31m+   let requests = 0;[39m
+[31m+   const kept = [];[39m
+[31m+   for (const line of stderr.split(/\r?\n/)) {[39m
+[31m+     if (REQUEST_LINE.test(line))[39m
+[31m+       requests++;[39m
+[31m+     if (!DEBUG_LINE.test(line))[39m
+[31m+       kept.push(line);[39m
+[31m+   }[39m
+[31m+   return { requests, stderr: kept.join(`[39m
+[31m+ `).trim() };[39m
+[31m+ }[39m
+[31m+ function looksRateLimited(text) {[39m
+[31m+   return /rate limit|HTTP 429/i.test(text);[39m
+[31m+ }[39m
+[31m+ function parseRateBuckets(response) {[39m
+[31m+   const resources = response?.resources;[39m
+[31m+   if (resources === null || typeof resources !== "object")[39m
+[31m+     return [];[39m
+[31m+   const buckets = [];[39m
+[31m+   for (const [name, value] of Object.entries(resources)) {[39m
+[31m+     const { limit, used, remaining, reset } = value ?? {};[39m
+[31m+     if ([limit, used, remaining, reset].some((v) => typeof v !== "number"))[39m
+[31m+       continue;[39m
+[31m+     buckets.push({ name, limit, used, remaining, reset });[39m
+[31m+   }[39m
+[31m+   return buckets;[39m
+[31m+ }[39m
+[31m+ function refusalLine(error, buckets, resetAt) {[39m
+[31m+   const said = error.split(/\r?\n/).find((line) => line.trim() !== "")?.trim() ?? "";[39m
+[31m+   if (buckets.length === 0)[39m
+[31m+     return `[rate-limit] refused: ${said} -- buckets unknown`;[39m
+[31m+   const empty = buckets.filter((b) => b.remaining === 0);[39m
+[31m+   const which = empty.length > 0 ? `empty: ${empty.map((b) => b.name).join(", ")}` : "no bucket empty, so a secondary limit";[39m
+[31m+   const shown = buckets.filter((b) => b.name === "core" || b.name === "graphql" || b.remaining === 0);[39m
+[31m+   const rows = shown.map((b) => `${b.name} used=${b.used}/${b.limit} reset=${resetAt(b.reset)}`);[39m
+[31m+   return `[rate-limit] refused: ${said} -- ${which} -- ${rows.join(", ")}`;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/record/gh-calls.ts[39m
+[31m+ var LIMIT_BUCKETS = ["core", "graphql", "search", "code_search"];[39m
+[31m+ function limitReadings(buckets, token, at) {[39m
+[31m+   return LIMIT_BUCKETS.flatMap((bucket) => buckets.filter((b) => b.name === bucket).map(({ limit, remaining }) => ({ token, bucket, at, limit, remaining })));[39m
+[31m+ }[39m
+[31m+ var GH_CALLS_FILE_ENV = "ATOMATON_GH_CALLS_FILE";[39m
+[31m+ function ghCallLine(line) {[39m
+[31m+   return JSON.stringify(line);[39m
+[31m+ }[39m
+[31m+ var QUOTA_COLUMNS = [[39m
+[31m+   ...LIMIT_BUCKETS.map((bucket) => ["github.token", bucket]),[39m
+[31m+   ["ATOMATON_UPDATE_TOKEN", "core"],[39m
+[31m+   ["ATOMATON_UPDATE_TOKEN", "graphql"][39m
+[31m+ ];[39m
+[31m+[39m
+[31m+ // src/adapters/github/gh-call-file.ts[39m
+[31m+ import { AsyncLocalStorage } from "async_hooks";[39m
+[31m+ import { appendFileSync, existsSync, readFileSync } from "fs";[39m
+[31m+ function appendGhCallLine(line, env = process.env) {[39m
+[31m+   const file = env[GH_CALLS_FILE_ENV];[39m
+[31m+   if (file)[39m
+[31m+     tryAppend(file, line);[39m
+[31m+ }[39m
+[31m+ function tryAppend(file, line) {[39m
+[31m+   try {[39m
+[31m+     appendFileSync(file, `${line}[39m
+[31m+ `);[39m
+[31m+     return true;[39m
+[31m+   } catch {[39m
+[31m+     return false;[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ var toolCall = new AsyncLocalStorage;[39m
+[31m+ function currentTool() {[39m
+[31m+   return toolCall.getStore();[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/gh-conditional.ts[39m
+[31m+ import { createHash, randomBytes } from "crypto";[39m
+[31m+ import { existsSync as existsSync2, lstatSync, readFileSync as readFileSync2, renameSync, rmSync, writeFileSync } from "fs";[39m
+[31m+ import { join } from "path";[39m
+[31m+ var GH_ETAG_DIR_ENV = "ATOMATON_GH_ETAG_DIR";[39m
+[31m+ var PAGE_SIZE = 100;[39m
+[31m+ var VALUE_FLAGS2 = new Set(["--jq", "-q", "-H", "--header"]);[39m
+[31m+ function planRead(args, store, identity) {[39m
+[31m+   if (store === null || args[0] !== "api")[39m
+[31m+     return { kind: "plain" };[39m
+[31m+   let path;[39m
+[31m+   let paginate = false;[39m
+[31m+   let jq = false;[39m
+[31m+   const kept = [];[39m
+[31m+   for (let i = 1;i < args.length; i++) {[39m
+[31m+     const arg = args[i];[39m
+[31m+     if (arg === "--paginate") {[39m
+[31m+       paginate = true;[39m
+[31m+       continue;[39m
+[31m+     }[39m
+[31m+     if (VALUE_FLAGS2.has(arg)) {[39m
+[31m+       const value = args[i + 1];[39m
+[31m+       if (value === undefined)[39m
+[31m+         return { kind: "plain" };[39m
+[31m+       if ((arg === "-H" || arg === "--header") && /^\s*if-(none-match|modified-since)\s*:/i.test(value)) {[39m
+[31m+         return { kind: "plain" };[39m
+[31m+       }[39m
+[31m+       if (arg === "--jq" || arg === "-q")[39m
+[31m+         jq = true;[39m
+[31m+       kept.push(arg, value);[39m
+[31m+       i++;[39m
+[31m+       continue;[39m
+[31m+     }[39m
+[31m+     if (arg.startsWith("-"))[39m
+[31m+       return { kind: "plain" };[39m
+[31m+     if (path !== undefined)[39m
+[31m+       return { kind: "plain" };[39m
+[31m+     path = arg;[39m
+[31m+   }[39m
+[31m+   if (path === undefined)[39m
+[31m+     return { kind: "plain" };[39m
+[31m+   const bare = path.replace(/^\//, "").split(/[?#]/)[0];[39m
+[31m+   if (bare === "graphql" || bare === "rate_limit")[39m
+[31m+     return { kind: "plain" };[39m
+[31m+   if (paginate && jq)[39m
+[31m+     return { kind: "plain" };[39m
+[31m+   if (paginate && !asksPageSizeOrNone(path))[39m
+[31m+     return { kind: "plain" };[39m
+[31m+   const key = createHash("sha256").update(JSON.stringify([args, identity.repo, identity.token])).digest("hex");[39m
+[31m+   if (paginate && store.isPlain(key))[39m
+[31m+     return { kind: "plain" };[39m
+[31m+   const askedPath = paginate ? withPageSize(path) : path;[39m
+[31m+   const read = store.get(key);[39m
+[31m+   const argv = ["api", askedPath, ...kept, "-i"];[39m
+[31m+   if (read !== null)[39m
+[31m+     argv.push("-H", `If-None-Match: ${read.etag}`);[39m
+[31m+   return { kind: "conditional", key, argv, kept: read, paginate };[39m
+[31m+ }[39m
+[31m+ function withPageSize(path) {[39m
+[31m+   const [base, query = ""] = splitQuery(path);[39m
+[31m+   if (pageSizes(query).length > 0)[39m
+[31m+     return path;[39m
+[31m+   return `${base}?${query === "" ? "" : `${query}&`}per_page=${PAGE_SIZE}`;[39m
+[31m+ }[39m
+[31m+ function asksPageSizeOrNone(path) {[39m
+[31m+   return pageSizes(splitQuery(path)[1] ?? "").every((size) => size === String(PAGE_SIZE));[39m
+[31m+ }[39m
+[31m+ function pageSizes(query) {[39m
+[31m+   return query === "" ? [] : query.split("&").filter((part) => part.startsWith("per_page=")).map((part) => part.slice("per_page=".length));[39m
+[31m+ }[39m
+[31m+ function splitQuery(path) {[39m
+[31m+   const at = path.indexOf("?");[39m
+[31m+   return at === -1 ? [path] : [path.slice(0, at), path.slice(at + 1)];[39m
+[31m+ }[39m
+[31m+ function splitIncluded(stdout) {[39m
+[31m+   const status = /^HTTP\/[0-9.]+ ([0-9]{3})\b/.exec(stdout);[39m
+[31m+   if (status === null)[39m
+[31m+     return null;[39m
+[31m+   const end = /\r?\n\r?\n/.exec(stdout);[39m
+[31m+   const head = end === null ? stdout : stdout.slice(0, end.index);[39m
+[31m+   const body = end === null ? "" : stdout.slice(end.index + end[0].length);[39m
+[31m+   const headers = new Map;[39m
+[31m+   for (const line of head.split(/\r?\n/).slice(1)) {[39m
+[31m+     const colon = line.indexOf(":");[39m
+[31m+     if (colon <= 0)[39m
+[31m+       continue;[39m
+[31m+     headers.set(line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim());[39m
+[31m+   }[39m
+[31m+   return { status: Number(status[1]), headers, body: body.trim() };[39m
+[31m+ }[39m
+[31m+ function hasNextPage(link) {[39m
+[31m+   return link !== undefined && /rel="next"/.test(link);[39m
+[31m+ }[39m
+[31m+ function settleRead(plan, result, store) {[39m
+[31m+   const included = splitIncluded(result.stdout) ?? (/\bHTTP 304\b/.test(result.stderr) ? notModified() : null);[39m
+[31m+   if (included === null) {[39m
+[31m+     if (plan.paginate && result.code === 0) {[39m
+[31m+       store.markPlain(plan.key);[39m
+[31m+       return { kind: "reread" };[39m
+[31m+     }[39m
+[31m+     return { kind: "done", result };[39m
+[31m+   }[39m
+[31m+   if (included.status === 304) {[39m
+[31m+     if (plan.kept === null)[39m
+[31m+       return { kind: "reread" };[39m
+[31m+     return { kind: "done", result: { code: 0, stdout: plan.kept.stdout, stderr: "" }, notModified: true };[39m
+[31m+   }[39m
+[31m+   const answered = { code: result.code, stdout: included.body, stderr: result.stderr };[39m
+[31m+   if (included.status !== 200)[39m
+[31m+     return { kind: "done", result: answered };[39m
+[31m+   if (result.code !== 0) {[39m
+[31m+     if (!plan.paginate)[39m
+[31m+       return { kind: "done", result: answered };[39m
+[31m+     store.markPlain(plan.key);[39m
+[31m+     return { kind: "reread" };[39m
+[31m+   }[39m
+[31m+   if (plan.paginate && !isShortPage(included)) {[39m
+[31m+     store.markPlain(plan.key);[39m
+[31m+     store.drop(plan.key);[39m
+[31m+     return { kind: "reread" };[39m
+[31m+   }[39m
+[31m+   const etag = included.headers.get("etag");[39m
+[31m+   if (etag === undefined || etag === "")[39m
+[31m+     store.drop(plan.key);[39m
+[31m+   else[39m
+[31m+     store.put(plan.key, { etag, stdout: included.body });[39m
+[31m+   return { kind: "done", result: answered };[39m
+[31m+ }[39m
+[31m+ function notModified() {[39m
+[31m+   return { status: 304, headers: new Map, body: "" };[39m
+[31m+ }[39m
+[31m+ function isShortPage(included) {[39m
+[31m+   if (hasNextPage(included.headers.get("link")))[39m
+[31m+     return false;[39m
+[31m+   let parsed;[39m
+[31m+   try {[39m
+[31m+     parsed = JSON.parse(included.body === "" ? "null" : included.body);[39m
+[31m+   } catch {[39m
+[31m+     return false;[39m
+[31m+   }[39m
+[31m+   return Array.isArray(parsed) && parsed.length < PAGE_SIZE;[39m
+[31m+ }[39m
+[31m+ function openStore(env = process.env, uid = process.getuid?.() ?? null) {[39m
+[31m+   const dir = (env[GH_ETAG_DIR_ENV] ?? "").trim();[39m
+[31m+   if (dir === "")[39m
+[31m+     return null;[39m
+[31m+   try {[39m
+[31m+     const stat = lstatSync(dir);[39m
+[31m+     if (stat.isSymbolicLink() || !stat.isDirectory())[39m
+[31m+       return null;[39m
+[31m+     if (stat.uid !== uid)[39m
+[31m+       return null;[39m
+[31m+     if ((stat.mode & 511) !== 448)[39m
+[31m+       return null;[39m
+[31m+   } catch {[39m
+[31m+     return null;[39m
+[31m+   }[39m
+[31m+   return fileStore(dir);[39m
+[31m+ }[39m
+[31m+ function fileStore(dir) {[39m
+[31m+   const file = (key) => join(dir, `${key}.json`);[39m
+[31m+   const plain = (key) => join(dir, `${key}.plain`);[39m
+[31m+   return {[39m
+[31m+     get(key) {[39m
+[31m+       try {[39m
+[31m+         const read = JSON.parse(readFileSync2(file(key), "utf8"));[39m
+[31m+         return typeof read.etag === "string" && typeof read.stdout === "string" ? { etag: read.etag, stdout: read.stdout } : null;[39m
+[31m+       } catch {[39m
+[31m+         return null;[39m
+[31m+       }[39m
+[31m+     },[39m
+[31m+     put(key, read) {[39m
+[31m+       const aside = join(dir, `${key}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`);[39m
+[31m+       try {[39m
+[31m+         writeFileSync(aside, JSON.stringify(read), { mode: 384 });[39m
+[31m+         renameSync(aside, file(key));[39m
+[31m+       } catch {[39m
+[31m+         try {[39m
+[31m+           rmSync(aside, { force: true });[39m
+[31m+         } catch {}[39m
+[31m+       }[39m
+[31m+     },[39m
+[31m+     drop(key) {[39m
+[31m+       try {[39m
+[31m+         rmSync(file(key), { force: true });[39m
+[31m+       } catch {}[39m
+[31m+     },[39m
+[31m+     isPlain(key) {[39m
+[31m+       return existsSync2(plain(key));[39m
+[31m+     },[39m
+[31m+     markPlain(key) {[39m
+[31m+       try {[39m
+[31m+         writeFileSync(plain(key), "", { mode: 384 });[39m
+[31m+       } catch {}[39m
+[31m+     }[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/runner/pause.ts[39m
+[31m+ var PAUSE_CAP_VAR = "ATOMATON_PAUSE_CAP_MS";[39m
+[31m+ function capped(ms) {[39m
+[31m+   const raw = (process.env[PAUSE_CAP_VAR] ?? "").trim();[39m
+[31m+   const cap = raw === "" ? NaN : Number(raw);[39m
+[31m+   return cap >= 0 ? Math.min(ms, cap) : ms;[39m
+[31m+ }[39m
+[31m+ function pause(ms) {[39m
+[31m+   Bun.sleepSync(capped(ms));[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/gh.ts[39m
+[31m+ var calls = new CallCounter;[39m
+[31m+ var exitHookRegistered = false;[39m
+[31m+ function countCall(args, requests = 1) {[39m
+[31m+   if (!exitHookRegistered) {[39m
+[31m+     exitHookRegistered = true;[39m
+[31m+     process.on("exit", () => {[39m
+[31m+       const line = calls.summary();[39m
+[31m+       if (line !== "")[39m
+[31m+         console.error(line);[39m
+[31m+     });[39m
+[31m+   }[39m
+[31m+   calls.record(args, requests);[39m
+[31m+   appendGhCallLine(ghCallLine({ counts: { [endpointKey(args)]: requests }, tool: currentTool() }));[39m
+[31m+ }[39m
+[31m+ function readRateLimit(env) {[39m
+[31m+   const argv = ["api", "rate_limit"];[39m
+[31m+   countCall(argv);[39m
+[31m+   const read = run([...ghCommand(), ...argv], env);[39m
+[31m+   if (read.code !== 0)[39m
+[31m+     return [];[39m
+[31m+   let response;[39m
+[31m+   try {[39m
+[31m+     response = JSON.parse(read.stdout);[39m
+[31m+   } catch {[39m
+[31m+     return [];[39m
+[31m+   }[39m
+[31m+   const token = env === undefined ? "github.token" : "ATOMATON_UPDATE_TOKEN";[39m
+[31m+   const buckets = parseRateBuckets(response);[39m
+[31m+   const limits = limitReadings(buckets, token, new Date().toISOString());[39m
+[31m+   if (limits.length > 0)[39m
+[31m+     appendGhCallLine(ghCallLine({ limits }));[39m
+[31m+   return buckets;[39m
+[31m+ }[39m
+[31m+ function sampleRateLimit(env) {[39m
+[31m+   if (process.env[GH_CALLS_FILE_ENV])[39m
+[31m+     readRateLimit(env);[39m
+[31m+ }[39m
+[31m+ var refusalExplained = false;[39m
+[31m+ function explainRefusal(result, env) {[39m
+[31m+   if (result.code === 0 || refusalExplained || !looksRateLimited(result.text))[39m
+[31m+     return;[39m
+[31m+   refusalExplained = true;[39m
+[31m+   const buckets = readRateLimit(env);[39m
+[31m+   console.error(refusalLine(result.text, buckets, (seconds) => new Date(seconds * 1000).toISOString()));[39m
+[31m+ }[39m
+[31m+ var RUN_TIMEOUT_MS = 10 * 60000;[39m
+[31m+ function run(cmd, env) {[39m
+[31m+   const proc = Bun.spawnSync({[39m
+[31m+     cmd,[39m
+[31m+     stdout: "pipe",[39m
+[31m+     stderr: "pipe",[39m
+[31m+     timeout: RUN_TIMEOUT_MS,[39m
+[31m+     ...env === undefined ? {} : { env }[39m
+[31m+   });[39m
+[31m+   const stdout = proc.stdout ? proc.stdout.toString("utf8").trim() : "";[39m
+[31m+   const stderr = proc.stderr ? proc.stderr.toString("utf8").trim() : "";[39m
+[31m+   if (!proc.exitedDueToTimeout)[39m
+[31m+     return { code: proc.exitCode ?? 1, stdout, stderr };[39m
+[31m+   const reason = `${cmd[0]} timed out after ${RUN_TIMEOUT_MS / 1000}s and was stopped`;[39m
+[31m+   return { code: 1, stdout, stderr: stderr ? `${stderr}[39m
+[31m+ ${reason}` : reason };[39m
+[31m+ }[39m
+[31m+ function ghCommand() {[39m
+[31m+   const fake = (process.env.ATOMATON_FAKE_GH ?? "").trim();[39m
+[31m+   return fake ? [process.execPath, ...BUN_ISOLATION_FLAGS, fake] : ["gh"];[39m
+[31m+ }[39m
+[31m+ var METHOD_FLAGS = ["-X", "--method"];[39m
+[31m+ var BODY_FLAGS = ["-f", "--raw-field", "-F", "--field", "--input", "--field-file"];[39m
+[31m+ var API_WRITE_FLAGS = [...METHOD_FLAGS, ...BODY_FLAGS];[39m
+[31m+ var READ_COMMANDS = new Set([[39m
+[31m+   "auth token",[39m
+[31m+   "issue list",[39m
+[31m+   "issue view",[39m
+[31m+   "label list",[39m
+[31m+   "pr checks",[39m
+[31m+   "pr diff",[39m
+[31m+   "pr list",[39m
+[31m+   "pr view",[39m
+[31m+   "release download",[39m
+[31m+   "release list",[39m
+[31m+   "release view",[39m
+[31m+   "repo view",[39m
+[31m+   "run download",[39m
+[31m+   "run list",[39m
+[31m+   "run view",[39m
+[31m+   "workflow list",[39m
+[31m+   "workflow view"[39m
+[31m+ ]);[39m
+[31m+ function writeRefusal(args) {[39m
+[31m+   const [command, subcommand] = args;[39m
+[31m+   if (command === "api")[39m
+[31m+     return apiWriteRefusal(args);[39m
+[31m+   if (command === "search" || READ_COMMANDS.has(`${command} ${subcommand}`))[39m
+[31m+     return null;[39m
+[31m+   return `\`gh ${command} ${subcommand}\` is not one of the subcommands known to read`;[39m
+[31m+ }[39m
+[31m+ function apiWriteRefusal(args) {[39m
+[31m+   let method;[39m
+[31m+   let body;[39m
+[31m+   for (const [index, arg] of args.entries()) {[39m
+[31m+     const short = /^-i*X=?(.*)$/.exec(arg);[39m
+[31m+     if (arg === "--method" || short?.[1] === "")[39m
+[31m+       method = args[index + 1];[39m
+[31m+     else if (short)[39m
+[31m+       method = short[1];[39m
+[31m+     else if (arg.startsWith("--method="))[39m
+[31m+       method = arg.slice("--method=".length);[39m
+[31m+     else if (BODY_FLAGS.includes(arg.split("=", 1)[0]) || /^-i*[fF]/.test(arg))[39m
+[31m+       body = arg;[39m
+[31m+   }[39m
+[31m+   if (endpointKey(args) === "api graphql") {[39m
+[31m+     const unreadable = args.some((arg) => arg.startsWith("--input") || /(^|=)query=@/.test(arg));[39m
+[31m+     if (unreadable)[39m
+[31m+       return "its GraphQL document is in a file, where it cannot be checked";[39m
+[31m+     return args.some(isMutation) ? "its GraphQL document is a mutation" : null;[39m
+[31m+   }[39m
+[31m+   if (method !== undefined)[39m
+[31m+     return /^(GET|HEAD)$/i.test(method) ? null : `its method is ${method}`;[39m
+[31m+   return body === undefined ? null : `${body} makes \`gh api\` send a POST`;[39m
+[31m+ }[39m
+[31m+ function isMutation(arg) {[39m
+[31m+   const document = /^(?:-i*[fF]=?|--(?:raw-)?field=)?query=([\s\S]*)$/.exec(arg)?.[1];[39m
+[31m+   if (document === undefined)[39m
+[31m+     return false;[39m
+[31m+   const code = document.replace(/"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|#[^\n]*/g, " ");[39m
+[31m+   let depth = 0;[39m
+[31m+   let opening = true;[39m
+[31m+   for (const [token] of code.matchAll(/[{}()]|\w+/g)) {[39m
+[31m+     if (token === "{" || token === "(")[39m
+[31m+       depth++;[39m
+[31m+     else if (token === "}" || token === ")") {[39m
+[31m+       depth--;[39m
+[31m+       opening = token === "}" && depth === 0;[39m
+[31m+     } else if (depth === 0) {[39m
+[31m+       if (opening && (token === "mutation" || token === "subscription"))[39m
+[31m+         return true;[39m
+[31m+       opening = false;[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+   return false;[39m
+[31m+ }[39m
+[31m+ function refuseWriteInRead(args) {[39m
+[31m+   const why = writeRefusal(args);[39m
+[31m+   if (why === null)[39m
+[31m+     return;[39m
+[31m+   throw new Error(`Refusing \`gh ${args.join(" ")}\` in a reading call: ${why}. ` + "Writes go through a component in adapters/github/ops/.");[39m
+[31m+ }[39m
+[31m+ function gh(...args) {[39m
+[31m+   return runGh(args);[39m
+[31m+ }[39m
+[31m+ var REST_DISPATCH = /(?:^|\/)actions\/workflows\/[^/]+\/dispatches(?:[?#]|$)/;[39m
+[31m+ function refuseDispatch(args) {[39m
+[31m+   const runs = args.some((arg, index) => arg === "workflow" && args[index + 1] === "run");[39m
+[31m+   const rest = args.find((arg) => REST_DISPATCH.test(arg));[39m
+[31m+   if (!runs && rest === undefined)[39m
+[31m+     return;[39m
+[31m+   const shape = runs ? "`gh workflow run`" : `\`gh api ${rest}\``;[39m
+[31m+   throw new Error(`${shape} would start a workflow run behind dispatchWorkflow's back. Dispatch through ` + "`dispatchWorkflow` (adapters/github/gh.ts). Its callers are the stand-ins in " + "`adapters/actions/dispatch-targets.ts`, `dispatch.ts` for an agent hand-off and " + "`entrypoints/machinery/validate-pull-request.ts` for CI, and they are what refuse a " + "closed target, write the ops-log entry and stand in for the event GitHub did not deliver. " + "An argv built here does none of that.");[39m
+[31m+ }[39m
+[31m+ function runGh(args, env) {[39m
+[31m+   refuseDispatch(args);[39m
+[31m+   const result = runCounted(args, env);[39m
+[31m+   explainRefusal({ code: result.code, text: result.stderr || result.stdout }, env);[39m
+[31m+   if (isSearchCall(args))[39m
+[31m+     sampleRateLimit(env);[39m
+[31m+   return result;[39m
+[31m+ }[39m
+[31m+ function runCounted(args, env) {[39m
+[31m+   const plan = env === undefined ? planRead(args, readStore(), ambientIdentity()) : { kind: "plain" };[39m
+[31m+   if (plan.kind === "plain")[39m
+[31m+     return runPlain(args, env);[39m
+[31m+   countCall(args);[39m
+[31m+   const settled = settleRead(plan, run([...ghCommand(), ...plan.argv]), readStore());[39m
+[31m+   if (settled.kind === "done") {[39m
+[31m+     if (settled.notModified)[39m
+[31m+       countNotModified();[39m
+[31m+     return settled.result;[39m
+[31m+   }[39m
+[31m+   return runPlain(args);[39m
+[31m+ }[39m
+[31m+ function runPlain(args, env) {[39m
+[31m+   if (args.includes("--paginate"))[39m
+[31m+     return runPaginated(args, env);[39m
+[31m+   countCall(args);[39m
+[31m+   return run([...ghCommand(), ...args], env);[39m
+[31m+ }[39m
+[31m+ function countNotModified() {[39m
+[31m+   calls.recordNotModified();[39m
+[31m+   appendGhCallLine(ghCallLine({ notModified: 1 }));[39m
+[31m+ }[39m
+[31m+ var store;[39m
+[31m+ function readStore() {[39m
+[31m+   if (store === undefined)[39m
+[31m+     store = openStore();[39m
+[31m+   return store;[39m
+[31m+ }[39m
+[31m+ function ambientIdentity() {[39m
+[31m+   return { repo: `cwd:${process.cwd()}`, token: process.env.GH_TOKEN ?? "" };[39m
+[31m+ }[39m
+[31m+ function runPaginated(args, env) {[39m
+[31m+   const result = run([...ghCommand(), ...args], { ...env ?? process.env, GH_DEBUG: "1" });[39m
+[31m+   const { requests, stderr } = splitDebugStderr(result.stderr);[39m
+[31m+   countCall(args, Math.max(1, requests));[39m
+[31m+   return { ...result, stderr };[39m
+[31m+ }[39m
+[31m+ function ghRead(...args) {[39m
+[31m+   refuseWriteInRead(args);[39m
+[31m+   return retryRead(`gh ${args.slice(0, 2).join(" ")}`, () => gh(...args), looksTransient);[39m
+[31m+ }[39m
+[31m+ var READ_RETRY_DELAY_MS = [2000, 6000];[39m
+[31m+ function retryRead(what, attempt, transient) {[39m
+[31m+   let result = attempt();[39m
+[31m+   for (const delay of READ_RETRY_DELAY_MS) {[39m
+[31m+     if (result.code === 0 || !transient(result))[39m
+[31m+       return result;[39m
+[31m+     console.error(`::warning::${what} failed transiently, retrying: ${result.stderr || result.stdout}`);[39m
+[31m+     pause(delay);[39m
+[31m+     result = attempt();[39m
+[31m+   }[39m
+[31m+   return result;[39m
+[31m+ }[39m
+[31m+ function looksTransient(result) {[39m
+[31m+   const text = `${result.stderr} ${result.stdout}`;[39m
+[31m+   if (/HTTP (429|5[0-9][0-9])(?![0-9])/.test(text))[39m
+[31m+     return true;[39m
+[31m+   return /(timeout|timed out|connection reset|unexpected EOF|TLS handshake|temporary failure)/i.test(text);[39m
+[31m+ }[39m
+[31m+ function graphqlArgs(query, variables) {[39m
+[31m+   const args = ["api", "graphql", "-f", `query=${query}`];[39m
+[31m+   for (const [key, value] of Object.entries(variables)) {[39m
+[31m+     args.push("-F", `${key}=${value}`);[39m
+[31m+   }[39m
+[31m+   return args;[39m
+[31m+ }[39m
+[31m+ function graphqlResult({ code, stdout, stderr }) {[39m
+[31m+   if (code !== 0) {[39m
+[31m+     throw new Error(`GraphQL query failed: ${stderr || stdout.slice(0, 200)}`);[39m
+[31m+   }[39m
+[31m+   const result = JSON.parse(stdout);[39m
+[31m+   if (result.errors) {[39m
+[31m+     throw new Error(`GraphQL errors: ${JSON.stringify(result.errors)}`);[39m
+[31m+   }[39m
+[31m+   return result.data;[39m
+[31m+ }[39m
+[31m+ function ghGraphqlRead(query, variables = {}) {[39m
+[31m+   return graphqlResult(ghRead(...graphqlArgs(query, variables)));[39m
+[31m+ }[39m
+[31m+ function mustSucceed(result, what) {[39m
+[31m+   if (result.code !== 0)[39m
+[31m+     throw new Error(`could not ${what}: ${result.stderr || result.stdout}`);[39m
+[31m+ }[39m
+[31m+ function splitConcatenatedJson(text) {[39m
+[31m+   const results = [];[39m
+[31m+   let depth = 0;[39m
+[31m+   let start = -1;[39m
+[31m+   let inString = false;[39m
+[31m+   let escaped = false;[39m
+[31m+   for (let i = 0;i < text.length; i++) {[39m
+[31m+     const c = text[i];[39m
+[31m+     if (inString) {[39m
+[31m+       if (escaped)[39m
+[31m+         escaped = false;[39m
+[31m+       else if (c === "\\")[39m
+[31m+         escaped = true;[39m
+[31m+       else if (c === '"')[39m
+[31m+         inString = false;[39m
+[31m+       continue;[39m
+[31m+     }[39m
+[31m+     if (c === '"') {[39m
+[31m+       inString = true;[39m
+[31m+       continue;[39m
+[31m+     }[39m
+[31m+     if (c === "{" || c === "[") {[39m
+[31m+       if (depth === 0)[39m
+[31m+         start = i;[39m
+[31m+       depth++;[39m
+[31m+     } else if (c === "}" || c === "]") {[39m
+[31m+       depth--;[39m
+[31m+       if (depth === 0 && start !== -1) {[39m
+[31m+         results.push(JSON.parse(text.slice(start, i + 1)));[39m
+[31m+         start = -1;[39m
+[31m+       }[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+   return results;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/comment-list.ts[39m
+[31m+ function listComments(repo, number) {[39m
+[31m+   const listed = ghRead("api", `repos/${repo}/issues/${number}/comments`, "--paginate");[39m
+[31m+   mustSucceed(listed, `read comments on #${number}`);[39m
+[31m+   const pages = splitConcatenatedJson(listed.stdout);[39m
+[31m+   const flat = [];[39m
+[31m+   for (const page of pages) {[39m
+[31m+     if (Array.isArray(page))[39m
+[31m+       flat.push(...page);[39m
+[31m+   }[39m
+[31m+   return flat;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/actor.ts[39m
+[31m+ function actorFrom(declaresMachinery) {[39m
+[31m+   return declaresMachinery ? "machinery" : "person";[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/actor.ts[39m
+[31m+ function actorOfUserType(type) {[39m
+[31m+   return actorFrom((type ?? "").trim().toLowerCase() === "bot");[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/agent-name.ts[39m
+[31m+ var AGENT_NAME_PATTERN = "[a-z][a-z0-9-]*";[39m
+[31m+ var AGENT_NAME_RE = new RegExp(`^${AGENT_NAME_PATTERN}$`);[39m
+[31m+[39m
+[31m+ // src/adapters/github/tags.ts[39m
+[31m+ var TAG_PREFIX = `atomaton:`;[39m
+[31m+ var EVERY_TAG_PATTERN = [];[39m
+[31m+ function makeTag(key, valuePattern, parse, render) {[39m
+[31m+   const pattern = `<!--\\s*${TAG_PREFIX}${key}=(?:${valuePattern})\\s*-->`;[39m
+[31m+   EVERY_TAG_PATTERN.push(pattern);[39m
+[31m+   const re = new RegExp(`<!--\\s*${TAG_PREFIX}${key}=(${valuePattern})\\s*-->`);[39m
+[31m+   const read = (text) => {[39m
+[31m+     const m = re.exec(text);[39m
+[31m+     return m ? parse(m[1]) : undefined;[39m
+[31m+   };[39m
+[31m+   return {[39m
+[31m+     marker: `${TAG_PREFIX}${key}`,[39m
+[31m+     write: (value) => `<!-- ${TAG_PREFIX}${key}=${render(value)} -->`,[39m
+[31m+     read,[39m
+[31m+     readProse: (text) => read(proseOnly(text)),[39m
+[31m+     has: (text) => re.test(text),[39m
+[31m+     hasProse: (text) => re.test(proseOnly(text)),[39m
+[31m+     search: (value) => `${TAG_PREFIX}${key}=${render(value)}`[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function numericTag(key) {[39m
+[31m+   return makeTag(key, "\\d+", Number, String);[39m
+[31m+ }[39m
+[31m+ function stringTag(key, valuePattern) {[39m
+[31m+   return makeTag(key, valuePattern, (raw) => raw, (value) => value);[39m
+[31m+ }[39m
+[31m+ function makeCompoundTag(key, valuePattern, parse, render, searchValue) {[39m
+[31m+   const pattern = `<!--\\s*${TAG_PREFIX}${key}=(?:${valuePattern})\\s*-->`;[39m
+[31m+   EVERY_TAG_PATTERN.push(pattern);[39m
+[31m+   const re = new RegExp(`<!--\\s*${TAG_PREFIX}${key}=(?:${valuePattern})\\s*-->`);[39m
+[31m+   const read = (text) => {[39m
+[31m+     const m = re.exec(text);[39m
+[31m+     return m ? parse(m) : undefined;[39m
+[31m+   };[39m
+[31m+   return {[39m
+[31m+     marker: `${TAG_PREFIX}${key}`,[39m
+[31m+     write: (value) => `<!-- ${TAG_PREFIX}${key}=${render(value)} -->`,[39m
+[31m+     read,[39m
+[31m+     readProse: (text) => read(proseOnly(text)),[39m
+[31m+     has: (text) => re.test(text),[39m
+[31m+     hasProse: (text) => re.test(proseOnly(text)),[39m
+[31m+     search: searchValue[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ var STOP_TAG = stringTag("stop", "requested");[39m
+[31m+ var PERSON_ASKED_TAG = numericTag("person-asked");[39m
+[31m+ var STOP_FROM_TAG = numericTag("stop-from");[39m
+[31m+ var STOP_BY_MERGE_TAG = stringTag("stop-by", "merged");[39m
+[31m+ var FREEZE_TAG = stringTag("freeze", "requested");[39m
+[31m+ var UNFREEZE_TAG = stringTag("unfreeze", "requested");[39m
+[31m+ var FREEZE_STOP_TAG = makeCompoundTag("freeze-stop", String.raw`(\d+) agent=([A-Za-z0-9_-]+)`, (match) => {[39m
+[31m+   const freeze = match[1];[39m
+[31m+   const agent = match[2];[39m
+[31m+   return freeze === undefined || agent === undefined ? undefined : { freeze: Number(freeze), agent };[39m
+[31m+ }, ({ freeze, agent }) => `${freeze} agent=${agent}`, () => "atomaton:freeze-stop");[39m
+[31m+ var FROZEN_COMMAND_TAG = numericTag("frozen-command");[39m
+[31m+ var AUTO_MERGE_TAG = stringTag("auto-merge", "[A-Za-z0-9_-]+");[39m
+[31m+ var ENDED_TAG = makeCompoundTag("ended", String.raw`(stopped|limit|done|handoff|launched|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}|unread))?`, (match) => {[39m
+[31m+   const verb = match[1];[39m
+[31m+   const answers = match[2];[39m
+[31m+   const run = match[3];[39m
+[31m+   if (verb === undefined || answers === undefined || run === undefined)[39m
+[31m+     return;[39m
+[31m+   const to = match[4] === "subtree" ? undefined : match[4];[39m
+[31m+   const checksSha = match[5];[39m
+[31m+   return {[39m
+[31m+     verb,[39m
+[31m+     answers: Number(answers),[39m
+[31m+     run: Number(run),[39m
+[31m+     ...to === undefined ? {} : { to },[39m
+[31m+     ...checksSha === undefined ? {} : { checksSha }[39m
+[31m+   };[39m
+[31m+ }, ({ verb, answers, run, to, checksSha }) => `${verb} answers=${answers} run=${run}${to === undefined ? "" : ` to=${to}`}${checksSha === undefined ? "" : ` when=checks@${checksSha}`}`, ({ verb }) => `atomaton:ended=${verb}`);[39m
+[31m+ var TOOK_TAG = makeCompoundTag("took", String.raw`(\d+) run=(\d+)(?: head=([0-9a-f]{7,64}))?`, (match) => {[39m
+[31m+   const ask = match[1];[39m
+[31m+   const run = match[2];[39m
+[31m+   if (ask === undefined || run === undefined)[39m
+[31m+     return;[39m
+[31m+   const head = match[3];[39m
+[31m+   return { ask: Number(ask), run: Number(run), ...head === undefined ? {} : { head } };[39m
+[31m+ }, ({ ask, run, head }) => `${ask} run=${run}${head === undefined ? "" : ` head=${head}`}`, ({ ask }) => `atomaton:took=${ask}`);[39m
+[31m+ var LEFT_FOR_PATROL_TAG = makeCompoundTag("left-for-patrol answers", String.raw`(\d+) run=(\d+)`, (match) => ({ answers: Number(match[1]), run: Number(match[2]) }), ({ answers, run }) => `${answers} run=${run}`, () => "atomaton:left-for-patrol");[39m
+[31m+ var QUEUE_TAG = makeCompoundTag("queue", String.raw`left|entered at=(\d+) head=([0-9a-f]{40}) base=(\S+)`, (match) => {[39m
+[31m+   const [, at, head, base] = match;[39m
+[31m+   if (at === undefined || head === undefined || base === undefined)[39m
+[31m+     return { kind: "left" };[39m
+[31m+   return { kind: "entered", approvedAt: Number(at), head, base };[39m
+[31m+ }, (r) => r.kind === "left" ? "left" : `entered at=${r.approvedAt} head=${r.head} base=${r.base}`, () => "atomaton:queue=");[39m
+[31m+ var HANDOVER_TAG = makeCompoundTag("handover", String.raw`(wrapped-up) ask=(\d+) run=(\d+)`, (match) => {[39m
+[31m+   const state = match[1];[39m
+[31m+   const ask = match[2];[39m
+[31m+   const run = match[3];[39m
+[31m+   if (state !== "wrapped-up" || ask === undefined || run === undefined)[39m
+[31m+     return;[39m
+[31m+   return { state, ask: Number(ask), run: Number(run) };[39m
+[31m+ }, ({ state, ask, run }) => `${state} ask=${ask} run=${run}`, ({ state }) => `atomaton:handover=${state}`);[39m
+[31m+ var SUPERSEDE_TAG = makeCompoundTag("supersede", String.raw`(\d+)(?: by=(\d+) run=(\d+))?`, (match) => {[39m
+[31m+   const supersede = match[1];[39m
+[31m+   if (supersede === undefined)[39m
+[31m+     return;[39m
+[31m+   const by = match[2];[39m
+[31m+   const run = match[3];[39m
+[31m+   return by === undefined || run === undefined ? { supersede: Number(supersede) } : { supersede: Number(supersede), by: Number(by), run: Number(run) };[39m
+[31m+ }, ({ supersede, by, run }) => by === undefined || run === undefined ? `${supersede}` : `${supersede} by=${by} run=${run}`, ({ supersede }) => `atomaton:supersede=${supersede}`);[39m
+[31m+ var PARENT_ISSUE_TAG = numericTag("parent-issue");[39m
+[31m+ var WAITING_ISSUE_TAG = numericTag("waiting-issue");[39m
+[31m+ var AWAITS_TAG = numericTag("awaits");[39m
+[31m+ var UNFINISHED_TAG = numericTag("unfinished");[39m
+[31m+ var UNFINISHED_LIFTED_TAG = stringTag("unfinished-lifted", "reopened|withdrawn");[39m
+[31m+ var DEFECT_TAG = stringTag("defect", "[A-Za-z0-9_.-]+/[a-z_]+");[39m
+[31m+ var RESUMED_BY_TAG = numericTag("resumed-by");[39m
+[31m+ var NOTIFY_TAG = stringTag("notify", LOGIN_PATTERN);[39m
+[31m+ var ORIGIN_AGENT_TAG = stringTag("origin-agent", AGENT_NAME_PATTERN);[39m
+[31m+ var UPDATE_REPAIR_TAG = stringTag("update-repair", "requested");[39m
+[31m+ var UPDATE_ADOPT_TAG = stringTag("update-adopt", "requested");[39m
+[31m+ var DISPATCH_TAG = stringTag("dispatch", AGENT_NAME_PATTERN);[39m
+[31m+ var DISPATCHED_BY_TAG = stringTag("dispatched-by", AGENT_NAME_PATTERN);[39m
+[31m+ var DISPATCHES_TAG = makeTag("dispatches", String.raw`\d+|self`, (raw) => raw === "self" ? { kind: "self" } : Number(raw) === 0 ? { kind: "body" } : { kind: "comment", id: Number(raw) }, (value) => value.kind === "self" ? "self" : value.kind === "body" ? "0" : String(value.id));[39m
+[31m+ var NEXT_TAG = stringTag("next", AGENT_NAME_PATTERN);[39m
+[31m+ var NEXT_ON_RED_TAG = stringTag("next-on-red", AGENT_NAME_PATTERN);[39m
+[31m+ var AGENT_TAG = stringTag("agent", AGENT_NAME_PATTERN);[39m
+[31m+ var EXPIRY_HEAD_TAG = stringTag("expiry-head", "[0-9a-f]{7,40}");[39m
+[31m+ var REPORT_HEAD_TAG = stringTag("report-head", "[0-9a-f]{7,40}");[39m
+[31m+ var CHANGED_TAG = stringTag("changed", "yes|no");[39m
+[31m+ var LLM_CONTEXT_TAG = stringTag("llm-context", "include|exclude");[39m
+[31m+ var AGGREGATED_TAG = numericTag("aggregated");[39m
+[31m+ var LINK_INVALIDATED_TAG = stringTag("link-invalidated", "[A-Za-z0-9_:@.+-]+");[39m
+[31m+ var SUB_RESULT_TAG = numericTag("sub-result");[39m
+[31m+ var HOLD_TAG = makeCompoundTag("hold", String.raw`validation(?: head=(\S+))?(?: ask=(\d+) run=(\d+))?(?: next=([\w.-]+)(?: from=([\w.-]+))?)?`, (match) => {[39m
+[31m+   const head = match[1];[39m
+[31m+   const ask = match[2];[39m
+[31m+   const run = match[3];[39m
+[31m+   const next = match[4];[39m
+[31m+   const from = match[5];[39m
+[31m+   return {[39m
+[31m+     ...head !== undefined ? { head } : {},[39m
+[31m+     ...ask !== undefined ? { ask: Number(ask) } : {},[39m
+[31m+     ...run !== undefined ? { run: Number(run) } : {},[39m
+[31m+     ...next !== undefined ? { next } : {},[39m
+[31m+     ...from !== undefined ? { from } : {}[39m
+[31m+   };[39m
+[31m+ }, (hold) => [[39m
+[31m+   "validation",[39m
+[31m+   hold.head !== undefined ? `head=${hold.head}` : "",[39m
+[31m+   hold.ask !== undefined && hold.run !== undefined ? `ask=${hold.ask} run=${hold.run}` : "",[39m
+[31m+   hold.next !== undefined ? `next=${hold.next}` : "",[39m
+[31m+   hold.next !== undefined && hold.from !== undefined ? `from=${hold.from}` : ""[39m
+[31m+ ].filter((part) => part !== "").join(" "), () => "atomaton:hold=validation");[39m
+[31m+ var LAUNCH_GATE_TAG = makeCompoundTag("launch-gate", String.raw`([A-Za-z0-9]+) sha=([0-9a-f]{7,64}) by=([a-z0-9_-]+) reds=(\d+) tasks=(\d+:[a-z0-9_-]+(?::[A-Za-z0-9_-]+)?(?:,\d+:[a-z0-9_-]+(?::[A-Za-z0-9_-]+)?)*)`, (m) => ({[39m
+[31m+   id: m[1],[39m
+[31m+   sha: m[2],[39m
+[31m+   by: m[3],[39m
+[31m+   reds: Number(m[4]),[39m
+[31m+   tasks: m[5].split(",").map((pair) => {[39m
+[31m+     const [issue, agent, note] = pair.split(":");[39m
+[31m+     return {[39m
+[31m+       issue: Number(issue),[39m
+[31m+       agent,[39m
+[31m+       ...note !== undefined ? { reopenNote: Buffer.from(note, "base64url").toString("utf8") } : {}[39m
+[31m+     };[39m
+[31m+   })[39m
+[31m+ }), (r) => `${r.id} sha=${r.sha} by=${r.by} reds=${r.reds} tasks=${r.tasks.map((t) => `${t.issue}:${t.agent}${t.reopenNote === undefined ? "" : `:${Buffer.from(t.reopenNote, "utf8").toString("base64url")}`}`).join(",")}`, () => "atomaton:launch-gate=");[39m
+[31m+ var LAUNCH_GATE_DONE_TAG = makeCompoundTag("launch-gate-done", String.raw`([A-Za-z0-9]+) outcome=(launched|red|escalated|refused|no-conclusion|stopped) reds=(\d+)`, (m) => ({ id: m[1], outcome: m[2], reds: Number(m[3]) }), (d) => `${d.id} outcome=${d.outcome} reds=${d.reds}`, () => "atomaton:launch-gate-done=");[39m
+[31m+ var WORKFLOW_NOTICE_TAG = stringTag("workflow-notice", "posted");[39m
+[31m+ var VALIDATION_REFUSED_TAG = stringTag("validation-refused", "[0-9a-f]{7,64}");[39m
+[31m+ var DECLINED_UPDATE_TAG = stringTag("update-declined", "[A-Za-z0-9][A-Za-z0-9._+-]*");[39m
+[31m+ var DEFINITION_DIFF_PART_TAG = numericTag("definition-diff-part");[39m
+[31m+ var DEFINITION_DIFF_TAG = stringTag("definition-diff", "incomplete");[39m
+[31m+ var SESSION_UNSAVED_TAG = stringTag("session", "unsaved");[39m
+[31m+ var PATROL_TAG = stringTag("patrol", "redispatched|escalated");[39m
+[31m+ var PATROL_ESCALATED = "escalated";[39m
+[31m+ var QUOTES_TAG = numericTag("quotes");[39m
+[31m+ function isQuotation(body) {[39m
+[31m+   return QUOTES_TAG.has(body) && ENDED_TAG.readProse(body) === undefined;[39m
+[31m+ }[39m
+[31m+ var MERGED_DIRECTIVE_OPENING = "Atomaton: the pull request for this issue merged.";[39m
+[31m+ function parksTurn(body) {[39m
+[31m+   const ended = ENDED_TAG.readProse(body);[39m
+[31m+   if (ended === undefined)[39m
+[31m+     return false;[39m
+[31m+   if (ended.verb === "launched")[39m
+[31m+     return true;[39m
+[31m+   return (ended.verb === "done" || ended.verb === "waiting") && (ended.checksSha !== undefined || AWAITS_TAG.hasProse(body));[39m
+[31m+ }[39m
+[31m+ function withoutTags(text) {[39m
+[31m+   return fenceSegments(text).map((segment) => segment.code ? segment.text : stripTags(segment.text)).join("");[39m
+[31m+ }[39m
+[31m+ function stripTags(text) {[39m
+[31m+   const tags = EVERY_TAG_PATTERN.join("|");[39m
+[31m+   const lineEnd = String.raw`(?:\r?\n|(?:\\r)?\\n)?`;[39m
+[31m+   return text.replace(new RegExp(String.raw`(?:^[ \t]*)?(?:${tags})[ \t]*${lineEnd}`, "gm"), "");[39m
+[31m+ }[39m
+[31m+ function proseOnly(text) {[39m
+[31m+   return fenceSegments(text).map((segment) => segment.code ? `[39m
+[31m+ ` : segment.text).join("");[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/tree-hold.ts[39m
+[31m+ function treeHold(chain, requestedAt = Number.NEGATIVE_INFINITY) {[39m
+[31m+   const frozen = chain.find(isFrozen);[39m
+[31m+   if (frozen !== undefined)[39m
+[31m+     return { kind: "frozen", node: frozen.number };[39m
+[31m+   const stopped = chain.find((node, index) => (node.stops ?? []).some((stop) => {[39m
+[31m+     const typed = chain.findIndex((other) => other.number === (stop.from ?? node.number));[39m
+[31m+     const askers = chain.slice(0, Math.max(typed, index) + 1);[39m
+[31m+     const liftedAt = Math.max(requestedAt, ...askers.map((asker) => asker.askedAt ?? Number.NEGATIVE_INFINITY));[39m
+[31m+     return !(liftedAt >= stop.at);[39m
+[31m+   }));[39m
+[31m+   return stopped === undefined ? { kind: "none" } : { kind: "stopped", node: stopped.number };[39m
+[31m+ }[39m
+[31m+ function isFrozen(node) {[39m
+[31m+   const at = node.frozenAt;[39m
+[31m+   if (at === undefined)[39m
+[31m+     return false;[39m
+[31m+   return !(node.unfrozenAt !== undefined && node.unfrozenAt >= at) && !(node.stops ?? []).some((stop) => stop.at >= at);[39m
+[31m+ }[39m
+[31m+ function holdMarks(comments, reads) {[39m
+[31m+   const stops = [];[39m
+[31m+   const marks = {};[39m
+[31m+   let stopId;[39m
+[31m+   for (const comment of comments) {[39m
+[31m+     const at = Date.parse(comment.createdAt ?? "");[39m
+[31m+     const stop = reads.stop(comment.body);[39m
+[31m+     if (stop !== undefined) {[39m
+[31m+       stops.push({ at, ...stop });[39m
+[31m+       stopId = comment.id;[39m
+[31m+     }[39m
+[31m+     const asked = reads.askedByPerson(comment.body);[39m
+[31m+     if (asked !== undefined)[39m
+[31m+       marks.askedAt = Math.max(asked, marks.askedAt ?? asked);[39m
+[31m+     if (reads.freeze(comment.body))[39m
+[31m+       marks.frozenAt = at;[39m
+[31m+     if (reads.unfreeze(comment.body))[39m
+[31m+       marks.unfrozenAt = at;[39m
+[31m+   }[39m
+[31m+   if (stops.length > 0)[39m
+[31m+     marks.stops = stops;[39m
+[31m+   return stopId === undefined ? { marks } : { marks, stopId };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/request.ts[39m
+[31m+ function requestOf(entries) {[39m
+[31m+   const notAccepted = new Set(entries.map((entry) => entry.frozenCommand));[39m
+[31m+   let index = -1;[39m
+[31m+   for (let i = entries.length - 1;i >= 0; i--) {[39m
+[31m+     if (makesRequest(entries[i]) && !notAccepted.has(entries[i].id)) {[39m
+[31m+       index = i;[39m
+[31m+       break;[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+   if (index < 0)[39m
+[31m+     return;[39m
+[31m+   const entry = entries[index];[39m
+[31m+   const { command } = entry;[39m
+[31m+   const ended = entry.ended;[39m
+[31m+   const to = command !== undefined ? "agent" : ended.to;[39m
+[31m+   const addressee = command ?? entry.next;[39m
+[31m+   let state = "waiting";[39m
+[31m+   for (const later of entries.slice(index + 1)) {[39m
+[31m+     const next = stateAfter(later, entry.id, ended?.answers ?? 0);[39m
+[31m+     if (next !== undefined)[39m
+[31m+       state = next;[39m
+[31m+   }[39m
+[31m+   return {[39m
+[31m+     to,[39m
+[31m+     ...to === "agent" && addressee !== undefined ? { addressee } : {},[39m
+[31m+     ...to === "agent" && command === undefined && entry.nextOnRed !== undefined ? { onRed: entry.nextOnRed } : {},[39m
+[31m+     when: ended?.checksSha === undefined ? { kind: "none" } : { kind: "checks", sha: ended.checksSha },[39m
+[31m+     state,[39m
+[31m+     ...command === undefined ? {} : { command: true },[39m
+[31m+     ...entry.agent === undefined ? {} : { sender: entry.agent },[39m
+[31m+     ask: entry.id[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function makesRequest(entry) {[39m
+[31m+   return entry.command !== undefined || entry.ended?.to !== undefined;[39m
+[31m+ }[39m
+[31m+ function stateAfter(entry, ask, answered) {[39m
+[31m+   if (entry.dispatchedFor === ask || entry.tookAsk === ask)[39m
+[31m+     return "handed-over";[39m
+[31m+   if (entry.wrappedAsk === ask)[39m
+[31m+     return "returned";[39m
+[31m+   const released = entry.ended?.answers;[39m
+[31m+   if (["done", "launched", "waiting"].includes(entry.ended?.verb ?? "") && (released === 0 || released === ask || answered > 0 && released === answered)) {[39m
+[31m+     return "returned";[39m
+[31m+   }[39m
+[31m+   if (entry.ended?.answers === ask) {[39m
+[31m+     if (entry.ended.verb === "refused")[39m
+[31m+       return "returned";[39m
+[31m+     if (entry.ended.verb === "stopped")[39m
+[31m+       return "withdrawn";[39m
+[31m+   }[39m
+[31m+   return;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/stale-lock.ts[39m
+[31m+ var PARK_COLLECTION_MINUTES = 30;[39m
+[31m+ var AWAITING_CHECKS_GRACE_MINUTES = 60;[39m
+[31m+ var ASK_RUN_GRACE_MINUTES = AWAITING_CHECKS_GRACE_MINUTES;[39m
+[31m+ var ASK_UNSEEN_GRACE_SECONDS = 30;[39m
+[31m+ function ageMinutes(at, nowMs) {[39m
+[31m+   const parsed = Date.parse(at);[39m
+[31m+   if (!Number.isFinite(parsed))[39m
+[31m+     return;[39m
+[31m+   return (nowMs - parsed) / 60000;[39m
+[31m+ }[39m
+[31m+ function askExpired(at, nowMs) {[39m
+[31m+   const age = ageMinutes(at ?? "", nowMs);[39m
+[31m+   return age !== undefined && age >= ASK_RUN_GRACE_MINUTES;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/thread.ts[39m
+[31m+ function eventOf(entry, readers) {[39m
+[31m+   if (entry.quoted)[39m
+[31m+     return;[39m
+[31m+   const ending = readers.ending(entry.body);[39m
+[31m+   if (ending !== "")[39m
+[31m+     return ending;[39m
+[31m+   if (readers.wrappedUp(entry.body))[39m
+[31m+     return "wrapped-up";[39m
+[31m+   if (readers.requestedAgent(entry.body) !== "")[39m
+[31m+     return "asked";[39m
+[31m+   if (readers.isMachineryHold(entry.body))[39m
+[31m+     return "asked";[39m
+[31m+   return;[39m
+[31m+ }[39m
+[31m+ function runComing(events) {[39m
+[31m+   const newest = events[events.length - 1];[39m
+[31m+   return newest === "asked" || newest === "handed-off" || newest === "waiting";[39m
+[31m+ }[39m
+[31m+ function shapedThread(comments, readers, lockReleased = false) {[39m
+[31m+   const kept = [];[39m
+[31m+   const events = [];[39m
+[31m+   const nowMs = readers.now();[39m
+[31m+   const requests = [];[39m
+[31m+   const ats = new Map;[39m
+[31m+   let openClaim;[39m
+[31m+   let openClaimRun;[39m
+[31m+   for (const entry of comments) {[39m
+[31m+     if (entry.isHuman && !lockReleased && (openClaim !== undefined || agentRequestWaiting(requests, ats, nowMs)))[39m
+[31m+       continue;[39m
+[31m+     kept.push(entry);[39m
+[31m+     if (!entry.quoted) {[39m
+[31m+       const id = entry.id ?? kept.length;[39m
+[31m+       requests.push({ id, ...readers.request(entry.body, { isHuman: entry.isHuman, login: entry.authorLogin }) });[39m
+[31m+       ats.set(id, entry.at ?? "");[39m
+[31m+       const event = eventOf(entry, readers);[39m
+[31m+       const claim = readers.claim(entry.body);[39m
+[31m+       if (claim !== undefined) {[39m
+[31m+         openClaim = claim.ask;[39m
+[31m+         openClaimRun = claim.run;[39m
+[31m+       } else if (openClaim !== undefined) {[39m
+[31m+         const answered = readers.answeredAsk(entry.body);[39m
+[31m+         if (answered !== undefined && answered === openClaim && event !== "waiting")[39m
+[31m+           openClaim = undefined;[39m
+[31m+       }[39m
+[31m+       if (event !== undefined)[39m
+[31m+         events.push(event);[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+   const waitingAsk = agentRequestWaiting(requests, ats, nowMs);[39m
+[31m+   return {[39m
+[31m+     comments: kept,[39m
+[31m+     events,[39m
+[31m+     holder: openClaim !== undefined ? "agent" : runComing(events) ? "machine" : "person",[39m
+[31m+     agentTurn: openClaim !== undefined || waitingAsk !== undefined,[39m
+[31m+     waitingAsk,[39m
+[31m+     ...openClaim !== undefined ? { openClaim: { ask: openClaim, run: openClaimRun ?? 0 } } : {}[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function agentRequestWaiting(requests, ats, nowMs) {[39m
+[31m+   const request = requestOf(requests);[39m
+[31m+   if (request === undefined || request.state !== "waiting" || request.to !== "agent")[39m
+[31m+     return;[39m
+[31m+   return askExpired(ats.get(request.ask), nowMs) ? undefined : request.ask;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/thread-standing.ts[39m
+[31m+ function readThreadStanding(reads) {[39m
+[31m+   const thread = reads.thread();[39m
+[31m+   const nodeClosed = readOrFalse(reads.nodeClosed);[39m
+[31m+   const checks = readOrUndefined(reads.checks);[39m
+[31m+   if (thread === undefined)[39m
+[31m+     return { readable: false, nodeClosed, checks };[39m
+[31m+   const facts = foldThread(thread, reads);[39m
+[31m+   const runLiveness = readOrUnreadable(reads.runLiveness, unreadableLiveness, facts);[39m
+[31m+   const sessions = readOrUnreadable(reads.sessions, unreadableSessions, facts);[39m
+[31m+   const mergeSignals = readOrUnreadable(reads.mergeSignals, unreadableMergeSignals, facts);[39m
+[31m+   const siblings = readOrUnreadable(reads.siblings, unreadableSiblings, facts);[39m
+[31m+   const request = readOrUnreadable(reads.request === undefined ? undefined : (f) => ({ read: true, request: reads.request(f) }), (why) => ({ read: false, why }), facts);[39m
+[31m+   return {[39m
+[31m+     readable: true,[39m
+[31m+     ...facts,[39m
+[31m+     nodeClosed,[39m
+[31m+     checks,[39m
+[31m+     runLiveness,[39m
+[31m+     sessions,[39m
+[31m+     mergeSignals,[39m
+[31m+     siblings,[39m
+[31m+     request[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function foldThread(thread, reads) {[39m
+[31m+   const readers = reads.readers;[39m
+[31m+   const shaped = shapedThread(thread, readers);[39m
+[31m+   const newest = newestTurnEvent(shaped.comments, readers);[39m
+[31m+   const hold = newestHold(shaped.comments, readers);[39m
+[31m+   const stop = standingStop(shaped.comments, reads);[39m
+[31m+   const word = newestWord(shaped.comments);[39m
+[31m+   return {[39m
+[31m+     comments: shaped.comments,[39m
+[31m+     readers,[39m
+[31m+     holder: shaped.holder,[39m
+[31m+     ...shaped.openClaim !== undefined ? { openClaim: shaped.openClaim } : {},[39m
+[31m+     ...newest !== undefined ? { newestTurnEvent: newest } : {},[39m
+[31m+     ...hold !== undefined ? { machineryHold: hold } : {},[39m
+[31m+     ...stop !== undefined ? { standingStop: stop } : {},[39m
+[31m+     ...word !== undefined ? { newestWord: word } : {}[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function newestWord(comments) {[39m
+[31m+   for (let index = comments.length - 1;index >= 0; index -= 1) {[39m
+[31m+     const entry = comments[index];[39m
+[31m+     if (entry.quoted)[39m
+[31m+       continue;[39m
+[31m+     return { id: entry.id, body: entry.body, isHuman: entry.isHuman };[39m
+[31m+   }[39m
+[31m+   return;[39m
+[31m+ }[39m
+[31m+ function newestTurnEvent(comments, readers) {[39m
+[31m+   for (let index = comments.length - 1;index >= 0; index -= 1) {[39m
+[31m+     const entry = comments[index];[39m
+[31m+     const event = eventOf(entry, readers);[39m
+[31m+     if (event !== undefined)[39m
+[31m+       return { id: entry.id, event };[39m
+[31m+   }[39m
+[31m+   return;[39m
+[31m+ }[39m
+[31m+ function newestHold(comments, readers) {[39m
+[31m+   for (let index = comments.length - 1;index >= 0; index -= 1) {[39m
+[31m+     const entry = comments[index];[39m
+[31m+     if (entry.quoted)[39m
+[31m+       continue;[39m
+[31m+     if (readers.isMachineryHold(entry.body))[39m
+[31m+       return entry.id;[39m
+[31m+   }[39m
+[31m+   return;[39m
+[31m+ }[39m
+[31m+ function standingStop(comments, reads) {[39m
+[31m+   if (reads.hold === undefined)[39m
+[31m+     return;[39m
+[31m+   const { marks, stopId } = holdMarks(comments, reads.hold.reads);[39m
+[31m+   const own = { number: reads.hold.number, ...marks };[39m
+[31m+   if (stopId === undefined || treeHold([own]).kind !== "stopped")[39m
+[31m+     return;[39m
+[31m+   if (treeHold([own, ...reads.hold.above()]).kind === "none")[39m
+[31m+     return;[39m
+[31m+   return { id: stopId };[39m
+[31m+ }[39m
+[31m+ function readOrFalse(read) {[39m
+[31m+   if (read === undefined)[39m
+[31m+     return false;[39m
+[31m+   try {[39m
+[31m+     return read();[39m
+[31m+   } catch {[39m
+[31m+     return false;[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ function readOrUndefined(read) {[39m
+[31m+   if (read === undefined)[39m
+[31m+     return;[39m
+[31m+   try {[39m
+[31m+     return read();[39m
+[31m+   } catch {[39m
+[31m+     return;[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ function readOrUnreadable(read, unreadable, facts) {[39m
+[31m+   if (read === undefined)[39m
+[31m+     return;[39m
+[31m+   try {[39m
+[31m+     return read(facts);[39m
+[31m+   } catch (error) {[39m
+[31m+     return unreadable(whyOf(error));[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ function whyOf(error) {[39m
+[31m+   const why = error instanceof Error ? error.message : String(error);[39m
+[31m+   return why === "" ? "the read threw nothing it could say" : why;[39m
+[31m+ }[39m
+[31m+ function unreadableLiveness(why) {[39m
+[31m+   return { source: "run-infrastructure", claim: { read: false, why }, node: { read: false, why } };[39m
+[31m+ }[39m
+[31m+ function unreadableSessions(why) {[39m
+[31m+   return { source: "session-store", read: false, why };[39m
+[31m+ }[39m
+[31m+ function unreadableMergeSignals(why) {[39m
+[31m+   return { source: "merge-signals", read: false, why };[39m
+[31m+ }[39m
+[31m+ function unreadableSiblings(why) {[39m
+[31m+   return { source: "issue-tree", read: false, why };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/effective-parent.ts[39m
+[31m+ function startedBy(startedAt, node, at) {[39m
+[31m+   const started = startedAt.get(node);[39m
+[31m+   return started !== undefined && Date.parse(started) <= at;[39m
+[31m+ }[39m
+[31m+ function admitted(event, startedAt, machineryActor) {[39m
+[31m+   if (event.actor === machineryActor)[39m
+[31m+     return true;[39m
+[31m+   const at = Date.parse(event.at);[39m
+[31m+   return !startedBy(startedAt, event.child, at) && !startedBy(startedAt, event.parent, at);[39m
+[31m+ }[39m
+[31m+ function effectiveParent(linkEvents, child, startedAt, machineryActor) {[39m
+[31m+   const ordered = linkEvents.filter((event) => event.child === child).map((event, index) => ({ event, index, at: Date.parse(event.at) })).sort((a, b) => a.at - b.at || a.index - b.index);[39m
+[31m+   let parent;[39m
+[31m+   for (const { event } of ordered) {[39m
+[31m+     if (!admitted(event, startedAt, machineryActor))[39m
+[31m+       continue;[39m
+[31m+     if (event.kind === "added")[39m
+[31m+       parent = event.parent;[39m
+[31m+     else if (parent === event.parent)[39m
+[31m+       parent = undefined;[39m
+[31m+   }[39m
+[31m+   return parent;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/link-history.ts[39m
+[31m+ var MACHINERY_ACTOR = "[machinery]";[39m
+[31m+ var MAX_PAGES = 20;[39m
+[31m+ var BATCH = 25;[39m
+[31m+ var PAGE = 50;[39m
+[31m+ var LABEL_LIMIT = 20;[39m
+[31m+ var LINK_EVENT_TYPES = "PARENT_ISSUE_ADDED_EVENT, PARENT_ISSUE_REMOVED_EVENT, SUB_ISSUE_ADDED_EVENT, SUB_ISSUE_REMOVED_EVENT";[39m
+[31m+ var PAGE_INFO = "pageInfo { hasNextPage endCursor }";[39m
+[31m+ var EVENT_NODES = `nodes {[39m
+[31m+   __typename[39m
+[31m+   ... on ParentIssueAddedEvent { id createdAt actor { __typename login } parent { number } }[39m
+[31m+   ... on ParentIssueRemovedEvent { id createdAt actor { __typename login } parent { number } }[39m
+[31m+   ... on SubIssueAddedEvent { createdAt actor { __typename login } subIssue { number } }[39m
+[31m+   ... on SubIssueRemovedEvent { createdAt actor { __typename login } subIssue { number } }[39m
+[31m+ }`;[39m
+[31m+ var COMMENT_NODES = "nodes { createdAt body author { __typename login } }";[39m
+[31m+ var FIRST_PAGES = `[39m
+[31m+ fragment History on IssueOrPullRequest {[39m
+[31m+   __typename[39m
+[31m+   ... on Issue {[39m
+[31m+     number title state stateReason closedAt[39m
+[31m+     labels(first: $labelLimit) { nodes { name } }[39m
+[31m+     linkEvents: timelineItems(first: $limit, itemTypes: [${LINK_EVENT_TYPES}]) { ${PAGE_INFO} ${EVENT_NODES} }[39m
+[31m+     comments(first: $limit) { ${PAGE_INFO} ${COMMENT_NODES} }[39m
+[31m+   }[39m
+[31m+ }`;[39m
+[31m+ var MORE_EVENTS = `[39m
+[31m+ query($owner:String!, $name:String!, $number:Int!, $limit:Int!, $after:String!) {[39m
+[31m+   repository(owner:$owner, name:$name) {[39m
+[31m+     issue(number:$number) {[39m
+[31m+       linkEvents: timelineItems(first: $limit, after: $after, itemTypes: [${LINK_EVENT_TYPES}]) { ${PAGE_INFO} ${EVENT_NODES} }[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+ }`;[39m
+[31m+ var MORE_COMMENTS = `[39m
+[31m+ query($owner:String!, $name:String!, $number:Int!, $limit:Int!, $after:String!) {[39m
+[31m+   repository(owner:$owner, name:$name) {[39m
+[31m+     issue(number:$number) { comments(first: $limit, after: $after) { ${PAGE_INFO} ${COMMENT_NODES} } }[39m
+[31m+   }[39m
+[31m+ }`;[39m
+[31m+ function checkedTime(raw, what) {[39m
+[31m+   if (typeof raw !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(raw) || Number.isNaN(Date.parse(raw))) {[39m
+[31m+     throw new Error(`${what} has no valid time (${JSON.stringify(raw ?? null)})`);[39m
+[31m+   }[39m
+[31m+   return raw;[39m
+[31m+ }[39m
+[31m+ function actorName(actor) {[39m
+[31m+   if (actorOfUserType(actor?.__typename) === "machinery")[39m
+[31m+     return MACHINERY_ACTOR;[39m
+[31m+   return actor?.login ?? "ghost";[39m
+[31m+ }[39m
+[31m+ function startsWork(comment) {[39m
+[31m+   if (actorOfUserType(comment.author?.__typename) !== "machinery")[39m
+[31m+     return false;[39m
+[31m+   const body = comment.body ?? "";[39m
+[31m+   return DISPATCH_TAG.readProse(body) !== undefined || AGENT_TAG.readProse(body) !== undefined;[39m
+[31m+ }[39m
+[31m+ function allPages(first, more, stop = () => false) {[39m
+[31m+   const nodes = [...first.nodes];[39m
+[31m+   let page = first;[39m
+[31m+   for (let n = 1;page.pageInfo.hasNextPage && !stop(nodes); n++) {[39m
+[31m+     if (n >= MAX_PAGES || !page.pageInfo.endCursor)[39m
+[31m+       throw new Error(`a list is longer than ${MAX_PAGES} pages`);[39m
+[31m+     page = more(page.pageInfo.endCursor);[39m
+[31m+     nodes.push(...page.nodes);[39m
+[31m+   }[39m
+[31m+   return nodes;[39m
+[31m+ }[39m
+[31m+ function shape(raw, events, comments) {[39m
+[31m+   const own = [];[39m
+[31m+   const candidates = [];[39m
+[31m+   for (const event of events) {[39m
+[31m+     const at = () => checkedTime(event.createdAt, `a ${event.__typename} on #${raw.number}`);[39m
+[31m+     if (event.__typename === "ParentIssueAddedEvent" || event.__typename === "ParentIssueRemovedEvent") {[39m
+[31m+       if (!event.parent)[39m
+[31m+         continue;[39m
+[31m+       own.push({[39m
+[31m+         kind: event.__typename === "ParentIssueAddedEvent" ? "added" : "removed",[39m
+[31m+         child: raw.number,[39m
+[31m+         parent: event.parent.number,[39m
+[31m+         at: at(),[39m
+[31m+         actor: actorName(event.actor),[39m
+[31m+         id: event.id[39m
+[31m+       });[39m
+[31m+     } else if (event.subIssue) {[39m
+[31m+       candidates.push(event.subIssue.number);[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+   const started = comments.find(startsWork);[39m
+[31m+   return {[39m
+[31m+     facts: {[39m
+[31m+       number: raw.number,[39m
+[31m+       title: raw.title,[39m
+[31m+       state: raw.state,[39m
+[31m+       stateReason: raw.stateReason,[39m
+[31m+       closedAt: raw.closedAt,[39m
+[31m+       labels: (raw.labels?.nodes ?? []).map((label) => label.name)[39m
+[31m+     },[39m
+[31m+     events: own,[39m
+[31m+     candidates: [...new Set(candidates)],[39m
+[31m+     startedAt: started ? checkedTime(started.createdAt, `the comment that started #${raw.number}`) : undefined[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function readBatch(reading, numbers) {[39m
+[31m+   const { repo, read, histories } = reading;[39m
+[31m+   const [owner, name] = repo.split("/");[39m
+[31m+   if (!owner || !name)[39m
+[31m+     throw new Error(`"${repo}" is not an owner/name repository`);[39m
+[31m+   const aliases = numbers.map((n) => `n${n}: issueOrPullRequest(number: ${n}) { ...History }`).join(`[39m
+[31m+ `);[39m
+[31m+   const query = `[39m
+[31m+ query($owner:String!, $name:String!, $limit:Int!, $labelLimit:Int!) {[39m
+[31m+   repository(owner:$owner, name:$name) {[39m
+[31m+     ${aliases}[39m
+[31m+   }[39m
+[31m+ }${FIRST_PAGES}`;[39m
+[31m+   const data = read(query, {[39m
+[31m+     owner,[39m
+[31m+     name,[39m
+[31m+     limit: PAGE,[39m
+[31m+     labelLimit: LABEL_LIMIT[39m
+[31m+   });[39m
+[31m+   for (const n of numbers) {[39m
+[31m+     const raw = data.repository?.[`n${n}`];[39m
+[31m+     if (!raw || raw.__typename !== "Issue")[39m
+[31m+       continue;[39m
+[31m+     const more = (after) => ({ owner, name, number: n, limit: PAGE, after });[39m
+[31m+     const events = allPages(raw.linkEvents, (after) => read(MORE_EVENTS, more(after)).repository.issue.linkEvents);[39m
+[31m+     const comments = allPages(raw.comments, (after) => read(MORE_COMMENTS, more(after)).repository.issue.comments, (nodes) => nodes.some(startsWork));[39m
+[31m+     histories.set(n, shape(raw, events, comments));[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ function readMissing(reading, numbers) {[39m
+[31m+   const missing = [...new Set(numbers)].filter((n) => !reading.asked.has(n));[39m
+[31m+   for (let i = 0;i < missing.length; i += BATCH) {[39m
+[31m+     const chunk = missing.slice(i, i + BATCH);[39m
+[31m+     for (const n of chunk)[39m
+[31m+       reading.asked.add(n);[39m
+[31m+     readBatch(reading, chunk);[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ function replayLinks(repo, number, currentChildren, read = ghGraphqlRead) {[39m
+[31m+   const reading = { repo, read, histories: new Map, asked: new Set };[39m
+[31m+   const { histories } = reading;[39m
+[31m+   readMissing(reading, [number]);[39m
+[31m+   const self = histories.get(number);[39m
+[31m+   if (!self)[39m
+[31m+     return { children: [], events: [] };[39m
+[31m+   const candidates = currentChildren === undefined ? [] : [...new Set([...currentChildren, ...self.candidates])];[39m
+[31m+   readMissing(reading, candidates);[39m
+[31m+   const involved = [number, ...candidates].flatMap((n) => (histories.get(n)?.events ?? []).map((e) => e.parent));[39m
+[31m+   readMissing(reading, involved);[39m
+[31m+   const startedAt = new Map;[39m
+[31m+   for (const [n, history] of histories)[39m
+[31m+     if (history.startedAt)[39m
+[31m+       startedAt.set(n, history.startedAt);[39m
+[31m+   const parent = effectiveParent(self.events, number, startedAt, MACHINERY_ACTOR);[39m
+[31m+   const children = candidates.flatMap((candidate) => {[39m
+[31m+     const history = histories.get(candidate);[39m
+[31m+     if (!history)[39m
+[31m+       return [];[39m
+[31m+     return effectiveParent(history.events, candidate, startedAt, MACHINERY_ACTOR) === number ? [history] : [];[39m
+[31m+   });[39m
+[31m+   return { parent, parentHistory: parent === undefined ? undefined : histories.get(parent), children, events: self.events };[39m
+[31m+ }[39m
+[31m+ function replayedParent(repo, number, read = ghGraphqlRead) {[39m
+[31m+   return replayLinks(repo, number, undefined, read).parent ?? 0;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/parent-issue.ts[39m
+[31m+ function log(message) {[39m
+[31m+   console.error(`[atomaton-parent] ${message}`);[39m
+[31m+ }[39m
+[31m+ function parentIssueOf(repo, issue) {[39m
+[31m+   try {[39m
+[31m+     return { known: true, parent: replayedParent(repo, issue) };[39m
+[31m+   } catch (error) {[39m
+[31m+     const why = `could not read the parent of #${issue}: ${error.message}`;[39m
+[31m+     log(`WARN ${why}`);[39m
+[31m+     return { known: false, why };[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ var MAX_PARENT_HOPS = 6;[39m
+[31m+ function* parentChain(start, read, maxHops = MAX_PARENT_HOPS) {[39m
+[31m+   const visited = new Set;[39m
+[31m+   let current = start;[39m
+[31m+   for (let hop = 0;hop < maxHops; hop++) {[39m
+[31m+     if (visited.has(current))[39m
+[31m+       return;[39m
+[31m+     visited.add(current);[39m
+[31m+     const { data, parent } = read(current);[39m
+[31m+     yield { number: current, data, parent };[39m
+[31m+     if (!parent.known || parent.parent === 0)[39m
+[31m+       return;[39m
+[31m+     current = parent.parent;[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/hold-reads.ts[39m
+[31m+ var holdReads = {[39m
+[31m+   stop: (body) => {[39m
+[31m+     if (!STOP_TAG.hasProse(body) || STOP_BY_MERGE_TAG.hasProse(body))[39m
+[31m+       return;[39m
+[31m+     const from = STOP_FROM_TAG.readProse(body);[39m
+[31m+     return from === undefined ? {} : { from };[39m
+[31m+   },[39m
+[31m+   askedByPerson: (body) => PERSON_ASKED_TAG.readProse(body),[39m
+[31m+   freeze: (body) => FREEZE_TAG.hasProse(body),[39m
+[31m+   unfreeze: (body) => UNFREEZE_TAG.hasProse(body)[39m
+[31m+ };[39m
+[31m+[39m
+[31m+ // src/domain/work/addressee.ts[39m
+[31m+ var resolvedAgainstRoster = Symbol("atomaton.addressee");[39m
+[31m+ function resolver(roster) {[39m
+[31m+   let snapshot;[39m
+[31m+   return (name) => {[39m
+[31m+     const trimmed = name.trim();[39m
+[31m+     if (trimmed === "")[39m
+[31m+       return { kind: "nobody" };[39m
+[31m+     const known = snapshot ??= roster();[39m
+[31m+     if (known.length === 0)[39m
+[31m+       return { kind: "unverified", addressee: { [resolvedAgainstRoster]: trimmed } };[39m
+[31m+     if (!known.includes(trimmed))[39m
+[31m+       return { kind: "unknown", name: trimmed, known };[39m
+[31m+     return { kind: "resolved", addressee: { [resolvedAgainstRoster]: trimmed } };[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function addresseeName(addressee) {[39m
+[31m+   return addressee[resolvedAgainstRoster];[39m
+[31m+ }[39m
+[31m+ function acceptedAddressee(resolution) {[39m
+[31m+   return resolution.kind === "resolved" || resolution.kind === "unverified" ? resolution.addressee : undefined;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/control-commands.ts[39m
+[31m+ var CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch", "freeze", "unfreeze"];[39m
+[31m+ function isControlCommand(name) {[39m
+[31m+   return CONTROL_COMMAND_NAMES.includes(name);[39m
+[31m+ }[39m
+[31m+ function controlLabel(name) {[39m
+[31m+   return name ? `!${name}` : "";[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/comment-command.ts[39m
+[31m+ var COMMAND_RE = new RegExp(`^\\/(${AGENT_NAME_PATTERN})(?:\\s+(.*))?$`);[39m
+[31m+ var CONTROL_RE = /^!([a-z][a-z0-9_-]*)(?:\s+(.*))?$/;[39m
+[31m+ var DISPATCH_RE = new RegExp(`^<!--\\s*atomaton:dispatch\\s*=\\s*(${AGENT_NAME_PATTERN})\\s*-->`);[39m
+[31m+ var NOTHING = { agent: "", control: "", sessionMode: "continue", error: "" };[39m
+[31m+ function parseCommentCommand(body) {[39m
+[31m+   if (!body)[39m
+[31m+     return NOTHING;[39m
+[31m+   for (const rawLine of body.split(`[39m
+[31m+ `)) {[39m
+[31m+     const parsed = parseCommandLine(rawLine);[39m
+[31m+     if (parsed !== undefined)[39m
+[31m+       return parsed;[39m
+[31m+   }[39m
+[31m+   return NOTHING;[39m
+[31m+ }[39m
+[31m+ function commandLabel(command) {[39m
+[31m+   return command.command.error !== "" ? command.line : command.command.control ? controlLabel(command.command.control) : `/${command.command.agent}`;[39m
+[31m+ }[39m
+[31m+ function commandsIn(body) {[39m
+[31m+   const found = [];[39m
+[31m+   if (!body)[39m
+[31m+     return found;[39m
+[31m+   for (const rawLine of body.split(`[39m
+[31m+ `)) {[39m
+[31m+     const parsed = parseCommandLine(rawLine);[39m
+[31m+     if (parsed !== undefined)[39m
+[31m+       found.push({ line: rawLine.trim(), command: parsed });[39m
+[31m+   }[39m
+[31m+   return found;[39m
+[31m+ }[39m
+[31m+ function parseCommandLine(rawLine) {[39m
+[31m+   const line = rawLine.trim();[39m
+[31m+   const bangMatch = CONTROL_RE.exec(line);[39m
+[31m+   if (bangMatch && isControlCommand(bangMatch[1])) {[39m
+[31m+     return readControl(bangMatch[1], bangMatch[2]);[39m
+[31m+   }[39m
+[31m+   const commandMatch = COMMAND_RE.exec(line);[39m
+[31m+   if (commandMatch) {[39m
+[31m+     const name = commandMatch[1];[39m
+[31m+     const modifier = commandMatch[2]?.trim() ?? "";[39m
+[31m+     if (!modifier)[39m
+[31m+       return { ...NOTHING, agent: name };[39m
+[31m+     if (modifier === "recover")[39m
+[31m+       return { ...NOTHING, agent: name, sessionMode: "recover" };[39m
+[31m+     return {[39m
+[31m+       ...NOTHING,[39m
+[31m+       error: `Unknown command syntax: '/${name} ${modifier}'. Put instructions on the lines after '/${name}', or use '/${name} recover'.`[39m
+[31m+     };[39m
+[31m+   }[39m
+[31m+   const dispatchMatch = DISPATCH_RE.exec(line);[39m
+[31m+   if (dispatchMatch)[39m
+[31m+     return { ...NOTHING, agent: dispatchMatch[1] };[39m
+[31m+   return;[39m
+[31m+ }[39m
+[31m+ function readControl(name, modifier) {[39m
+[31m+   if (!modifier)[39m
+[31m+     return { ...NOTHING, control: name };[39m
+[31m+   return {[39m
+[31m+     ...NOTHING,[39m
+[31m+     error: `'${controlLabel(name)}' takes nothing after it. To resume with an instruction, use '/<agent>' and put the instruction on the following lines.`[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ var FENCED_NAME_RE = new RegExp("^`\\/(" + AGENT_NAME_PATTERN + ")`(.*)$");[39m
+[31m+[39m
+[31m+ // src/adapters/runner/agent-definitions.ts[39m
+[31m+ import { readdirSync, readFileSync as readFileSync3 } from "fs";[39m
+[31m+[39m
+[31m+ // src/shared/tool-output.ts[39m
+[31m+ var TOOL_OUTPUT_BUDGET = 8000;[39m
+[31m+ var TOOL_OUTPUT_BACKSTOP = TOOL_OUTPUT_BUDGET * 2;[39m
+[31m+ var PER_ITEM_BUDGET = Math.floor(TOOL_OUTPUT_BUDGET / 5);[39m
+[31m+[39m
+[31m+ // src/domain/machinery/delegates.ts[39m
+[31m+ var FILES_PROGRAM_TOOLS = ["read", "grep", "glob", "edit", "write", "list"];[39m
+[31m+ var FILES_READONLY_PROGRAM_TOOLS = ["read", "grep", "glob", "list"];[39m
+[31m+ var SHELL_PROGRAM_TOOLS = ["bash"];[39m
+[31m+ var EXACT_DELEGATE_TOOL_SETS = [[39m
+[31m+   {[39m
+[31m+     delegate: "delegate",[39m
+[31m+     servers: [[39m
+[31m+       { server: "files", provides: FILES_PROGRAM_TOOLS },[39m
+[31m+       { server: "shell", provides: SHELL_PROGRAM_TOOLS }[39m
+[31m+     ],[39m
+[31m+     promise: "The writing sub-run holds the whole file surface and a shell \u2014 the description its caller " + "chooses it by promises reading, searching and changing files and one command to answer a " + "question, and its caller commits whatever the sub-run changes."[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     delegate: "delegate_large",[39m
+[31m+     servers: [[39m
+[31m+       { server: "files", provides: FILES_PROGRAM_TOOLS },[39m
+[31m+       { server: "shell", provides: SHELL_PROGRAM_TOOLS }[39m
+[31m+     ],[39m
+[31m+     promise: "The paid writing sub-run holds the same surface as the free one: the tier is a property of " + "the model, not of the tools, and a task the free tier could not finish is not a smaller task."[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     delegate: "delegate_readonly",[39m
+[31m+     servers: [{ server: "files_readonly", provides: FILES_READONLY_PROGRAM_TOOLS }],[39m
+[31m+     promise: "The read-only sub-run holds the four reading tools and nothing that writes. The mode its " + "tools file passes is the whole of what makes the delegate safe to hand to an agent that " + "must not change the tree, and the tools arrive under their bare names because the " + 'description promises its caller "its own `grep`, `glob` and `read`".'[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     delegate: "delegate_readonly_large",[39m
+[31m+     servers: [{ server: "files_readonly", provides: FILES_READONLY_PROGRAM_TOOLS }],[39m
+[31m+     promise: "The paid read-only sub-run holds the same four reading tools as the free one, for the same " + "reason: nothing in this tier may write, whoever is paying for the reading."[39m
+[31m+   }[39m
+[31m+ ];[39m
+[31m+[39m
+[31m+ // src/domain/machinery/machinery-layout.ts[39m
+[31m+ var USER_ROOT = ".github/atomaton";[39m
+[31m+ var RUNTIME_ROOT = ".github/atomaton-runtime";[39m
+[31m+ var CONFIG_FILE = `${USER_ROOT}/config.yaml`;[39m
+[31m+ var MODELS_FILE = `${USER_ROOT}/models.yaml`;[39m
+[31m+ var AGENT_DEFINITIONS_DIR = `${USER_ROOT}/agent-definitions`;[39m
+[31m+ var PROMPT_TEMPLATE = `${USER_ROOT}/prompt-template.md`;[39m
+[31m+ var SKILLS_DIR = `${USER_ROOT}/skills`;[39m
+[31m+ var USER_README = `${USER_ROOT}/README.md`;[39m
+[31m+ var TOOLS_DIR = `${RUNTIME_ROOT}/tools`;[39m
+[31m+ var DEFAULTS_FILE = `${RUNTIME_ROOT}/defaults.yaml`;[39m
+[31m+ var DELEGATES_DIR = `${USER_ROOT}/delegates`;[39m
+[31m+ var DELEGATES_FILE = `${DELEGATES_DIR}/delegates.yaml`;[39m
+[31m+ var TOOL_HOOKS_DIR = `${TOOLS_DIR}/hooks`;[39m
+[31m+ var TOOL_PACKAGES_FILE = `${TOOLS_DIR}/packages.json`;[39m
+[31m+ var RULESETS_DIR = `${USER_ROOT}/rulesets`;[39m
+[31m+ var SCRIPTS_DIR = `${RUNTIME_ROOT}/scripts`;[39m
+[31m+ var LOCAL_SCRIPTS_DIR = `${RUNTIME_ROOT}/local-scripts`;[39m
+[31m+ var RELEASE_VERIFY_ENTRY = `${SCRIPTS_DIR}/validate-deliverable.ts`;[39m
+[31m+ var CONFIG_DECLARATION = `${RUNTIME_ROOT}/config-declaration.json`;[39m
+[31m+ var MACHINERY_ROOT_VAR = "ATOMATON_MACHINERY_ROOT";[39m
+[31m+[39m
+[31m+ // src/adapters/runner/machinery.ts[39m
+[31m+ function machineryRoot() {[39m
+[31m+   return process.env[MACHINERY_ROOT_VAR]?.trim() || undefined;[39m
+[31m+ }[39m
+[31m+ function machineryPath(relative) {[39m
+[31m+   const root = machineryRoot();[39m
+[31m+   return root ? `${root}/${relative}` : relative;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/runner/agent-definitions.ts[39m
+[31m+ function agentDefinitionsDir() {[39m
+[31m+   return machineryPath(AGENT_DEFINITIONS_DIR);[39m
+[31m+ }[39m
+[31m+ function agentResolver(defDir = agentDefinitionsDir()) {[39m
+[31m+   return resolver(() => definedAgents(defDir));[39m
+[31m+ }[39m
+[31m+ function definedAgents(defDir = agentDefinitionsDir()) {[39m
+[31m+   try {[39m
+[31m+     return readdirSync(defDir, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".md")).map((entry) => entry.name.slice(0, -".md".length)).sort();[39m
+[31m+   } catch {[39m
+[31m+     return [];[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/author-membership.ts[39m
+[31m+ var WRITE_PERMISSIONS = ["admin", "write"];[39m
+[31m+ function permissionAllowsWrite(permission) {[39m
+[31m+   if (typeof permission !== "string")[39m
+[31m+     return false;[39m
+[31m+   return WRITE_PERMISSIONS.includes(permission.trim().toLowerCase());[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/author-can-write.ts[39m
+[31m+ var LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\[bot\])?$/;[39m
+[31m+ var answered = new Map;[39m
+[31m+ function authorCanWrite(repo, login) {[39m
+[31m+   if (!repo || !login || !LOGIN.test(login))[39m
+[31m+     return false;[39m
+[31m+   const key = `${repo}/${login.toLowerCase()}`;[39m
+[31m+   const known = answered.get(key);[39m
+[31m+   if (known !== undefined)[39m
+[31m+     return known;[39m
+[31m+   const { code, stdout, stderr } = ghRead("api", `repos/${repo}/collaborators/${login}/permission`, "--jq", ".permission");[39m
+[31m+   if (code !== 0) {[39m
+[31m+     if (/HTTP 404/.test(`${stderr}[39m
+[31m+ ${stdout}`))[39m
+[31m+       answered.set(key, false);[39m
+[31m+     return false;[39m
+[31m+   }[39m
+[31m+   const can = permissionAllowsWrite(stdout);[39m
+[31m+   answered.set(key, can);[39m
+[31m+   return can;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/request-fields.ts[39m
+[31m+ function commandNamedBy(body) {[39m
+[31m+   const named = parseCommentCommand(proseOnly(body)).agent;[39m
+[31m+   const agent = acceptedAddressee(agentResolver()(named));[39m
+[31m+   return agent === undefined ? undefined : addresseeName(agent);[39m
+[31m+ }[39m
+[31m+ function requestFieldsOf(body, author = { isHuman: false }, repo = process.env.GITHUB_REPOSITORY ?? "") {[39m
+[31m+   if (author.isHuman) {[39m
+[31m+     const command = commandNamedBy(body);[39m
+[31m+     return command !== undefined && authorCanWrite(repo, author.login) ? { command } : {};[39m
+[31m+   }[39m
+[31m+   const agent = AGENT_TAG.readProse(body);[39m
+[31m+   const next = NEXT_TAG.readProse(body);[39m
+[31m+   const ended = ENDED_TAG.readProse(body);[39m
+[31m+   const nextOnRed = NEXT_ON_RED_TAG.readProse(body);[39m
+[31m+   const dispatches = DISPATCHES_TAG.readProse(body);[39m
+[31m+   const took = TOOK_TAG.readProse(body);[39m
+[31m+   const frozenCommand = FROZEN_COMMAND_TAG.readProse(body);[39m
+[31m+   const hold = HOLD_TAG.readProse(body);[39m
+[31m+   const handover = HANDOVER_TAG.readProse(body);[39m
+[31m+   const review = hold?.head !== undefined && hold.next !== undefined ? { verb: "waiting", answers: 0, to: "agent", checksSha: hold.head } : undefined;[39m
+[31m+   const sender = agent ?? hold?.from;[39m
+[31m+   const addressee = next ?? hold?.next;[39m
+[31m+   return {[39m
+[31m+     ...sender === undefined ? {} : { agent: sender },[39m
+[31m+     ...addressee === undefined ? {} : { next: addressee },[39m
+[31m+     ...nextOnRed === undefined ? {} : { nextOnRed },[39m
+[31m+     ...ended !== undefined ? {[39m
+[31m+       ended: {[39m
+[31m+         verb: ended.verb,[39m
+[31m+         answers: ended.answers,[39m
+[31m+         ...ended.to === undefined ? {} : { to: ended.to },[39m
+[31m+         ...ended.checksSha === undefined ? {} : { checksSha: ended.checksSha }[39m
+[31m+       }[39m
+[31m+     } : review === undefined ? {} : { ended: review },[39m
+[31m+     ...DISPATCH_TAG.readProse(body) === undefined ? {} : { dispatches: true },[39m
+[31m+     ...dispatches?.kind === "comment" ? { dispatchedFor: dispatches.id } : {},[39m
+[31m+     ...took === undefined ? {} : { tookAsk: took.ask },[39m
+[31m+     ...frozenCommand === undefined ? {} : { frozenCommand },[39m
+[31m+     ...handover === undefined ? {} : { wrappedAsk: handover.ask }[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/delivery/runner-health.ts[39m
+[31m+ var QUEUED_ALERT_MINUTES = 15;[39m
+[31m+[39m
+[31m+ // src/domain/work/run-title.ts[39m
+[31m+ function parseRunTitle(displayTitle) {[39m
+[31m+   const match = /^(?:(\S+) on )?#(\d+)(?: \[([a-z-]+)\])?$/.exec((displayTitle ?? "").trim());[39m
+[31m+   if (!match)[39m
+[31m+     return;[39m
+[31m+   const number = Number(match[2]);[39m
+[31m+   if (!Number.isInteger(number) || number <= 0)[39m
+[31m+     return;[39m
+[31m+   const suffix = match[3];[39m
+[31m+   if (suffix === undefined)[39m
+[31m+     return { agent: match[1], number, kind: "turn" };[39m
+[31m+   if (suffix === "manual-comment" && match[1] === undefined) {[39m
+[31m+     return { agent: undefined, number, kind: "manual-comment" };[39m
+[31m+   }[39m
+[31m+   return;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/patrol-restart.ts[39m
+[31m+ var PATROL_STALL_MS = 6 * 3600000;[39m
+[31m+[39m
+[31m+ // src/domain/delivery/shipped-workflows.ts[39m
+[31m+ function dispatchableWorkflow(name) {[39m
+[31m+   const trimmed = name.trim();[39m
+[31m+   if (!trimmed) {[39m
+[31m+     throw new Error("a workflow can only be dispatched by a name, and this one is empty");[39m
+[31m+   }[39m
+[31m+   return trimmed;[39m
+[31m+ }[39m
+[31m+ var DEFAULT_CI_WORKFLOW = dispatchableWorkflow("atomaton-check.yml");[39m
+[31m+ var DEFAULT_CD_WORKFLOW = dispatchableWorkflow("atomaton-deploy.yml");[39m
+[31m+ var RUNNER_WORKFLOW = dispatchableWorkflow("atomaton-runner.yml");[39m
+[31m+ var PR_VALIDATION_WORKFLOW = dispatchableWorkflow("atomaton-validate-pr.yml");[39m
+[31m+ var ISSUE_CLOSED_WORKFLOW = dispatchableWorkflow("atomaton-sub-issue-closed.yml");[39m
+[31m+ var MERGE_QUEUE_WORKFLOW = dispatchableWorkflow("atomaton-merge-queue.yml");[39m
+[31m+ var UPDATE_WORKFLOW = dispatchableWorkflow("atomaton-update.yml");[39m
+[31m+[39m
+[31m+ // src/adapters/github/run-status.ts[39m
+[31m+ var FINISHED_STATUS = "completed";[39m
+[31m+ function runFinished(status) {[39m
+[31m+   return status === FINISHED_STATUS;[39m
+[31m+ }[39m
+[31m+ function readRunState(repo, runId) {[39m
+[31m+   const read = ghRead("api", `repos/${repo}/actions/runs/${runId}`);[39m
+[31m+   if (read.code !== 0) {[39m
+[31m+     const why = (read.stderr || read.stdout || `gh exited ${read.code}`).trim().split(`[39m
+[31m+ `)[0] ?? "";[39m
+[31m+     return { read: false, status: "", conclusion: "", createdAt: "", why };[39m
+[31m+   }[39m
+[31m+   let body;[39m
+[31m+   try {[39m
+[31m+     body = JSON.parse(read.stdout || "{}");[39m
+[31m+   } catch {[39m
+[31m+     return { read: false, status: "", conclusion: "", createdAt: "", why: "the run read did not answer JSON" };[39m
+[31m+   }[39m
+[31m+   const status = typeof body.status === "string" ? body.status.trim() : "";[39m
+[31m+   if (status === "")[39m
+[31m+     return { read: false, status: "", conclusion: "", createdAt: "", why: "the run read returned no status" };[39m
+[31m+   const conclusion = typeof body.conclusion === "string" ? body.conclusion.trim() : "";[39m
+[31m+   const createdAt = typeof body.created_at === "string" ? body.created_at.trim() : "";[39m
+[31m+   const startedAt = typeof body.run_started_at === "string" ? body.run_started_at.trim() : undefined;[39m
+[31m+   return { read: true, status, conclusion, createdAt, startedAt, why: "" };[39m
+[31m+ }[39m
+[31m+ function runHasJobs(repo, runId) {[39m
+[31m+   const read = ghRead("api", `repos/${repo}/actions/runs/${runId}/jobs?per_page=1`);[39m
+[31m+   if (read.code !== 0) {[39m
+[31m+     const why = (read.stderr || read.stdout || `gh exited ${read.code}`).trim().split(`[39m
+[31m+ `)[0] ?? "";[39m
+[31m+     return { read: false, why };[39m
+[31m+   }[39m
+[31m+   let body;[39m
+[31m+   try {[39m
+[31m+     body = JSON.parse(read.stdout || "{}");[39m
+[31m+   } catch {[39m
+[31m+     return { read: false, why: "the jobs read did not answer JSON" };[39m
+[31m+   }[39m
+[31m+   const count = body.total_count;[39m
+[31m+   if (typeof count !== "number" || !Number.isInteger(count) || count < 0) {[39m
+[31m+     return { read: false, why: "the jobs read returned no total_count" };[39m
+[31m+   }[39m
+[31m+   return { read: true, hasJobs: count > 0 };[39m
+[31m+ }[39m
+[31m+ var NO_VERDICT_CONCLUSIONS = new Set(["cancelled", "startup_failure"]);[39m
+[31m+ function judgeRun(run, jobs, nowMs = Date.now(), queuedMinutes = QUEUED_ALERT_MINUTES) {[39m
+[31m+   if (runFinished(run.status)) {[39m
+[31m+     return { kind: "dead", why: run.conclusion || "completed", stranded: NO_VERDICT_CONCLUSIONS.has(run.conclusion) };[39m
+[31m+   }[39m
+[31m+   if (run.status !== "queued")[39m
+[31m+     return { kind: "alive" };[39m
+[31m+   const created = Date.parse(run.createdAt);[39m
+[31m+   if (Number.isNaN(created))[39m
+[31m+     return { kind: "unknown", why: "the run carries no readable creation time" };[39m
+[31m+   if (queuedMinutes > 0 && (nowMs - created) / 60000 < queuedMinutes)[39m
+[31m+     return { kind: "alive" };[39m
+[31m+   const read = jobs();[39m
+[31m+   if (!read.read)[39m
+[31m+     return { kind: "unknown", why: `the jobs could not be read: ${read.why}` };[39m
+[31m+   return read.hasJobs ? { kind: "alive" } : { kind: "dead", why: `queued ${queuedMinutes}+ minutes with no jobs`, stranded: true };[39m
+[31m+ }[39m
+[31m+ var VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";[39m
+[31m+ function askingRunId() {[39m
+[31m+   const parsed = Number((process.env.GITHUB_RUN_ID ?? "").trim());[39m
+[31m+   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/outcome.ts[39m
+[31m+ function issueOutcome(reason) {[39m
+[31m+   const said = (reason ?? "").toLowerCase();[39m
+[31m+   return said === "not_planned" || said === "duplicate" ? "abandoned" : "done";[39m
+[31m+ }[39m
+[31m+ function pullRequestOutcome(merged) {[39m
+[31m+   return merged ? "done" : "abandoned";[39m
+[31m+ }[39m
+[31m+ function saysOpen(state) {[39m
+[31m+   return (state ?? "").toLowerCase() === "open";[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/target-state.ts[39m
+[31m+ function readTargetState(number, repo) {[39m
+[31m+   const path = repo ? `repos/${repo}/issues/${number}` : `repos/{owner}/{repo}/issues/${number}`;[39m
+[31m+   const { code, stdout, stderr } = ghRead("api", path);[39m
+[31m+   if (code !== 0) {[39m
+[31m+     return { known: false, why: (stderr || stdout || `gh exited ${code}`).trim().split(`[39m
+[31m+ `)[0] ?? "" };[39m
+[31m+   }[39m
+[31m+   let parsed;[39m
+[31m+   try {[39m
+[31m+     parsed = JSON.parse(stdout);[39m
+[31m+   } catch {[39m
+[31m+     return { known: false, why: "the response was not JSON" };[39m
+[31m+   }[39m
+[31m+   const isPr = parsed.pull_request !== undefined;[39m
+[31m+   const kind = isPr ? "pr" : "issue";[39m
+[31m+   const labels = (parsed.labels ?? []).map((label) => label.name ?? "").filter((name) => name !== "");[39m
+[31m+   if (parsed.state === "open")[39m
+[31m+     return { known: true, kind, state: "open", labels };[39m
+[31m+   if (parsed.state === "closed") {[39m
+[31m+     return {[39m
+[31m+       known: true,[39m
+[31m+       kind,[39m
+[31m+       state: isPr ? pullRequestOutcome(Boolean(parsed.pull_request?.merged_at)) : issueOutcome(parsed.state_reason),[39m
+[31m+       labels[39m
+[31m+     };[39m
+[31m+   }[39m
+[31m+   return { known: false, why: `unrecognised state ${JSON.stringify(parsed.state ?? null)}` };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/awaited-issues.ts[39m
+[31m+ function readWaits(repo, number, list = listComments) {[39m
+[31m+   const awaited = new Set;[39m
+[31m+   const unreported = new Set;[39m
+[31m+   let claimed = false;[39m
+[31m+   const resumed = new Set;[39m
+[31m+   for (const { body = "", user } of list(repo, number)) {[39m
+[31m+     if (actorOfUserType(user?.type) === "person" || isQuotation(body))[39m
+[31m+       continue;[39m
+[31m+     const by = RESUMED_BY_TAG.readProse(body);[39m
+[31m+     if (by !== undefined) {[39m
+[31m+       resumed.add(by);[39m
+[31m+       unreported.clear();[39m
+[31m+     }[39m
+[31m+     if (TOOK_TAG.readProse(body) !== undefined) {[39m
+[31m+       claimed = true;[39m
+[31m+       for (const issue of resumed)[39m
+[31m+         awaited.delete(issue);[39m
+[31m+       resumed.clear();[39m
+[31m+     }[39m
+[31m+     const on = AWAITS_TAG.readProse(body);[39m
+[31m+     const ended = ENDED_TAG.readProse(body);[39m
+[31m+     if (on !== undefined || ended?.verb === "launched")[39m
+[31m+       claimed = false;[39m
+[31m+     if (on !== undefined) {[39m
+[31m+       awaited.add(on);[39m
+[31m+       unreported.add(on);[39m
+[31m+     } else if (ended === undefined || ended.verb === "launched" || ended.verb === "refused")[39m
+[31m+       continue;[39m
+[31m+     else if (ended.verb === "waiting" || ended.verb === "done" && ended.to === undefined && ended.run)[39m
+[31m+       claimed = false;[39m
+[31m+     else {[39m
+[31m+       awaited.clear();[39m
+[31m+       unreported.clear();[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+   return { awaited, unreported, claimed };[39m
+[31m+ }[39m
+[31m+ function awaitedOn(repo, number, list = listComments) {[39m
+[31m+   return [...readWaits(repo, number, list).awaited];[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/issue-links.ts[39m
+[31m+ function dedupeByNumber(...lists) {[39m
+[31m+   const seen = new Map;[39m
+[31m+   for (const list of lists)[39m
+[31m+     for (const item of list)[39m
+[31m+       if (!seen.has(item.number))[39m
+[31m+         seen.set(item.number, item);[39m
+[31m+   return [...seen.values()].sort((a, b) => a.number - b.number);[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/issue-links.ts[39m
+[31m+ var LINK_LIMIT = 50;[39m
+[31m+ var PR_FIELDS = "number title state merged mergedAt closedAt body";[39m
+[31m+ var openPrPage = (after = "") => `pullRequests(states:OPEN, first:100${after}) { pageInfo { hasNextPage endCursor } nodes { ${PR_FIELDS} } }`;[39m
+[31m+ var NEXT_OPEN_PRS = `[39m
+[31m+ query($owner:String!, $name:String!, $cursor:String!) {[39m
+[31m+   repository(owner:$owner, name:$name) { ${openPrPage(", after:$cursor")} }[39m
+[31m+ }`;[39m
+[31m+ var QUERY = `[39m
+[31m+ query($owner:String!, $name:String!, $number:Int!, $limit:Int!) {[39m
+[31m+   repository(owner:$owner, name:$name) {[39m
+[31m+     issueOrPullRequest(number:$number) {[39m
+[31m+       __typename[39m
+[31m+       ... on Issue {[39m
+[31m+         subIssues(first:$limit) { nodes { number } }[39m
+[31m+         closedByPullRequestsReferences(first:$limit, includeClosedPrs:true) {[39m
+[31m+           nodes { ${PR_FIELDS} }[39m
+[31m+         }[39m
+[31m+         timelineItems(last:$limit, itemTypes:[CROSS_REFERENCED_EVENT]) {[39m
+[31m+           nodes { ... on CrossReferencedEvent { source { ... on PullRequest { ${PR_FIELDS} } } } }[39m
+[31m+         }[39m
+[31m+       }[39m
+[31m+       ... on PullRequest {[39m
+[31m+         closingIssuesReferences(first:$limit) { nodes { number title state stateReason } }[39m
+[31m+       }[39m
+[31m+     }[39m
+[31m+     ${openPrPage()}[39m
+[31m+   }[39m
+[31m+ }`;[39m
+[31m+ function allOpenPrs(owner, name, first) {[39m
+[31m+   const nodes = [...first?.nodes ?? []];[39m
+[31m+   let pageInfo = first?.pageInfo;[39m
+[31m+   while (pageInfo?.hasNextPage) {[39m
+[31m+     const page = ghGraphqlRead(NEXT_OPEN_PRS, { owner, name, cursor: pageInfo.endCursor }).repository?.pullRequests;[39m
+[31m+     if (!page)[39m
+[31m+       throw new Error("a page of open pull requests came back empty");[39m
+[31m+     nodes.push(...page.nodes);[39m
+[31m+     pageInfo = page.pageInfo;[39m
+[31m+   }[39m
+[31m+   return nodes;[39m
+[31m+ }[39m
+[31m+ function normalise(node) {[39m
+[31m+   return {[39m
+[31m+     number: node.number,[39m
+[31m+     title: node.title,[39m
+[31m+     state: saysOpen(node.state) ? "open" : issueOutcome(node.stateReason)[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function asChild(node) {[39m
+[31m+   return {[39m
+[31m+     ...normalise(node.facts),[39m
+[31m+     labels: node.facts.labels,[39m
+[31m+     startedAt: node.startedAt,[39m
+[31m+     closedAt: node.facts.closedAt ?? undefined[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function asPr(node) {[39m
+[31m+   return {[39m
+[31m+     number: node.number,[39m
+[31m+     title: node.title,[39m
+[31m+     state: saysOpen(node.state) ? "open" : pullRequestOutcome(Boolean(node.merged)),[39m
+[31m+     mergedAt: node.mergedAt ?? undefined,[39m
+[31m+     closedAt: node.closedAt ?? undefined[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function issueLinks(repo, number) {[39m
+[31m+   const [owner, name] = repo.split("/");[39m
+[31m+   if (!owner || !name) {[39m
+[31m+     return { children: [], pullRequests: [], unavailable: `"${repo}" is not an owner/name repository` };[39m
+[31m+   }[39m
+[31m+   let issue = null;[39m
+[31m+   let openPrs = [];[39m
+[31m+   try {[39m
+[31m+     const repository = ghGraphqlRead(QUERY, { owner, name, number, limit: LINK_LIMIT }).repository;[39m
+[31m+     issue = repository?.issueOrPullRequest ?? null;[39m
+[31m+     if (issue?.__typename === "Issue")[39m
+[31m+       openPrs = allOpenPrs(owner, name, repository?.pullRequests);[39m
+[31m+   } catch (error) {[39m
+[31m+     const why = error.message;[39m
+[31m+     console.error(`[atomaton-github] WARN could not read links for #${number}: ${why}`);[39m
+[31m+     return { children: [], pullRequests: [], unavailable: `GitHub could not be reached: ${why}` };[39m
+[31m+   }[39m
+[31m+   if (!issue)[39m
+[31m+     return { children: [], pullRequests: [], unavailable: `#${number} was not found` };[39m
+[31m+   if (issue.__typename === "PullRequest") {[39m
+[31m+     const closes = issue.closingIssuesReferences?.nodes ?? [];[39m
+[31m+     return {[39m
+[31m+       kind: "pull_request",[39m
+[31m+       parent: closes[0] ? normalise(closes[0]) : undefined,[39m
+[31m+       children: [],[39m
+[31m+       pullRequests: [][39m
+[31m+     };[39m
+[31m+   }[39m
+[31m+   let replay;[39m
+[31m+   try {[39m
+[31m+     replay = replayLinks(repo, number, (issue.subIssues?.nodes ?? []).map((node) => node.number));[39m
+[31m+   } catch (error) {[39m
+[31m+     const why = error.message;[39m
+[31m+     console.error(`[atomaton-github] WARN could not replay the links of #${number}: ${why}`);[39m
+[31m+     return { children: [], pullRequests: [], unavailable: `the link history could not be read: ${why}` };[39m
+[31m+   }[39m
+[31m+   const declared = (issue.closedByPullRequestsReferences?.nodes ?? []).map(asPr);[39m
+[31m+   const tagged = [...(issue.timelineItems?.nodes ?? []).map((node) => node.source), ...openPrs].filter((source) => Boolean(source?.number) && PARENT_ISSUE_TAG.readProse(source?.body ?? "") === number).map(asPr);[39m
+[31m+   return {[39m
+[31m+     kind: "issue",[39m
+[31m+     parent: replay.parentHistory ? normalise(replay.parentHistory.facts) : undefined,[39m
+[31m+     children: replay.children.map(asChild),[39m
+[31m+     pullRequests: dedupeByNumber(declared, tagged)[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/delivery/declared-secrets.ts[39m
+[31m+ var RUN_CREDENTIALS = [[39m
+[31m+   "OPENAI_API_KEY",[39m
+[31m+   "OPENROUTER_API_KEY",[39m
+[31m+   "ORCAROUTER_API_KEY",[39m
+[31m+   "ANTHROPIC_API_KEY",[39m
+[31m+   "ATOMA_COPILOT_TOKEN",[39m
+[31m+   "CLAUDE_CODE_OAUTH_TOKEN",[39m
+[31m+   "ANTIGRAVITY_OAUTH_TOKEN_FILE",[39m
+[31m+   "ANTIGRAVITY_OAUTH_TOKEN_SESSION_FILE",[39m
+[31m+   "CODEX_API_KEY",[39m
+[31m+   "CODEX_AUTH_JSON",[39m
+[31m+   "GH_TOKEN"[39m
+[31m+ ];[39m
+[31m+ var AGENT_ENV_NAMES = [[39m
+[31m+   "HOME",[39m
+[31m+   "PATH",[39m
+[31m+   "AGENT",[39m
+[31m+   "ATOMATON_UNTRUSTED_USER",[39m
+[31m+   "ATOMATON_UNTRUSTED_BUN_CACHE",[39m
+[31m+   MACHINERY_ROOT_VAR,[39m
+[31m+   "GITHUB_REPOSITORY",[39m
+[31m+   "GITHUB_SERVER_URL",[39m
+[31m+   "BRANCH",[39m
+[31m+   "NUMBER",[39m
+[31m+   "NOTIFY",[39m
+[31m+   "TYPE",[39m
+[31m+   "ATOMATON_RELOAD_COUNT",[39m
+[31m+   "ATOMATON_OPS_LOG",[39m
+[31m+   "ATOMATON_GH_CALLS_FILE",[39m
+[31m+   "ATOMATON_RUN_DIR",[39m
+[31m+   "ATOMATON_RUN_URL",[39m
+[31m+   "ATOMATON_DISPATCHED_BY",[39m
+[31m+   "ATOMATON_ASK_ID",[39m
+[31m+   "GITHUB_RUN_ID",[39m
+[31m+   "MCP_TOOL_TIMEOUT",[39m
+[31m+   "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT",[39m
+[31m+   "XDG_CACHE_HOME",[39m
+[31m+   "XDG_CONFIG_HOME",[39m
+[31m+   "XDG_DATA_HOME",[39m
+[31m+   "BUN_INSTALL_CACHE_DIR",[39m
+[31m+   "npm_config_cache",[39m
+[31m+   "PIP_CACHE_DIR",[39m
+[31m+   "CARGO_HOME",[39m
+[31m+   "OPENAI_BASE_URL",[39m
+[31m+   "ATOMA_CLAUDE_BIN",[39m
+[31m+   "ATOMA_CLAUDE_ACP_BIN",[39m
+[31m+   "ATOMA_ANTIGRAVITY_BIN",[39m
+[31m+   "ATOMA_ANTIGRAVITY_EFFORT",[39m
+[31m+   "ATOMA_CODEX_BIN",[39m
+[31m+   "ATOMA_CODEX_ACP_BIN"[39m
+[31m+ ];[39m
+[31m+ var RUN_STEP_NAMES = [[39m
+[31m+   "OPENROUTER_BASE_URL",[39m
+[31m+   "ORCAROUTER_BASE_URL",[39m
+[31m+   "ANTHROPIC_BASE_URL",[39m
+[31m+   "COPILOT_BASE_URL",[39m
+[31m+   "ATOMA_PROVIDER",[39m
+[31m+   "OPENAI_BASE_URL_IN",[39m
+[31m+   "ATOMA_CLAUDE_BIN_IN",[39m
+[31m+   "ATOMA_CLAUDE_ACP_BIN_IN",[39m
+[31m+   "ATOMA_ANTIGRAVITY_BIN_IN",[39m
+[31m+   "ATOMA_ANTIGRAVITY_EFFORT_IN",[39m
+[31m+   "ATOMA_CODEX_BIN_IN",[39m
+[31m+   "ATOMA_CODEX_ACP_BIN_IN"[39m
+[31m+ ];[39m
+[31m+ var TOOL_SECRETS = {[39m
+[31m+   field: "tools.secrets",[39m
+[31m+   reserved: new Set([...RUN_CREDENTIALS, ...AGENT_ENV_NAMES, ...RUN_STEP_NAMES])[39m
+[31m+ };[39m
+[31m+ var JOB_ENV = ["ATOMATON_COMMANDS", "GH_TOKEN"];[39m
+[31m+ var PR_TREE_VAR = "ATOMATON_PR_TREE";[39m
+[31m+ var CHECK_JOB_RESERVED = new Set([...JOB_ENV, MACHINERY_ROOT_VAR, PR_TREE_VAR]);[39m
+[31m+ var DEPLOY_JOB_RESERVED = new Set([...JOB_ENV, "ATOMATON_DEPLOY_TARGET"]);[39m
+[31m+[39m
+[31m+ // src/domain/delivery/wave-plan.ts[39m
+[31m+ var WAVE_SLOTS = [1, 2, 3, 4, 5];[39m
+[31m+ var WAVE_LIMIT = WAVE_SLOTS.length;[39m
+[31m+ var DEFAULT_CHECK_TIMEOUT_MINUTES = 30;[39m
+[31m+ var DEFAULT_DEPLOY_TIMEOUT_MINUTES = 60;[39m
+[31m+ var WAVE_QUEUE_MINUTES = 15;[39m
+[31m+ var DEFAULT_CHECK_WAIT_MINUTES = DEFAULT_CHECK_TIMEOUT_MINUTES + WAVE_QUEUE_MINUTES;[39m
+[31m+[39m
+[31m+ // src/domain/delivery/declared-jobs.ts[39m
+[31m+ var DECLARED_JOB_KEYS = [[39m
+[31m+   "name",[39m
+[31m+   "runs_on",[39m
+[31m+   "commands",[39m
+[31m+   "secrets",[39m
+[31m+   "wave",[39m
+[31m+   "timeout_minutes"[39m
+[31m+ ];[39m
+[31m+[39m
+[31m+ // src/domain/delivery/environment-extras.ts[39m
+[31m+ function readStrings(raw) {[39m
+[31m+   if (raw === undefined || raw === null)[39m
+[31m+     return [];[39m
+[31m+   if (!Array.isArray(raw) || raw.some((item) => typeof item !== "string" || item.trim() === ""))[39m
+[31m+     return null;[39m
+[31m+   return raw.map((item) => item.trim());[39m
+[31m+ }[39m
+[31m+ function resolveExtrasNames(raw, where, problems) {[39m
+[31m+   if (raw === undefined || raw === null)[39m
+[31m+     return [];[39m
+[31m+   const names = readStrings(raw);[39m
+[31m+   if (names === null) {[39m
+[31m+     problems.push(`${where}: \`extras\` must be an array of extras names.`);[39m
+[31m+     return null;[39m
+[31m+   }[39m
+[31m+   return [...new Set(names)];[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/delivery/check-jobs.ts[39m
+[31m+ var CHECKS = {[39m
+[31m+   where: "checks.jobs",[39m
+[31m+   secrets: CHECK_JOB_RESERVED,[39m
+[31m+   defaultTimeoutMinutes: DEFAULT_CHECK_TIMEOUT_MINUTES,[39m
+[31m+   waitedFor: true,[39m
+[31m+   extra: {[39m
+[31m+     keys: ["extras"],[39m
+[31m+     read: (entry, where, problems) => {[39m
+[31m+       const extras = resolveExtrasNames(entry.extras, where, problems);[39m
+[31m+       return extras === null ? null : { extras };[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+ };[39m
+[31m+ var NO_CHECKS = "This check verified nothing: `checks.jobs` in .github/atomaton/config.yaml is empty, " + "so a pull request satisfying it has not been tested. Add the commands that check this project, " + "or point `checks.your_workflow` at a workflow of your own.";[39m
+[31m+[39m
+[31m+ // src/domain/work/label-names.ts[39m
+[31m+ var DEFAULT_LABELS = {[39m
+[31m+   in_progress: "atomaton/in-progress",[39m
+[31m+   waiting_for_person: "atomaton/waiting-for-person",[39m
+[31m+   waiting_for_retry: "atomaton/waiting-for-retry",[39m
+[31m+   sub_issue: "atomaton/sub-issue",[39m
+[31m+   launched: "atomaton/launched"[39m
+[31m+ };[39m
+[31m+[39m
+[31m+ // src/domain/work/filed-issue.ts[39m
+[31m+ var AGENT_ISSUE_OFF = "off";[39m
+[31m+[39m
+[31m+ // src/domain/delivery/merge-gates.ts[39m
+[31m+ var CONDITION_KEYS = [[39m
+[31m+   "files_added",[39m
+[31m+   "files_removed",[39m
+[31m+   "files_modified",[39m
+[31m+   "files_changed",[39m
+[31m+   "labels",[39m
+[31m+   "title_matches"[39m
+[31m+ ];[39m
+[31m+ var GATE_KEYS = ["reason", "when"];[39m
+[31m+[39m
+[31m+ // src/domain/delivery/deploy-jobs.ts[39m
+[31m+ function refPatternProblem(pattern) {[39m
+[31m+   const body = pattern.endsWith("*") ? pattern.slice(0, -1) : pattern;[39m
+[31m+   if (body.includes("*")) {[39m
+[31m+     return `"${pattern}" uses a '*' somewhere other than the end, which this matcher cannot honour, ` + 'so it would match nothing. Write a literal ref, or a prefix followed by "*" \u2014 e.g. "v*".';[39m
+[31m+   }[39m
+[31m+   if (/[?[\]{}]/.test(body)) {[39m
+[31m+     return `"${pattern}" uses a glob character this matcher cannot honour, so it would match nothing. ` + 'Write a literal ref, or a prefix followed by "*".';[39m
+[31m+   }[39m
+[31m+   return "";[39m
+[31m+ }[39m
+[31m+ function readPatterns(raw, key, required, where, problems) {[39m
+[31m+   const list = raw ?? [];[39m
+[31m+   if (!Array.isArray(list) || list.some((p) => typeof p !== "string" || p.trim() === "")) {[39m
+[31m+     problems.push(`${where}: \`${key}\` must be an array of non-empty patterns.`);[39m
+[31m+     return null;[39m
+[31m+   }[39m
+[31m+   const patterns = list.map((p) => p.trim());[39m
+[31m+   const bad = patterns.map(refPatternProblem).find((problem) => problem !== "");[39m
+[31m+   if (bad) {[39m
+[31m+     problems.push(`${where}: ${bad}`);[39m
+[31m+     return null;[39m
+[31m+   }[39m
+[31m+   if (required && patterns.length === 0) {[39m
+[31m+     problems.push(`${where}: \`${key}\` needs at least one pattern \u2014 e.g. ["v*"].`);[39m
+[31m+     return null;[39m
+[31m+   }[39m
+[31m+   return patterns;[39m
+[31m+ }[39m
+[31m+ function refsFrom(keys) {[39m
+[31m+   const owned = [...keys.tags ? ["tags"] : [], ...keys.branches ? ["branches"] : []];[39m
+[31m+   return {[39m
+[31m+     keys: owned,[39m
+[31m+     read: (entry, where, problems) => {[39m
+[31m+       const tags = keys.tags ? readPatterns(entry.tags, "tags", true, where, problems) : [];[39m
+[31m+       const branches = keys.branches ? readPatterns(entry.branches, "branches", false, where, problems) : [];[39m
+[31m+       return tags === null || branches === null ? null : { tags, branches };[39m
+[31m+     }[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ var DEPLOY_ARMS = {[39m
+[31m+   merge: {[39m
+[31m+     key: "on_merge",[39m
+[31m+     rules: {[39m
+[31m+       where: "deploy.on_merge",[39m
+[31m+       secrets: DEPLOY_JOB_RESERVED,[39m
+[31m+       defaultTimeoutMinutes: DEFAULT_DEPLOY_TIMEOUT_MINUTES,[39m
+[31m+       extra: refsFrom({ branches: true })[39m
+[31m+     }[39m
+[31m+   },[39m
+[31m+   tag: {[39m
+[31m+     key: "on_tag",[39m
+[31m+     rules: {[39m
+[31m+       where: "deploy.on_tag",[39m
+[31m+       secrets: DEPLOY_JOB_RESERVED,[39m
+[31m+       defaultTimeoutMinutes: DEFAULT_DEPLOY_TIMEOUT_MINUTES,[39m
+[31m+       extra: refsFrom({ branches: true, tags: true })[39m
+[31m+     }[39m
+[31m+   },[39m
+[31m+   demand: {[39m
+[31m+     key: "on_demand",[39m
+[31m+     rules: {[39m
+[31m+       where: "deploy.on_demand",[39m
+[31m+       secrets: DEPLOY_JOB_RESERVED,[39m
+[31m+       defaultTimeoutMinutes: DEFAULT_DEPLOY_TIMEOUT_MINUTES,[39m
+[31m+       extra: { keys: [], read: () => ({ branches: [], tags: [] }) }[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+ };[39m
+[31m+ var TRIGGERS = Object.keys(DEPLOY_ARMS);[39m
+[31m+[39m
+[31m+ // src/domain/delivery/declared-config.ts[39m
+[31m+ var NEW_RELEASE_MODES = ["issue", "pr"];[39m
+[31m+ var NEW_RELEASE_SCOPES = ["all", "marked"];[39m
+[31m+ var MERGE_POLICIES = ["auto", "manual"];[39m
+[31m+ var PATROL_MODES = ["on", "off"];[39m
+[31m+ var CHAIN_LABELS = Object.keys(DEFAULT_LABELS);[39m
+[31m+[39m
+[31m+ // src/domain/delivery/deliverable-integrity.ts[39m
+[31m+ var REQUIRED_AGENT_KEYS = [[39m
+[31m+   { key: "on_config_finding" },[39m
+[31m+   { key: "on_agent_issue", also: AGENT_ISSUE_OFF }[39m
+[31m+ ];[39m
+[31m+ var CONFIG_SCHEMA = {[39m
+[31m+   children: {[39m
+[31m+     base_branch: null,[39m
+[31m+     environment: { children: { system_commands: null, setup_commands: null, extras: null, max_reloads: null } },[39m
+[31m+     checks: {[39m
+[31m+       children: {[39m
+[31m+         jobs: null,[39m
+[31m+         your_workflow: null[39m
+[31m+       }[39m
+[31m+     },[39m
+[31m+     deploy: {[39m
+[31m+       children: {[39m
+[31m+         on_merge: null,[39m
+[31m+         on_tag: null,[39m
+[31m+         on_demand: null,[39m
+[31m+         your_workflow: null[39m
+[31m+       }[39m
+[31m+     },[39m
+[31m+     merge: { children: { policy: null, governed_paths: null, gates: null } },[39m
+[31m+     update: { children: { on_new_release: null, detection_scope: null } },[39m
+[31m+     chain: {[39m
+[31m+       children: {[39m
+[31m+         labels: { children: Object.fromEntries(CHAIN_LABELS.map((name) => [name, null])), anyName: null }[39m
+[31m+       }[39m
+[31m+     },[39m
+[31m+     patrol: { children: { mode: null } },[39m
+[31m+     api_quota: { children: { defer_below: null } },[39m
+[31m+     agents: { children: { on_config_finding: null, on_agent_issue: null } },[39m
+[31m+     tools: {[39m
+[31m+       children: {[39m
+[31m+         secrets: null,[39m
+[31m+         watch: { anyName: null },[39m
+[31m+         servers: { anyName: { anyName: null } },[39m
+[31m+         packages: { children: { npm: null, bun: null, pip: null } }[39m
+[31m+       }[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+ };[39m
+[31m+ var RETIRED_CONFIG_KEYS = ["chain.after_runs_without_change"];[39m
+[31m+ function publishedSchema() {[39m
+[31m+   const schema = structuredClone(CONFIG_SCHEMA);[39m
+[31m+   for (const path of RETIRED_CONFIG_KEYS) {[39m
+[31m+     const names = path.split(".");[39m
+[31m+     const leaf = names.pop();[39m
+[31m+     let section = schema;[39m
+[31m+     for (const name of names)[39m
+[31m+       section = section.children[name];[39m
+[31m+     section.children[leaf] = null;[39m
+[31m+   }[39m
+[31m+   return schema;[39m
+[31m+ }[39m
+[31m+ function jobKeys(rules) {[39m
+[31m+   return [...DECLARED_JOB_KEYS, ...rules.extra?.keys ?? []];[39m
+[31m+ }[39m
+[31m+ function alternativeSections(schema) {[39m
+[31m+   const sections = [];[39m
+[31m+   for (const [section, level] of Object.entries(schema.children ?? {})) {[39m
+[31m+     const children = Object.keys(level?.children ?? {});[39m
+[31m+     if (!children.includes("your_workflow"))[39m
+[31m+       continue;[39m
+[31m+     sections.push({ section, lists: children.filter((key) => key !== "your_workflow") });[39m
+[31m+   }[39m
+[31m+   return sections;[39m
+[31m+ }[39m
+[31m+ function configDeclaration(version) {[39m
+[31m+   const values = [[39m
+[31m+     { path: "update.on_new_release", values: NEW_RELEASE_MODES, noun: "mode" },[39m
+[31m+     { path: "update.detection_scope", values: NEW_RELEASE_SCOPES, noun: "scope" },[39m
+[31m+     { path: "merge.policy", values: MERGE_POLICIES, noun: "policy" },[39m
+[31m+     { path: "patrol.mode", values: PATROL_MODES, noun: "mode" }[39m
+[31m+   ];[39m
+[31m+   return {[39m
+[31m+     ...version === undefined ? {} : { version },[39m
+[31m+     schema: publishedSchema(),[39m
+[31m+     values,[39m
+[31m+     requiredAgents: REQUIRED_AGENT_KEYS,[39m
+[31m+     alternatives: alternativeSections(CONFIG_SCHEMA),[39m
+[31m+     entryKeys: {[39m
+[31m+       checks: jobKeys(CHECKS),[39m
+[31m+       deploy: Object.fromEntries(Object.values(DEPLOY_ARMS).map((arm) => [arm.key, jobKeys(arm.rules)])),[39m
+[31m+       gates: { gate: GATE_KEYS, when: CONDITION_KEYS }[39m
+[31m+     }[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ var DEPLOYED_CONFIG_DECLARATION = configDeclaration();[39m
+[31m+[39m
+[31m+ // src/adapters/github/thread.ts[39m
+[31m+ function claimOf(body) {[39m
+[31m+   if (ENDED_TAG.readProse(body) !== undefined)[39m
+[31m+     return;[39m
+[31m+   return TOOK_TAG.readProse(body);[39m
+[31m+ }[39m
+[31m+ var readers = {[39m
+[31m+   request: requestFieldsOf,[39m
+[31m+   now: Date.now,[39m
+[31m+   ending: (body) => {[39m
+[31m+     const ended = ENDED_TAG.readProse(body)?.verb;[39m
+[31m+     if (ended === "handoff")[39m
+[31m+       return "handed-off";[39m
+[31m+     if (parksTurn(body))[39m
+[31m+       return "waiting";[39m
+[31m+     if (ended === "stopped" || ended === "limit" || ended === "done" || ended === "refused" || ended === "waiting")[39m
+[31m+       return "returned";[39m
+[31m+     return "";[39m
+[31m+   },[39m
+[31m+   requestedAgent: (body) => parseCommentCommand(proseOnly(body)).agent,[39m
+[31m+   isDispatchMarker: (body) => DISPATCH_TAG.hasProse(body),[39m
+[31m+   claim: claimOf,[39m
+[31m+   answeredAsk: (body) => {[39m
+[31m+     const answers = ENDED_TAG.readProse(body)?.answers;[39m
+[31m+     return answers !== undefined && answers > 0 ? answers : undefined;[39m
+[31m+   },[39m
+[31m+   supersededAsk: (body) => SUPERSEDE_TAG.readProse(body)?.supersede,[39m
+[31m+   endingAgent: (body) => AGENT_TAG.readProse(body) ?? "",[39m
+[31m+   wrappedUp: (body) => HANDOVER_TAG.readProse(body) !== undefined,[39m
+[31m+   dispatches: (body) => DISPATCHES_TAG.readProse(body),[39m
+[31m+   isMachineryHold: (body) => HOLD_TAG.hasProse(body),[39m
+[31m+   machineryHold: (body) => {[39m
+[31m+     const hold = HOLD_TAG.readProse(body);[39m
+[31m+     return hold?.ask !== undefined && hold.ask > 0 && hold.run !== undefined && hold.run > 0 ? { ask: hold.ask, run: hold.run } : undefined;[39m
+[31m+   }[39m
+[31m+ };[39m
+[31m+ var endingWalkReaders = {[39m
+[31m+   ending: readers.ending,[39m
+[31m+   quoted: isQuotation,[39m
+[31m+   claim: claimOf,[39m
+[31m+   ended: (body) => ENDED_TAG.readProse(body),[39m
+[31m+   handover: (body) => HANDOVER_TAG.readProse(body)[39m
+[31m+ };[39m
+[31m+ function isHumanComment(comment) {[39m
+[31m+   return actorOfUserType(comment.user?.type) === "person";[39m
+[31m+ }[39m
+[31m+ function shapeComment(comment) {[39m
+[31m+   const isHuman = isHumanComment(comment);[39m
+[31m+   const body = comment.body ?? "";[39m
+[31m+   return {[39m
+[31m+     body: isHuman ? withoutTags(body) : body,[39m
+[31m+     isHuman,[39m
+[31m+     quoted: !isHuman && isQuotation(body),[39m
+[31m+     authorLogin: comment.user?.login,[39m
+[31m+     at: comment.created_at[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function readRunWatchThread(repo, number, list = listComments) {[39m
+[31m+   const listed = list(repo, number);[39m
+[31m+   const entries = listed.map((comment) => ({[39m
+[31m+     ...shapeComment(comment),[39m
+[31m+     createdAt: comment.created_at ?? "",[39m
+[31m+     id: comment.id[39m
+[31m+   }));[39m
+[31m+   return {[39m
+[31m+     entries,[39m
+[31m+     events: shapedThread(entries, readers).events[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function threadOrUnreadable(repo, number, list = listComments) {[39m
+[31m+   try {[39m
+[31m+     return readRunWatchThread(repo, number, list).entries;[39m
+[31m+   } catch (error) {[39m
+[31m+     console.error(`::warning::could not read the thread on #${number}: ${error.message}`);[39m
+[31m+     return;[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/start-chain.ts[39m
+[31m+ function readStartChain(repo, number) {[39m
+[31m+   const chain = [];[39m
+[31m+   const read = (current) => {[39m
+[31m+     const state = readTargetState(current, repo);[39m
+[31m+     if (!state.known) {[39m
+[31m+       return { data: { number: current, read: false, of: "state", why: state.why }, parent: { known: true, parent: 0 } };[39m
+[31m+     }[39m
+[31m+     const parent = state.kind === "pr" ? tagParentOf(repo, current) : parentIssueOf(repo, current);[39m
+[31m+     const nodeState = state.state === "open" ? "open" : isMerged(state) ? "merged" : "closed";[39m
+[31m+     const marks = holdMarksOn(repo, current);[39m
+[31m+     if (marks === "unreadable" && nodeState !== "open") {[39m
+[31m+       return { data: { number: current, read: true, kind: state.kind, state: nodeState, threadUnread: true }, parent };[39m
+[31m+     }[39m
+[31m+     if (marks === "unreadable") {[39m
+[31m+       return { data: { number: current, read: false, of: "thread", why: `could not read the thread on #${current}` }, parent };[39m
+[31m+     }[39m
+[31m+     return { data: { number: current, read: true, kind: state.kind, state: nodeState, ...marks }, parent };[39m
+[31m+   };[39m
+[31m+   let last;[39m
+[31m+   for (const hop of parentChain(number, read)) {[39m
+[31m+     chain.push(hop.data);[39m
+[31m+     last = hop;[39m
+[31m+   }[39m
+[31m+   if (last !== undefined && !last.parent.known) {[39m
+[31m+     chain.push({ number: 0, read: false, of: "parent", why: `the parent of #${last.number} could not be read: ${last.parent.why}` });[39m
+[31m+   }[39m
+[31m+   return chain;[39m
+[31m+ }[39m
+[31m+ function tagParentOf(repo, number) {[39m
+[31m+   const { code, stdout, stderr } = ghRead("api", `repos/${repo}/issues/${number}`, "--jq", ".body");[39m
+[31m+   if (code !== 0)[39m
+[31m+     return { known: false, why: (stderr || stdout || `gh exited ${code}`).trim().split(`[39m
+[31m+ `)[0] ?? "" };[39m
+[31m+   return { known: true, parent: PARENT_ISSUE_TAG.readProse(stdout) ?? 0 };[39m
+[31m+ }[39m
+[31m+ function holdMarksOn(repo, number) {[39m
+[31m+   const entries = threadOrUnreadable(repo, number);[39m
+[31m+   if (entries === undefined)[39m
+[31m+     return "unreadable";[39m
+[31m+   const standing = readThreadStanding({ readers, thread: () => entries });[39m
+[31m+   if (!standing.readable)[39m
+[31m+     return "unreadable";[39m
+[31m+   const writtenAt = new Map(entries.map((entry) => [entry.id, entry.createdAt]));[39m
+[31m+   return holdMarks(standing.comments.map((comment) => ({ ...comment, createdAt: writtenAt.get(comment.id) })), holdReads).marks;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/freeze-gate.ts[39m
+[31m+ function freezeOn(repo, number) {[39m
+[31m+   const chain = readStartChain(repo, number);[39m
+[31m+   const hold = treeHold(chain.map((node) => node.read ? node : { number: node.number }), Number.NEGATIVE_INFINITY);[39m
+[31m+   if (hold.kind === "frozen")[39m
+[31m+     return { kind: "frozen", node: hold.node };[39m
+[31m+   for (const node of chain) {[39m
+[31m+     if (!node.read)[39m
+[31m+       return { kind: "unknown", why: node.why };[39m
+[31m+     if (node.threadUnread)[39m
+[31m+       return { kind: "unknown", why: `could not read the thread on #${node.number}` };[39m
+[31m+   }[39m
+[31m+   return { kind: "clear" };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/ops/comment.ts[39m
+[31m+ function commentOnDetailed(repo, number, body) {[39m
+[31m+   const result = gh("issue", "comment", String(number), ...repo ? ["--repo", repo] : [], "--body", body);[39m
+[31m+   return { ...result, ok: result.code === 0 };[39m
+[31m+ }[39m
+[31m+ function deleteComment(repo, commentId) {[39m
+[31m+   const result = gh("api", "--method", "DELETE", `repos/${repo || "{owner}/{repo}"}/issues/comments/${commentId}`);[39m
+[31m+   return { ...result, ok: result.code === 0 };[39m
+[31m+ }[39m
+[31m+ function commentFromView(view, body) {[39m
+[31m+   return commentOnDetailed(view.repo, view.number, body);[39m
+[31m+ }[39m
+[31m+ function deleteCommentFromView(view, commentId) {[39m
+[31m+   return deleteComment(view.repo, commentId);[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/delivery/merge-queue.ts[39m
+[31m+ function approvalOn(records, standing) {[39m
+[31m+   const newest = records.at(-1);[39m
+[31m+   if (newest?.kind !== "entered")[39m
+[31m+     return;[39m
+[31m+   if (newest.base !== standing.base || newest.head !== standing.head)[39m
+[31m+     return;[39m
+[31m+   if (standing.turnTakenAt !== undefined && standing.turnTakenAt > newest.approvedAt)[39m
+[31m+     return;[39m
+[31m+   return { head: newest.head, base: newest.base, approvedAt: newest.approvedAt };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/launch-gate.ts[39m
+[31m+ function gateStanding(entries) {[39m
+[31m+   const trusted = entries.filter((entry) => !entry.isHuman);[39m
+[31m+   const latest = trusted.findLast((entry) => entry.record !== undefined);[39m
+[31m+   if (latest?.record === undefined)[39m
+[31m+     return;[39m
+[31m+   const id = latest.record.id;[39m
+[31m+   const done = trusted.findLast((entry) => entry.done?.id === id)?.done;[39m
+[31m+   return { record: latest.record, recordedAt: latest.createdAt, done };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/work/node-standing.ts[39m
+[31m+ function standNode(snapshot, nowMs) {[39m
+[31m+   if (!snapshot.read)[39m
+[31m+     return { kind: "unreadable", why: snapshot.why };[39m
+[31m+   try {[39m
+[31m+     return { kind: "settled", ...judge(snapshot.node, nowMs) };[39m
+[31m+   } catch (error) {[39m
+[31m+     return { kind: "unreadable", why: error.message };[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ var NOTHING2 = { kind: "nothing" };[39m
+[31m+ var PERSON = { turn: { holder: "person" }, due: NOTHING2 };[39m
+[31m+ var stranded = (ask) => ({ turn: PERSON.turn, due: { kind: "redispatch", ask } });[39m
+[31m+ var machine = (on) => ({ turn: { holder: "machine", on }, due: NOTHING2 });[39m
+[31m+ function judge(node, nowMs) {[39m
+[31m+   const claimed = openClaimRuns(node.comments);[39m
+[31m+   if (claimed.length > 0 && node.liveRun(claimed) !== undefined)[39m
+[31m+     return machine("run");[39m
+[31m+   if (!node.open)[39m
+[31m+     return PERSON;[39m
+[31m+   const { comments, request } = newestRequest(node);[39m
+[31m+   const ask = unstartedAsk(comments, request);[39m
+[31m+   if (ask !== undefined)[39m
+[31m+     return judgeAsk(node, ask, nowMs);[39m
+[31m+   if (node.heldLaunch !== undefined || node.queued)[39m
+[31m+     return machine("checks");[39m
+[31m+   const handed = node.isPullRequest ? -1 : handedBelow(comments);[39m
+[31m+   const handover = handed < 0 ? undefined : judgeHandover(node, comments, handed, nowMs);[39m
+[31m+   if (handover !== undefined)[39m
+[31m+     return handover;[39m
+[31m+   const last = comments.findLast((c) => c.tookAsk !== undefined && c.tookRun !== undefined);[39m
+[31m+   if (last !== undefined && claimed.includes(last.tookRun) && (request === undefined || request.state === "handed-over")) {[39m
+[31m+     return stranded(last.tookAsk);[39m
+[31m+   }[39m
+[31m+   if (request?.to === "agent" && wrappedOnly(comments, request.ask))[39m
+[31m+     return stranded(request.ask);[39m
+[31m+   return PERSON;[39m
+[31m+ }[39m
+[31m+ function wrappedOnly(comments, ask) {[39m
+[31m+   const later = comments.slice(comments.findIndex((c) => c.id === ask) + 1);[39m
+[31m+   return later.some((c) => c.wrappedAsk === ask) && !later.some((c) => c.tookAsk === ask || c.ended !== undefined);[39m
+[31m+ }[39m
+[31m+ function openClaimRuns(comments) {[39m
+[31m+   const open = comments.flatMap((claim, index) => {[39m
+[31m+     if (claim.tookRun === undefined)[39m
+[31m+       return [];[39m
+[31m+     const closed = comments.slice(index + 1).some((later) => later.endedRun === claim.tookRun || later.wrappedAsk === claim.tookAsk || later.ended?.answers === claim.tookAsk || later.ended !== undefined && recordsWorkBelow(later) && later.endedRun === undefined);[39m
+[31m+     return closed ? [] : [claim.tookRun];[39m
+[31m+   });[39m
+[31m+   return [...new Set(open)];[39m
+[31m+ }[39m
+[31m+ function newestRequest(node) {[39m
+[31m+   let comments = node.comments;[39m
+[31m+   for (;; ) {[39m
+[31m+     const request = requestOf(comments);[39m
+[31m+     if (!request?.command || comments.some((c) => c.tookAsk === request.ask))[39m
+[31m+       return { comments, request };[39m
+[31m+     const at = comments.findIndex((c) => c.id === request.ask);[39m
+[31m+     if (node.canWrite(comments[at].author))[39m
+[31m+       return { comments, request };[39m
+[31m+     const { command: _refused, ...rest } = comments[at];[39m
+[31m+     comments = comments.with(at, rest);[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ function unstartedAsk(comments, request) {[39m
+[31m+   const requestIndex = request === undefined ? -1 : comments.findIndex((c) => c.id === request.ask);[39m
+[31m+   const markerIndex = comments.findLastIndex((c) => c.dispatchedAgent !== undefined && c.dispatchedFor === undefined);[39m
+[31m+   const bare = markerIndex > requestIndex;[39m
+[31m+   const index = bare ? markerIndex : requestIndex;[39m
+[31m+   if (index < 0)[39m
+[31m+     return;[39m
+[31m+   if (!bare && (request.to !== "agent" || request.state === "returned" || request.state === "withdrawn"))[39m
+[31m+     return;[39m
+[31m+   const { id, tookAsk, at } = comments[index];[39m
+[31m+   const later = comments.slice(index + 1);[39m
+[31m+   if (tookAsk === id || later.some((c) => c.tookAsk !== undefined || c.wrappedAsk === id || c.ended?.answers === id)) {[39m
+[31m+     return;[39m
+[31m+   }[39m
+[31m+   const mark = later.findLast((c) => c.dispatches || c.dispatchedFor === id);[39m
+[31m+   const since = mark?.at ?? at;[39m
+[31m+   return { id, ...since === undefined ? {} : { at: since }, marked: bare || mark !== undefined };[39m
+[31m+ }[39m
+[31m+ function judgeAsk(node, ask, nowMs) {[39m
+[31m+   const waiting = machine(node.isPullRequest && !ask.marked ? "checks" : "start");[39m
+[31m+   if (ask.at === undefined)[39m
+[31m+     return waiting;[39m
+[31m+   const young = nowMs - Date.parse(ask.at) < ASK_UNSEEN_GRACE_SECONDS * 1000;[39m
+[31m+   if (young && node.endingRun === undefined)[39m
+[31m+     return waiting;[39m
+[31m+   const runs = node.runsSince(ask.at);[39m
+[31m+   if (young && !runs.some((run) => run.id === node.endingRun && run.workflow === "agent"))[39m
+[31m+     return waiting;[39m
+[31m+   const live = runs.filter((run) => run.live);[39m
+[31m+   if (live.length > 0)[39m
+[31m+     return live.some((run) => run.workflow === "agent") ? machine("start") : waiting;[39m
+[31m+   if (runs.some((run) => run.workflow === "agent" || run.workflow === "router" && run.unsuccessful))[39m
+[31m+     return stranded(ask.id);[39m
+[31m+   return askExpired(ask.at, nowMs) ? stranded(ask.id) : waiting;[39m
+[31m+ }[39m
+[31m+ var recordsWorkBelow = (comment) => comment.launched === true || comment.awaits === true;[39m
+[31m+ function newestIsOldWaiting(comments) {[39m
+[31m+   const index = comments.findLastIndex((c) => c.tookAsk !== undefined || c.ended !== undefined || c.command !== undefined || c.dispatches === true);[39m
+[31m+   return comments[index]?.ended?.verb === "waiting" ? index : -1;[39m
+[31m+ }[39m
+[31m+ function takesBack({ ended, endedRun }) {[39m
+[31m+   if (ended === undefined || ended.verb === "waiting")[39m
+[31m+     return false;[39m
+[31m+   const handedBack = ended.verb === "done" && ended.answers === 0 && endedRun === undefined;[39m
+[31m+   return ended.to !== undefined || ["handoff", "stopped", "refused"].includes(ended.verb) || handedBack;[39m
+[31m+ }[39m
+[31m+ function handedBelow(comments) {[39m
+[31m+   const aggregated = comments.findLastIndex((c) => c.aggregated === true);[39m
+[31m+   const merged = comments.findLastIndex((c) => c.mergeCollected === true);[39m
+[31m+   const collected = (c, i) => !c.awaits && i < (c.launchedChildren === true ? aggregated : merged);[39m
+[31m+   const record = comments.findLastIndex((c, i) => recordsWorkBelow(c) && !collected(c, i));[39m
+[31m+   const index = Math.max(record, newestIsOldWaiting(comments));[39m
+[31m+   if (index < 0)[39m
+[31m+     return -1;[39m
+[31m+   const since = Math.max(index, comments.findLastIndex((c) => c.tookAsk !== undefined));[39m
+[31m+   return comments.slice(since + 1).some((c) => !recordsWorkBelow(c) && takesBack(c)) ? -1 : index;[39m
+[31m+ }[39m
+[31m+ function judgeHandover(node, comments, index, nowMs) {[39m
+[31m+   const children = node.children();[39m
+[31m+   const open = children.filter((child) => child.open).map((child) => child.number);[39m
+[31m+   if (open.length > 0)[39m
+[31m+     return { turn: { holder: "child", open }, due: NOTHING2 };[39m
+[31m+   const claimed = comments.findLastIndex((c, i) => i > index && c.tookAsk !== undefined);[39m
+[31m+   const handedAt = comments[claimed < 0 ? index : claimed].at ?? "";[39m
+[31m+   const closed = children.filter((child) => child.closedAt === undefined || child.closedAt >= handedAt);[39m
+[31m+   if (closed.length > 0) {[39m
+[31m+     const agent = comments[index].agent ?? comments.findLast((c) => c.agent !== undefined)?.agent;[39m
+[31m+     if (agent === undefined)[39m
+[31m+       return PERSON;[39m
+[31m+     const last = closed.map((child) => child.closedAt ?? handedAt).sort().at(-1);[39m
+[31m+     const overdue = nowMs - Date.parse(last) >= PARK_COLLECTION_MINUTES * 60000;[39m
+[31m+     return overdue ? { turn: PERSON.turn, due: { kind: "resume", agent } } : machine("start");[39m
+[31m+   }[39m
+[31m+   const launched = comments.findLastIndex((c, i) => i >= index && c.launched);[39m
+[31m+   if (launched < 0 || launched < claimed)[39m
+[31m+     return;[39m
+[31m+   if (comments.slice(launched + 1).some((c) => c.escalated))[39m
+[31m+     return PERSON;[39m
+[31m+   return { turn: PERSON.turn, due: { kind: "notify", comment: comments[launched].id } };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/launch-gate-thread.ts[39m
+[31m+ function gateEntries(comments) {[39m
+[31m+   return comments.map((comment) => {[39m
+[31m+     const body = comment.body ?? "";[39m
+[31m+     const record = LAUNCH_GATE_TAG.readProse(body);[39m
+[31m+     const done = LAUNCH_GATE_DONE_TAG.readProse(body);[39m
+[31m+     return {[39m
+[31m+       commentId: comment.id,[39m
+[31m+       isHuman: actorOfUserType(comment.user?.type) === "person",[39m
+[31m+       ...comment.created_at !== undefined ? { createdAt: comment.created_at } : {},[39m
+[31m+       ...record !== undefined ? { record } : {},[39m
+[31m+       ...done !== undefined ? { done } : {}[39m
+[31m+     };[39m
+[31m+   });[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/domain/delivery/auto-merge.ts[39m
+[31m+ var PROVENANCE_CREATOR = "github-actions[bot]";[39m
+[31m+[39m
+[31m+ // src/adapters/github/merge-queue-thread.ts[39m
+[31m+ function queueThreadOf(comments) {[39m
+[31m+   const records = comments.filter((c) => c.user?.login === PROVENANCE_CREATOR).map((c) => QUEUE_TAG.read((c.body ?? "").split(`[39m
+[31m+ `, 1)[0])).filter((r) => r !== undefined);[39m
+[31m+   const claimed = comments.map(shapeComment).filter((c) => !c.isHuman && !c.quoted && TOOK_TAG.readProse(c.body) !== undefined).map((c) => Math.floor(Date.parse(c.at ?? "") / 1000));[39m
+[31m+   if (claimed.some(Number.isNaN))[39m
+[31m+     throw new Error("a claim on the thread carries no time");[39m
+[31m+   return { records, turnTakenAt: claimed.length === 0 ? undefined : Math.max(...claimed) };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/node-snapshot.ts[39m
+[31m+ function restand(repo, number, options = {}) {[39m
+[31m+   return { ...standNode(readNodeSnapshot(repo, number, options), Date.now()), fresh: true };[39m
+[31m+ }[39m
+[31m+ function readNodeSnapshot(repo, number, options = {}) {[39m
+[31m+   try {[39m
+[31m+     const found = readThread(repo, number);[39m
+[31m+     return { read: true, node: snapshotOf(repo, found, options), found };[39m
+[31m+   } catch (error) {[39m
+[31m+     return { read: false, why: error.message };[39m
+[31m+   }[39m
+[31m+ }[39m
+[31m+ var COMMENT_FIELDS = `pageInfo { hasNextPage endCursor }[39m
+[31m+   nodes { fullDatabaseId body createdAt author { __typename login } }`;[39m
+[31m+ var nodeFields = (page) => `__typename[39m
+[31m+   ... on Issue { issueState: state stateReason body author { __typename login } comments(${page}) { ${COMMENT_FIELDS} } }[39m
+[31m+   ... on PullRequest { prState: state merged headRefOid baseRefName body author { __typename login } comments(${page}) { ${COMMENT_FIELDS} } }`;[39m
+[31m+ var QUERY2 = `[39m
+[31m+ query NodeThread($owner:String!, $name:String!, $number:Int!, $endCursor:String) {[39m
+[31m+   repository(owner:$owner, name:$name) {[39m
+[31m+     issueOrPullRequest(number:$number) {[39m
+[31m+       ${nodeFields("first:100, after:$endCursor")}[39m
+[31m+     }[39m
+[31m+   }[39m
+[31m+ }`;[39m
+[31m+ function userOf(author) {[39m
+[31m+   return { login: author.__typename === "Bot" ? `${author.login}[bot]` : author.login, type: author.__typename };[39m
+[31m+ }[39m
+[31m+ function commentOf(comment) {[39m
+[31m+   return {[39m
+[31m+     id: Number(comment.fullDatabaseId),[39m
+[31m+     body: comment.body,[39m
+[31m+     created_at: comment.createdAt,[39m
+[31m+     ...comment.author === null ? {} : { user: userOf(comment.author) }[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function nodeRead(number, node, comments) {[39m
+[31m+   const isPullRequest = node.__typename === "PullRequest";[39m
+[31m+   const state = isPullRequest ? node.prState : node.issueState;[39m
+[31m+   if (state === undefined)[39m
+[31m+     throw new Error(`#${number} could not be read: it reported no state`);[39m
+[31m+   return {[39m
+[31m+     number,[39m
+[31m+     isPullRequest,[39m
+[31m+     open: state === "OPEN",[39m
+[31m+     merged: node.merged === true,[39m
+[31m+     ...node.stateReason ? { stateReason: node.stateReason } : {},[39m
+[31m+     body: node.body ?? "",[39m
+[31m+     ...node.author ? { author: userOf(node.author) } : {},[39m
+[31m+     head: node.headRefOid ?? "",[39m
+[31m+     base: node.baseRefName ?? "",[39m
+[31m+     thread: comments.map(commentOf)[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function graphql(what, query, variables, ...flags) {[39m
+[31m+   const read = ghRead(...graphqlArgs(query, variables), ...flags);[39m
+[31m+   if (read.code !== 0)[39m
+[31m+     throw new Error(`${what} could not be read: ${(read.stderr || read.stdout).trim()}`);[39m
+[31m+   return splitConcatenatedJson(read.stdout);[39m
+[31m+ }[39m
+[31m+ function threadPages(repo, number, after) {[39m
+[31m+   const [owner = "", name = ""] = repo.split("/");[39m
+[31m+   const variables = { owner, name, number, ...after === undefined ? {} : { endCursor: after } };[39m
+[31m+   const pages = graphql(`#${number}`, QUERY2, variables, "--paginate");[39m
+[31m+   return pages.map((page) => {[39m
+[31m+     const node = page.data?.repository?.issueOrPullRequest;[39m
+[31m+     if (!node)[39m
+[31m+       throw new Error(`#${number} could not be read: no issue or pull request came back`);[39m
+[31m+     return node;[39m
+[31m+   });[39m
+[31m+ }[39m
+[31m+ function readThread(repo, number) {[39m
+[31m+   const pages = threadPages(repo, number);[39m
+[31m+   if (pages.length === 0)[39m
+[31m+     throw new Error(`#${number} could not be read: nothing came back`);[39m
+[31m+   return nodeRead(number, pages[0], pages.flatMap((page) => page.comments.nodes));[39m
+[31m+ }[39m
+[31m+ function snapshotOf(repo, found, options = {}) {[39m
+[31m+   const { before, without, links, endingRun } = options;[39m
+[31m+   const live = options.liveRun ?? ((runs) => liveRun(repo, runs));[39m
+[31m+   const { number, isPullRequest } = found;[39m
+[31m+   const listed = found.thread.filter((comment) => comment.id !== without && (before === undefined || comment.id < before));[39m
+[31m+   const gate = gateStanding(gateEntries(listed));[39m
+[31m+   return {[39m
+[31m+     open: found.open,[39m
+[31m+     isPullRequest,[39m
+[31m+     comments: listed.map(nodeComment),[39m
+[31m+     ...gate === undefined || gate.done !== undefined ? {} : { heldLaunch: { sha: gate.record.sha } },[39m
+[31m+     ...isPullRequest && found.open && isQueued(listed, found) ? { queued: true } : {},[39m
+[31m+     ...endingRun === undefined ? {} : { endingRun },[39m
+[31m+     liveRun: (runs) => {[39m
+[31m+       const others = runs.filter((run) => run !== endingRun);[39m
+[31m+       return others.length === 0 ? undefined : live(others);[39m
+[31m+     },[39m
+[31m+     runsSince: options.runsSince ?? ((at) => runsSince(repo, number, at, endingRun)),[39m
+[31m+     children: () => children(repo, number, isPullRequest, listed, links),[39m
+[31m+     canWrite: (login) => authorCanWrite(repo, login)[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function isQueued(comments, node) {[39m
+[31m+   const queue = queueThreadOf(comments);[39m
+[31m+   const standing = { head: node.head, base: node.base, turnTakenAt: queue.turnTakenAt };[39m
+[31m+   return approvalOn(queue.records, standing) !== undefined;[39m
+[31m+ }[39m
+[31m+ function nodeComment(comment) {[39m
+[31m+   const body = comment.body ?? "";[39m
+[31m+   const isHuman = actorOfUserType(comment.user?.type) === "person";[39m
+[31m+   const common = {[39m
+[31m+     id: comment.id,[39m
+[31m+     isHuman,[39m
+[31m+     ...comment.user?.login === undefined ? {} : { author: comment.user.login },[39m
+[31m+     ...comment.created_at === undefined ? {} : { at: comment.created_at }[39m
+[31m+   };[39m
+[31m+   if (isHuman) {[39m
+[31m+     const command = commandNamedBy(body);[39m
+[31m+     return { ...common, ...command === undefined ? {} : { command } };[39m
+[31m+   }[39m
+[31m+   const entry = { ...common, ...requestFieldsOf(body) };[39m
+[31m+   if (isQuotation(body))[39m
+[31m+     return entry;[39m
+[31m+   const ended = ENDED_TAG.readProse(body);[39m
+[31m+   const tookRun = TOOK_TAG.readProse(body)?.run;[39m
+[31m+   const agent = entry.dispatches ? DISPATCH_TAG.readProse(body) : undefined;[39m
+[31m+   const launchedChildren = LAUNCH_GATE_DONE_TAG.readProse(body)?.outcome === "launched" || (ended === undefined || ended.verb === "waiting" || ended.verb === "launched") && body.includes("Atomaton: Launched sub-agent(s):");[39m
+[31m+   const launched = launchedChildren || ended?.verb === "launched";[39m
+[31m+   const aggregated = AGGREGATED_TAG.hasProse(body) && DISPATCH_TAG.readProse(body) !== undefined;[39m
+[31m+   const mergeCollected = DISPATCH_TAG.readProse(body) !== undefined && body.includes(MERGED_DIRECTIVE_OPENING);[39m
+[31m+   return {[39m
+[31m+     ...entry,[39m
+[31m+     ...tookRun === undefined ? {} : { tookRun },[39m
+[31m+     ...ended === undefined || !ended.run ? {} : { endedRun: ended.run },[39m
+[31m+     ...agent === undefined ? {} : { dispatchedAgent: agent },[39m
+[31m+     ...launched ? { launched: true } : {},[39m
+[31m+     ...launchedChildren ? { launchedChildren: true } : {},[39m
+[31m+     ...aggregated ? { aggregated: true } : {},[39m
+[31m+     ...mergeCollected ? { mergeCollected: true } : {},[39m
+[31m+     ...AWAITS_TAG.readProse(body) === undefined ? {} : { awaits: true },[39m
+[31m+     ...PATROL_TAG.readProse(body) === PATROL_ESCALATED ? { escalated: true } : {}[39m
+[31m+   };[39m
+[31m+ }[39m
+[31m+ function readJson(path, ...flags) {[39m
+[31m+   const read = ghRead("api", path, ...flags);[39m
+[31m+   if (read.code !== 0)[39m
+[31m+     throw new Error(`${path} could not be read: ${(read.stderr || read.stdout).trim()}`);[39m
+[31m+   return splitConcatenatedJson(read.stdout);[39m
+[31m+ }[39m
+[31m+ function liveRun(repo, runs) {[39m
+[31m+   if (runs.length === 1) {[39m
+[31m+     const state = readRunState(repo, runs[0]);[39m
+[31m+     if (!state.read)[39m
+[31m+       throw new Error(`run ${runs[0]} could not be read: ${state.why}`);[39m
+[31m+     return runFinished(state.status) ? undefined : runs[0];[39m
+[31m+   }[39m
+[31m+   const pages = readJson(`repos/${repo}/actions/runs?status=in_progress&per_page=100`, "--paginate");[39m
+[31m+   const going = new Set(pages.flatMap((page) => page.workflow_runs).map((run) => run.id));[39m
+[31m+   return runs.find((run) => going.has(run));[39m
+[31m+ }[39m
+[31m+ var WORKFLOWS = {[39m
+[31m+   [RUNNER_WORKFLOW]: "agent",[39m
+[31m+   "atomaton-entry.yml": "agent",[39m
+[31m+   "atomaton-manual-comment.yml": "router",[39m
+[31m+   [VALIDATION_WORKFLOW]: "validation"[39m
+[31m+ };[39m
+[31m+ function runsSince(repo, number, at, endingRun) {[39m
+[31m+   const since = encodeURIComponent(`>=${at}`);[39m
+[31m+   const pages = readJson(`repos/${repo}/actions/runs?created=${since}&per_page=100`, "--paginate");[39m
+[31m+   const asking = askingRunId();[39m
+[31m+   return pages.flatMap((page) => page.workflow_runs).flatMap((run) => {[39m
+[31m+     const workflow = WORKFLOWS[(run.path ?? "").split("/").at(-1).split("@")[0]];[39m
+[31m+     if (workflow === undefined || run.id === asking && run.id !== endingRun || parseRunTitle(run.display_title)?.number !== number)[39m
+[31m+       return [];[39m
+[31m+     if (run.conclusion === "skipped")[39m
+[31m+       return [];[39m
+[31m+     const status = run.status ?? "";[39m
+[31m+     const createdAt = run.created_at ?? "";[39m
+[31m+     const live = run.id !== endingRun && !runFinished(status);[39m
+[31m+     if (status === "queued" && judgeRun({ status, conclusion: "", createdAt }, () => runHasJobs(repo, run.id)).kind === "dead") {[39m
+[31m+       return [];[39m
+[31m+     }[39m
+[31m+     return [[39m
+[31m+       {[39m
+[31m+         id: run.id,[39m
+[31m+         workflow,[39m
+[31m+         live,[39m
+[31m+         running: status === "in_progress",[39m
+[31m+         createdAt,[39m
+[31m+         ...live || run.conclusion === "success" ? {} : { unsuccessful: true }[39m
+[31m+       }[39m
+[31m+     ];[39m
+[31m+   });[39m
+[31m+ }[39m
+[31m+ function children(repo, number, isPullRequest, listed, known) {[39m
+[31m+   const awaited = awaitedOn(repo, number, () => listed).map((issue) => {[39m
+[31m+     const state = readTargetState(issue, repo);[39m
+[31m+     if (!state.known)[39m
+[31m+       throw new Error(`awaited issue #${issue} could not be read: ${state.why}`);[39m
+[31m+     return { number: issue, open: state.state === "open" };[39m
+[31m+   });[39m
+[31m+   if (isPullRequest)[39m
+[31m+     return awaited;[39m
+[31m+   const links = known ?? issueLinks(repo, number);[39m
+[31m+   if (links.unavailable !== undefined)[39m
+[31m+     throw new Error(links.unavailable);[39m
+[31m+   const linked = [...links.children, ...links.pullRequests].map((child) => ({[39m
+[31m+     number: child.number,[39m
+[31m+     open: child.state === "open",[39m
+[31m+     ...child.closedAt === undefined ? {} : { closedAt: child.closedAt }[39m
+[31m+   }));[39m
+[31m+   return [...linked, ...awaited];[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/adapters/github/removed-comment.ts[39m
+[31m+ var MAX_PRESERVED_CHARS = 30000;[39m
+[31m+ function fenceFor(text) {[39m
+[31m+   let longest = 0;[39m
+[31m+   for (const run of text.match(/`+/g) ?? [])[39m
+[31m+     longest = Math.max(longest, run.length);[39m
+[31m+   return "`".repeat(Math.max(3, longest + 1));[39m
+[31m+ }[39m
+[31m+ function preservedCommentBlock(original) {[39m
+[31m+   const truncated = original.length > MAX_PRESERVED_CHARS;[39m
+[31m+   const kept = truncated ? original.slice(0, MAX_PRESERVED_CHARS) : original;[39m
+[31m+   const fence = fenceFor(kept);[39m
+[31m+   return [[39m
+[31m+     "<details><summary>Your comment, as you wrote it</summary>",[39m
+[31m+     "",[39m
+[31m+     fence,[39m
+[31m+     kept,[39m
+[31m+     fence,[39m
+[31m+     ...truncated ? ["", `The comment was longer than ${MAX_PRESERVED_CHARS.toLocaleString("en-US")} characters; the rest is not preserved here.`] : [],[39m
+[31m+     "",[39m
+[31m+     "</details>"[39m
+[31m+   ];[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/entrypoints/machinery/lib/script-ref.ts[39m
+[31m+ import { basename } from "path";[39m
+[31m+ import { fileURLToPath } from "url";[39m
+[31m+ function defineScript(importMetaUrl) {[39m
+[31m+   return { runtimePath: `${SCRIPTS_DIR}/${basename(fileURLToPath(importMetaUrl))}` };[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/entrypoints/machinery/lib/step-output.ts[39m
+[31m+ import { appendFileSync as appendFileSync2 } from "fs";[39m
+[31m+ function stepOutputPath() {[39m
+[31m+   return process.env.GITHUB_OUTPUT;[39m
+[31m+ }[39m
+[31m+ function writeStepOutput(outputs, options = {}) {[39m
+[31m+   let text = "";[39m
+[31m+   for (const [name, value] of Object.entries(outputs)) {[39m
+[31m+     text += typeof value === "object" ? block(name, value.multiline) : `${name}=${value}[39m
+[31m+ `;[39m
+[31m+   }[39m
+[31m+   const path = stepOutputPath();[39m
+[31m+   if (path)[39m
+[31m+     appendFileSync2(path, text);[39m
+[31m+   else if (options.stdout)[39m
+[31m+     process.stdout.write(text);[39m
+[31m+ }[39m
+[31m+ function block(name, value) {[39m
+[31m+   const delimiter = Array.from(crypto.getRandomValues(new Uint8Array(15))).map((b) => b.toString(16).padStart(2, "0")).join("");[39m
+[31m+   const body = value === "" || value.endsWith(`[39m
+[31m+ `) ? value : `${value}[39m
+[31m+ `;[39m
+[31m+   return `${name}<<${delimiter}[39m
+[31m+ ${body}${delimiter}[39m
+[31m+ `;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ // src/entrypoints/machinery/guard-comment-during-run.ts[39m
+[31m+ var ref = defineScript(import.meta.url);[39m
+[31m+ function turnOn(repo, number, options) {[39m
+[31m+   const standing = restand(repo, Number(number), options);[39m
+[31m+   if (standing.kind === "unreadable")[39m
+[31m+     throw new Error(standing.why);[39m
+[31m+   return { repo, number: String(number), turn: standing.turn, fresh: standing.fresh };[39m
+[31m+ }[39m
+[31m+ function removes(turn) {[39m
+[31m+   return turn.holder === "machine" && turn.on !== "checks";[39m
+[31m+ }[39m
+[31m+ function heldNow(now) {[39m
+[31m+   return now.known && removes(now.turn);[39m
+[31m+ }[39m
+[31m+ function opening(opts) {[39m
+[31m+   const what = opts.deleted ? "Your comment was removed because" : "Your comment could not be removed, and will not be acted on, because";[39m
+[31m+   if (opts.several)[39m
+[31m+     return `${opts.mention}${what} it carries more than one command${opts.commands.length > 0 ? ` (${opts.commands.join(", ")})` : ""}. Atomaton acts on one command per ` + "comment: it acts on the first and drops the rest, and which one won is not visible on the page. " + "Comment each command on its own, with what you want done on the lines under it.";[39m
+[31m+   if (!opts.now.known)[39m
+[31m+     return `${opts.mention}${what} a run was still working here when it arrived. The thread could not be read again before this ` + `notice was written, so it is not known whether that run is still going (${opts.now.why}).`;[39m
+[31m+   if (!heldNow(opts.now))[39m
+[31m+     return `${opts.mention}${what} a run was still working here when it arrived. That run has ended and the turn is free, so please comment again.`;[39m
+[31m+   return `${opts.mention}${what} ${holdWait(opts.now.turn)} ${STOP_HINT}`;[39m
+[31m+ }[39m
+[31m+ var STOP_HINT = "To take the turn back yourself, comment `!stop`.";[39m
+[31m+ function holdWait(turn) {[39m
+[31m+   return turn.holder === "machine" && turn.on === "start" ? "a run has been requested here and has not started yet. Please wait until it has finished, " + "then comment again." : "an agent is running here. Please wait for it to finish, then comment again.";[39m
+[31m+ }[39m
+[31m+ function turnLine(now) {[39m
+[31m+   if (!now.known)[39m
+[31m+     return "The thread could not be read again before this notice was written, so this cannot say whether a run also holds the turn now.";[39m
+[31m+   return heldNow(now) ? "A run also holds the turn on this issue/PR right now, so a comment would not reach anyone until it comes back." : "Nothing holds the turn on this issue/PR now, so a comment posted now would reach someone.";[39m
+[31m+ }[39m
+[31m+ function noticeBody(opts) {[39m
+[31m+   const quote = opts.deleted && !opts.couldNotRead && opts.original !== "";[39m
+[31m+   const lines = [[39m
+[31m+     LLM_CONTEXT_TAG.write("exclude"),[39m
+[31m+     ...quote ? [QUOTES_TAG.write(Number(opts.commentId))] : [],[39m
+[31m+     opening({ mention: opts.mention, deleted: opts.deleted, several: opts.several, commands: opts.commands, now: opts.now })[39m
+[31m+   ];[39m
+[31m+   if (opts.several && opts.heldAtArrival)[39m
+[31m+     lines.push("", turnLine(opts.now));[39m
+[31m+   if (quote) {[39m
+[31m+     lines.push("", ...preservedCommentBlock(opts.original));[39m
+[31m+   } else if (opts.deleted && opts.couldNotRead) {[39m
+[31m+     lines.push("The text of that comment could not be read back before it was removed, so it is not preserved here.");[39m
+[31m+   }[39m
+[31m+   return lines.join(`[39m
+[31m+ `);[39m
+[31m+ }[39m
+[31m+ function main() {[39m
+[31m+   const { values } = parseArgs({[39m
+[31m+     args: Bun.argv.slice(2),[39m
+[31m+     options: {[39m
+[31m+       number: { type: "string" },[39m
+[31m+       "comment-id": { type: "string" },[39m
+[31m+       commenter: { type: "string" },[39m
+[31m+       parsed: { type: "string" },[39m
+[31m+       state: { type: "string" },[39m
+[31m+       commands: { type: "string" }[39m
+[31m+     }[39m
+[31m+   });[39m
+[31m+   if (!values.number || !values["comment-id"]) {[39m
+[31m+     console.error("usage: guard-comment-during-run.ts --number N --comment-id ID --commenter LOGIN [--parsed true] [--state open]");[39m
+[31m+     process.exit(2);[39m
+[31m+   }[39m
+[31m+   const repo = process.env.GITHUB_REPOSITORY ?? "";[39m
+[31m+   const parsed = values.parsed === "true";[39m
+[31m+   const closed = values.state === "closed";[39m
+[31m+   const several = parsed && !closed && Number(values.commands ?? "0") > 1;[39m
+[31m+   let arrived;[39m
+[31m+   try {[39m
+[31m+     arrived = turnOn(repo, values.number, { before: Number(values["comment-id"]) });[39m
+[31m+   } catch (e) {[39m
+[31m+     if (!several) {[39m
+[31m+       console.error(`Could not tell whose turn #${values.number} is: ${e.message}`);[39m
+[31m+       process.exit(1);[39m
+[31m+     }[39m
+[31m+     console.error(`Could not tell whose turn #${values.number} is (${e.message}); removing the comment for its commands`);[39m
+[31m+   }[39m
+[31m+   const removed = arrived !== undefined && removes(arrived.turn);[39m
+[31m+   if (!removed && !several) {[39m
+[31m+     writeStepOutput({ blocked: false });[39m
+[31m+     return;[39m
+[31m+   }[39m
+[31m+   const freeze = freezeOn(repo, Number(values.number));[39m
+[31m+   if (freeze.kind === "frozen") {[39m
+[31m+     console.error(`[freeze] #${freeze.node} is frozen, so comment #${values["comment-id"]} on #${values.number} was left alone`);[39m
+[31m+     writeStepOutput({ blocked: true });[39m
+[31m+     return;[39m
+[31m+   }[39m
+[31m+   const readBack = ghRead("api", `repos/${repo}/issues/comments/${values["comment-id"]}`, "--jq", ".body");[39m
+[31m+   const couldNotRead = readBack.code !== 0;[39m
+[31m+   const original = couldNotRead ? "" : readBack.stdout ?? "";[39m
+[31m+   const commands = commandsIn(proseOnly(original)).map(commandLabel);[39m
+[31m+   const { code: delCode, stdout: delOut, stderr: delErr } = freeze.kind === "unknown" ? { code: 1, stdout: "", stderr: `whether a freeze holds it could not be read: ${freeze.why}` } : arrived ? deleteCommentFromView(arrived, values["comment-id"]) : deleteComment(repo, values["comment-id"]);[39m
+[31m+   const deleted = delCode === 0;[39m
+[31m+   if (!deleted) {[39m
+[31m+     console.error(`Warning: could not delete comment #${values["comment-id"]} on #${values.number} (${delErr || delOut || "no output"}). The comment stays and its notifications continue.`);[39m
+[31m+   }[39m
+[31m+   let now;[39m
+[31m+   let view;[39m
+[31m+   try {[39m
+[31m+     const read = turnOn(repo, values.number, { without: Number(values["comment-id"]) });[39m
+[31m+     view = read;[39m
+[31m+     now = { known: true, turn: read.turn };[39m
+[31m+   } catch (e) {[39m
+[31m+     console.error(`Could not read the thread on #${values.number} again before writing the notice: ${e}`);[39m
+[31m+     now = { known: false, why: e.message };[39m
+[31m+   }[39m
+[31m+   const mention = mentionPrefix(values.commenter);[39m
+[31m+   const body = noticeBody({[39m
+[31m+     mention,[39m
+[31m+     several,[39m
+[31m+     commands,[39m
+[31m+     heldAtArrival: removed,[39m
+[31m+     now,[39m
+[31m+     deleted,[39m
+[31m+     couldNotRead,[39m
+[31m+     original,[39m
+[31m+     commentId: values["comment-id"][39m
+[31m+   });[39m
+[31m+   const notice = view ? commentFromView(view, body) : commentOnDetailed(repo, values.number, body);[39m
+[31m+   writeStepOutput({ blocked: true });[39m
+[31m+   if (!notice.ok) {[39m
+[31m+     console.error(`::error::comment #${values["comment-id"]} on #${values.number} was removed ` + `(${several ? "more than one command" : "in-progress guard"}), but the notice telling ` + `${values.commenter || "(unknown)"} could not be posted: ${notice.stderr || notice.stdout || "no output"}. ` + "The comment is gone and the author has not been told, so let them know by hand.");[39m
+[31m+     process.exit(1);[39m
+[31m+   }[39m
+[31m+   console.error(`Deleted comment #${values["comment-id"]} on #${values.number} ` + `(${several ? "more than one command" : "in-progress guard"}) and notified ${values.commenter || "(unknown)"}.`);[39m
+[31m+ }[39m
+[31m+ if (import.meta.main)[39m
+[31m+   main();[39m
+[31m+ export {[39m
+[31m+   ref[39m
+[31m+ };[39m
+[31m+[39m
+
+[36m [2m❯[22m cli/protocol.test.ts:[2m28:19[22m[39m
+    [90m 26|[39m     [32m`var FINISHED_STATUS = "[39m[36m${[39mprotocol[33m.[39m[33mRUN_FINISHED_STATUS[39m[36m}[39m[32m";`[39m[33m,[39m
+    [90m 27|[39m   ])([32m"%s"[39m[33m,[39m (declaration) [33m=>[39m {
+    [90m 28|[39m     [34mexpect[39m(guard)[33m.[39m[34mtoContain[39m(declaration)[33m;[39m
+    [90m   |[39m                   [31m^[39m
+    [90m 29|[39m   })[33m;[39m
+    [90m 30|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m cli/protocol.test.ts[2m > [22mコマンドの形と印[2m > [22m走行中を決めるワークフローが同じ
+[31m[1mTypeError[22m: Cannot read properties of null (reading '1')[39m
+[36m [2m❯[22m cli/protocol.test.ts:[2m33:62[22m[39m
+    [90m 31|[39m   [34mit[39m([32m"走行中を決めるワークフローが同じ"[39m[33m,[39m () [33m=>[39m {
+    [90m 32|[39m     const value = (name: string) => new RegExp(`var ${name} = (?:dispa…
+    [90m 33|[39m     const list = /var TURN_WORKFLOWS = \[(.*)\];/.exec(guard)![1].spli…
+    [90m   |[39m                                                              [31m^[39m
+    [90m 34|[39m     const workflows = list.map((entry) => (entry.startsWith('"') ? ent…
+    [90m 35|[39m     expect(workflows.sort()).toEqual([...protocol.TURN_WORKFLOWS].sort…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

@@ -1,0 +1,111 @@
+
+> atomaton-hub@0.0.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/runner/work/atomaton-hub/atomaton-hub[39m
+
+ [32m✓[39m src/data/store.test.ts [2m([22m[2m45 tests[22m[2m)[22m[32m 229[2mms[22m[39m
+ [32m✓[39m src/ui/App.test.tsx [2m([22m[2m62 tests[22m[2m)[22m[33m 634[2mms[22m[39m
+[90mstdout[2m | worker/notify.test.ts[2m > [22m[2mrepo を見られなくなった人[2m > [22m[2m権限を確かめられないときは送らず、cron も止めない
+[22m[39mpermission check failed: 1
+
+ [32m✓[39m worker/notify.test.ts [2m([22m[2m34 tests[22m[2m)[22m[33m 5958[2mms[22m[39m
+   [32m✓[39m cron [2m(2)[22m
+     [33m[2m✓[22m[39m 約 6 MB の data.json も取り込んで通知し、根の作成者は鐘を付け直せる[33m 721[2mms[22m[39m
+   [32m✓[39m 鐘を外したツリー [2m(4)[22m
+     [33m[2m✓[22m[39m 鐘を戻すと、以後の「手が必要」は届く。外していた間のものは届かない[33m 322[2mms[22m[39m
+ [32m✓[39m worker/webhook.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 5775[2mms[22m[39m
+   [32m✓[39m インストール [2m(4)[22m
+     [33m[2m✓[22m[39m リポジトリが多くても 1 回の要求は 50 未満で、残りは Cron が取得する[33m 648[2mms[22m[39m
+ [32m✓[39m src/auth/auth.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+ [32m✓[39m src/ui/Follow.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 1123[2mms[22m[39m
+ [32m✓[39m worker/sync.test.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 8690[2mms[22m[39m
+   [32m✓[39m data.json の取得 [2m(10)[22m
+     [33m[2m✓[22m[39m D1 の行に入らない大きさなら、前回の data を残して last_error に記録する[33m 358[2mms[22m[39m
+     [33m[2m✓[22m[39m レート制限を受けた installation は解除まで読まず、他は読む[33m 357[2mms[22m[39m
+   [32m✓[39m Cron 1 回の上限 [2m(3)[22m
+     [33m[2m✓[22m[39m 外部への要求は Workers 無料プランの 50 以内で、残りは次の回に回る[33m 1391[2mms[22m[39m
+     [33m[2m✓[22m[39m checked_at が古いものから読む[33m 376[2mms[22m[39m
+     [33m[2m✓[22m[39m installation が多くても 50 以内で、何回かで全部を発見して取得する[33m 1051[2mms[22m[39m
+   [32m✓[39m 発見 [2m(8)[22m
+     [33m[2m✓[22m[39m 要求数に収まらない大きな installation があっても、行を消さず、他の発見と取得は進む[33m 526[2mms[22m[39m
+   [32m✓[39m 大きい data.json [2m(3)[22m
+     [33m[2m✓[22m[39m 約 6 MB を取り込み、同じ内容を返して、根の作成者をフォローにする[33m 405[2mms[22m[39m
+     [33m[2m✓[22m[39m 大きすぎて取り込めずにいた行は、次の Cron で最新になる[33m 441[2mms[22m[39m
+ [32m✓[39m worker/snapshots.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 2757[2mms[22m[39m
+ [32m✓[39m worker/push_api.test.ts [2m([22m[2m34 tests[22m[2m)[22m[33m 2730[2mms[22m[39m
+ [32m✓[39m cli/run.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m worker/follow.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 3111[2mms[22m[39m
+   [32m✓[39m 外したフォロー [2m(4)[22m
+     [33m[2m✓[22m[39m リポジトリがいったん一覧から消えて戻っても、戻らない[33m 302[2mms[22m[39m
+     [33m[2m✓[22m[39m フォローを戻すと印が消え、以後の同期でも残る[33m 349[2mms[22m[39m
+ [32m✓[39m worker/webpush.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 60[2mms[22m[39m
+ [32m✓[39m scripts/deploy.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 656[2mms[22m[39m
+ [32m✓[39m src/ui/Notifications.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 117[2mms[22m[39m
+ [32m✓[39m src/pwa/sw.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32m✓[39m src/ui/People.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[32m 162[2mms[22m[39m
+ [32m✓[39m worker/index.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m src/notify/store.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/model/normalize.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/ui/Settings.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 92[2mms[22m[39m
+ [32m✓[39m src/ui/startup.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 97[2mms[22m[39m
+ [32m✓[39m worker/budget.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 8765[2mms[22m[39m
+   [32m✓[39m Cron 1 回の外部要求は 50 未満 [2m(6)[22m
+     [33m[2m✓[22m[39m 送りきれない通知は次の回に続け、同じものを二度送らない[33m 538[2mms[22m[39m
+     [33m[2m✓[22m[39m 発見・取得・権限確認・送信・購読の削除がどれも多い回でも超えない[33m 2410[2mms[22m[39m
+     [33m[2m✓[22m[39m 発見に失敗し続ける installation が多くても、残りの取得と通知は進む[33m 687[2mms[22m[39m
+     [33m[2m✓[22m[39m 発見が予算を使い切り、通知がある回でも、2 件は確認する[33m 1446[2mms[22m[39m
+     [33m[2m✓[22m[39m 一覧が何ページもあっても超えず、最後まで取得して通知する[33m 2581[2mms[22m[39m
+ [32m✓[39m src/ui/Url.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 341[2mms[22m[39m
+ [32m✓[39m src/model/derive.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [31m❯[39m cli/protocol.test.ts [2m([22m[2m23 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 23[2mms[22m[39m
+   [31m❯[39m コマンドの形と印 [2m(19)[22m
+     [32m✓[39m var AGENT_NAME_PATTERN = "[a-z][a-z0-9-]*";[32m 1[2mms[22m[39m
+     [32m✓[39m var COMMAND_RE = new RegExp(`^\\/(${AGENT_NAME_PATTERN})(?:\\s+(.*))?$`);[32m 0[2mms[22m[39m
+     [32m✓[39m var DISPATCH_RE = new RegExp(`^<!--\\s*atomaton:dispatch\\s*=\\s*(${AGENT_NAME_PATTERN})\\s*-->`);[32m 0[2mms[22m[39m
+     [32m✓[39m var CONTROL_RE = /^!([a-z][a-z0-9_-]*)(?:\s+(.*))?$/;[32m 0[2mms[22m[39m
+     [32m✓[39m var CONTROL_COMMAND_NAMES = ["stop", "resume", "upgrade", "close_with_remove_branch", "freeze", "unfreeze"];[32m 0[2mms[22m[39m
+     [32m✓[39m var FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;[32m 0[2mms[22m[39m
+     [32m✓[39m var TAG_PREFIX = `atomaton:`;[32m 0[2mms[22m[39m
+     [32m✓[39m makeCompoundTag("took", String.raw`(\d+) run=(\d+)(?: head=([0-9a-f]{7,64}))?`[32m 0[2mms[22m[39m
+[31m     [31m×[31m makeCompoundTag("ended", String.raw`(stopped|limit|done|handoff|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}))?`[39m[32m 12[2mms[22m[39m
+     [32m✓[39m var AGENT_TAG = stringTag("agent", AGENT_NAME_PATTERN);[32m 0[2mms[22m[39m
+     [32m✓[39m var QUOTES_TAG = numericTag("quotes");[32m 0[2mms[22m[39m
+     [32m✓[39m const match = /^(?:(\S+) on )?#(\d+)(?: \[([a-z-]+)\])?$/.exec([32m 0[2mms[22m[39m
+     [32m✓[39m var QUEUED_ALERT_MINUTES = 15;[32m 0[2mms[22m[39m
+     [32m✓[39m var FINISHED_STATUS = "completed";[32m 0[2mms[22m[39m
+[31m     [31m×[31m 走行中を決めるワークフローが同じ[39m[32m 1[2mms[22m[39m
+     [32m✓[39m atomaton-runner.yml の run の題名から番号が読める[32m 1[2mms[22m[39m
+     [32m✓[39m atomaton-entry.yml の run の題名から番号が読める[32m 0[2mms[22m[39m
+     [32m✓[39m atomaton-manual-comment.yml の run の題名から番号が読める[32m 0[2mms[22m[39m
+     [32m✓[39m atomaton-validate-pr.yml の run の題名から番号が読める[32m 0[2mms[22m[39m
+   [32m✓[39m 置き場所 [2m(2)[22m
+     [32m✓[39m ダッシュボードのブランチとファイル名が同じ[32m 2[2mms[22m[39m
+     [32m✓[39m agent の定義の場所が同じ[32m 0[2mms[22m[39m
+   [32m✓[39m 本文の読み方 [2m(2)[22m
+     [32m✓[39m コードの囲みの中は、コマンドにも印にも数えない[32m 1[2mms[22m[39m
+     [32m✓[39m コマンドとして読まれる行を返し、パスは数えない[32m 0[2mms[22m[39m
+ [32m✓[39m src/notify/push.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m worker/migration.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1892[2mms[22m[39m
+   [33m[2m✓[22m[39m 行の上限に近い data を持つ行は、マイグレーションの後も D1 の行に入る大きさに収まる[33m 685[2mms[22m[39m
+   [33m[2m✓[22m[39m 前に保存した行は、data.json が 304 のままでも、改名後の名前で根の作成者をフォローにする[33m 572[2mms[22m[39m
+   [33m[2m✓[22m[39m 移行前の「通知した」記録は、リポジトリごとの 1 行に引き継ぐ[33m 633[2mms[22m[39m
+ [32m✓[39m src/ui/RowClick.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 76[2mms[22m[39m
+ [32m✓[39m scripts/build-cli.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 96[2mms[22m[39m
+ [32m✓[39m src/pwa/manifest.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/pwa/register.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/model/types.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/pwa/favicon.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m worker/signals.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 11071[2mms[22m[39m
+   [32m✓[39m 合図の接続 [2m(6)[22m
+     [33m[2m✓[22m[39m 閲覧の確認が期限切れの接続には合図せず、閉じる[33m 10048[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m33 passed[39m[22m[90m (34)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m534 passed[39m[22m[90m (536)[39m
+[2m   Start at [22m 03:31:33
+[2m   Duration [22m 27.34s[2m (tests 79%, import 11%, environment 8%, transform 2%)[22m
+
+[2m    Isolate [22m [33m34 workers spawned[39m[2m · ~259ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~2.68s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
