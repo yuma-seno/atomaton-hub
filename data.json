@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/atomaton-hub",
-  "generatedAt": "2027-01-02T02:46:39.291Z",
+  "generatedAt": "2027-01-02T02:50:49.128Z",
   "fullReadAt": "2027-01-02T02:07:38.878Z",
-  "runNumber": "438",
+  "runNumber": "439",
   "truncated": [],
   "issues": [
     {
@@ -43,11 +43,13 @@
           "title": "アプリアイコン（SVG 2点・PNG 3枚）を C案（cx=45.75）に揃える",
           "url": "https://github.com/yuma-seno/atomaton-hub/pull/211",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2027-01-02T02:46:08Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T02:50:46Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
