@@ -1,0 +1,103 @@
+
+> atomaton-hub@0.0.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/runner/work/atomaton-hub/atomaton-hub[39m
+
+ [32m✓[39m src/data/store.test.ts [2m([22m[2m45 tests[22m[2m)[22m[32m 297[2mms[22m[39m
+ [32m✓[39m src/ui/App.test.tsx [2m([22m[2m62 tests[22m[2m)[22m[33m 1040[2mms[22m[39m
+[90mstdout[2m | worker/notify.test.ts[2m > [22m[2mrepo を見られなくなった人[2m > [22m[2m権限を確かめられないときは送らず、cron も止めない
+[22m[39mpermission check failed: 1
+
+ [32m✓[39m worker/notify.test.ts [2m([22m[2m34 tests[22m[2m)[22m[33m 6329[2mms[22m[39m
+   [32m✓[39m cron [2m(2)[22m
+     [33m[2m✓[22m[39m 約 6 MB の data.json も取り込んで通知し、根の作成者は鐘を付け直せる[33m 976[2mms[22m[39m
+ [32m✓[39m worker/webhook.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 6594[2mms[22m[39m
+   [32m✓[39m インストール [2m(4)[22m
+     [33m[2m✓[22m[39m リポジトリが多くても 1 回の要求は 50 未満で、残りは Cron が取得する[33m 885[2mms[22m[39m
+   [32m✓[39m 通知 [2m(7)[22m
+     [33m[2m✓[22m[39m cron 同士が同時に走り、notify_state と notify_queue の読み込み後で重なっても、通知は 1 回だけ[33m 307[2mms[22m[39m
+     [33m[2m✓[22m[39m cron と Webhook が同時に走り、notify_state と notify_queue の読み込み後で重なっても、通知は 1 回だけ[33m 310[2mms[22m[39m
+     [33m[2m✓[22m[39m VAPID 設定済みで 60 リポジトリの installation Webhook でも、通知しながら外部要求の合計は 50 未満[33m 334[2mms[22m[39m
+ [32m✓[39m src/auth/auth.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 177[2mms[22m[39m
+ [32m✓[39m worker/snapshots.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 2896[2mms[22m[39m
+ [32m✓[39m worker/sync.test.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 9949[2mms[22m[39m
+   [32m✓[39m data.json の取得 [2m(10)[22m
+     [33m[2m✓[22m[39m D1 の行に入らない大きさなら、前回の data を残して last_error に記録する[33m 450[2mms[22m[39m
+   [32m✓[39m Cron 1 回の上限 [2m(3)[22m
+     [33m[2m✓[22m[39m 外部への要求は Workers 無料プランの 50 以内で、残りは次の回に回る[33m 1486[2mms[22m[39m
+     [33m[2m✓[22m[39m checked_at が古いものから読む[33m 532[2mms[22m[39m
+     [33m[2m✓[22m[39m installation が多くても 50 以内で、何回かで全部を発見して取得する[33m 1382[2mms[22m[39m
+   [32m✓[39m 大きい data.json [2m(3)[22m
+     [33m[2m✓[22m[39m 約 6 MB を取り込み、同じ内容を返して、根の作成者をフォローにする[33m 559[2mms[22m[39m
+     [33m[2m✓[22m[39m 大きすぎて取り込めずにいた行は、次の Cron で最新になる[33m 516[2mms[22m[39m
+ [32m✓[39m src/ui/Follow.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 1264[2mms[22m[39m
+ [32m✓[39m worker/push_api.test.ts [2m([22m[2m34 tests[22m[2m)[22m[33m 3187[2mms[22m[39m
+ [32m✓[39m cli/run.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m worker/follow.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 3345[2mms[22m[39m
+   [32m✓[39m 外したフォロー [2m(4)[22m
+     [33m[2m✓[22m[39m 同期を繰り返しても、data.json が変わっても、戻らない[33m 362[2mms[22m[39m
+     [33m[2m✓[22m[39m フォローを戻すと印が消え、以後の同期でも残る[33m 328[2mms[22m[39m
+ [32m✓[39m worker/webpush.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+ [32m✓[39m scripts/deploy.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 782[2mms[22m[39m
+ [32m✓[39m src/ui/Notifications.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 203[2mms[22m[39m
+ [32m✓[39m src/pwa/sw.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 69[2mms[22m[39m
+ [32m✓[39m src/ui/People.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[32m 274[2mms[22m[39m
+ [32m✓[39m worker/index.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m src/notify/store.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m src/model/normalize.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/ui/Settings.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 166[2mms[22m[39m
+ [32m✓[39m worker/budget.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 9777[2mms[22m[39m
+   [32m✓[39m Cron 1 回の外部要求は 50 未満 [2m(6)[22m
+     [33m[2m✓[22m[39m 送りきれない通知は次の回に続け、同じものを二度送らない[33m 687[2mms[22m[39m
+     [33m[2m✓[22m[39m 発見・取得・権限確認・送信・購読の削除がどれも多い回でも超えない[33m 2474[2mms[22m[39m
+     [33m[2m✓[22m[39m 発見に失敗し続ける installation が多くても、残りの取得と通知は進む[33m 849[2mms[22m[39m
+     [33m[2m✓[22m[39m 発見が予算を使い切り、通知がある回でも、2 件は確認する[33m 1816[2mms[22m[39m
+     [33m[2m✓[22m[39m 一覧が何ページもあっても超えず、最後まで取得して通知する[33m 2585[2mms[22m[39m
+ [32m✓[39m src/ui/startup.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 127[2mms[22m[39m
+ [32m✓[39m src/ui/Url.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 422[2mms[22m[39m
+ [32m✓[39m src/model/derive.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m cli/protocol.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/notify/push.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/ui/RowClick.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 115[2mms[22m[39m
+ [32m✓[39m worker/migration.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2130[2mms[22m[39m
+   [33m[2m✓[22m[39m 行の上限に近い data を持つ行は、マイグレーションの後も D1 の行に入る大きさに収まる[33m 885[2mms[22m[39m
+   [33m[2m✓[22m[39m 前に保存した行は、data.json が 304 のままでも、改名後の名前で根の作成者をフォローにする[33m 705[2mms[22m[39m
+   [33m[2m✓[22m[39m 移行前の「通知した」記録は、リポジトリごとの 1 行に引き継ぐ[33m 538[2mms[22m[39m
+ [32m✓[39m scripts/build-cli.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 129[2mms[22m[39m
+ [32m✓[39m src/pwa/manifest.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/pwa/register.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/model/types.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/pwa/favicon.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m worker/signals.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 11299[2mms[22m[39m
+   [32m✓[39m 合図の接続 [2m(6)[22m
+     [33m[2m✓[22m[39m 変化は、そのリポジトリが見える利用者にだけ、中身を載せずに届く[33m 305[2mms[22m[39m
+     [33m[2m✓[22m[39m 閲覧の確認が期限切れの接続には合図せず、閉じる[33m 10029[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m34 passed[39m[22m[90m (34)[39m
+[2m      Tests [22m [1m[32m536 passed[39m[22m[90m (536)[39m
+[2m   Start at [22m 02:44:44
+[2m   Duration [22m 30.79s[2m (tests 76%, import 13%, environment 9%, transform 2%)[22m
+
+[2m    Isolate [22m [33m34 workers spawned[39m[2m · ~352ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~3.64s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+
+> atomaton-hub@0.0.0 typecheck
+> tsc --noEmit
+
+
+> atomaton-hub@0.0.0 build:web
+> tsc --noEmit && vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 36 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  0.58 kB │ gzip:  0.33 kB
+dist/assets/index-CT2S_btA.css  14.26 kB │ gzip:  3.90 kB
+dist/assets/index-jSlzMBrs.js   55.13 kB │ gzip: 20.20 kB
+
+✓ built in 69ms
