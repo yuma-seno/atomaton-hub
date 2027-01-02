@@ -17,7 +17,7 @@ export const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
 export const TAG_PREFIX = "atomaton:";
 export const TOOK_VALUE = String.raw`(\d+) run=(\d+)(?: head=([0-9a-f]{7,64}))?`;
-export const ENDED_VALUE = String.raw`(stopped|limit|done|handoff|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}))?`;
+export const ENDED_VALUE = String.raw`(stopped|limit|done|handoff|launched|waiting|refused) answers=(\d+) run=(\d+)(?: to=(agent|person|subtree))?(?: when=checks@([0-9a-f]{7,64}|unread))?`;
 
 const tag = (key: string, value: string) => new RegExp(`<!--\\s*${TAG_PREFIX}${key}=(${value})\\s*-->`);
 export const TOOK_TAG = tag("took", TOOK_VALUE);
