@@ -1,0 +1,84 @@
+Total sections: 82
+=== a/.github/atomaton-runtime/tools/mcp/atomaton.ts b/.github/atomaton-runtime/tools/mcp/atomaton.ts
+-function run(cmd, env) {
++function run(cmd, env, stdin) {
++    ...stdin === undefined ? {} : { stdin: Buffer.from(stdin) },
++function runGh(args, env, stdin) {
++  const result = runCounted(args, env, stdin);
++function runCounted(args, env, stdin) {
++  const plan = env === undefined && stdin === undefined ? planRead(args, readStore(), ambientIdentity()) : { kind: "plain" };
++    return runPlain(args, env, stdin);
++function runPlain(args, env, stdin) {
+-  return run([...ghCommand(), ...args], env);
++  return run([...ghCommand(), ...args], env, stdin);
+=== a/.github/atomaton-runtime/tools/mcp/attachments.ts b/.github/atomaton-runtime/tools/mcp/attachments.ts
+-function run(cmd, env) {
++function run(cmd, env, stdin) {
++    ...stdin === undefined ? {} : { stdin: Buffer.from(stdin) },
++function runGh(args, env, stdin) {
++  const result = runCounted(args, env, stdin);
++function runCounted(args, env, stdin) {
++  const plan = env === undefined && stdin === undefined ? planRead(args, readStore(), ambientIdentity()) : { kind: "plain" };
++    return runPlain(args, env, stdin);
++function runPlain(args, env, stdin) {
+-  return run([...ghCommand(), ...args], env);
++  return run([...ghCommand(), ...args], env, stdin);
+=== a/.github/atomaton-runtime/tools/mcp/github-public.ts b/.github/atomaton-runtime/tools/mcp/github-public.ts
+-function run(cmd, env) {
++function run(cmd, env, stdin) {
++    ...stdin === undefined ? {} : { stdin: Buffer.from(stdin) },
++function runGh(args, env, stdin) {
++  const result = runCounted(args, env, stdin);
++function runCounted(args, env, stdin) {
++  const plan = env === undefined && stdin === undefined ? planRead(args, readStore(), ambientIdentity()) : { kind: "plain" };
++    return runPlain(args, env, stdin);
++function runPlain(args, env, stdin) {
+-  return run([...ghCommand(), ...args], env);
++  return run([...ghCommand(), ...args], env, stdin);
+=== a/.github/atomaton-runtime/tools/mcp/github.ts b/.github/atomaton-runtime/tools/mcp/github.ts
+-function run(cmd, env) {
++function run(cmd, env, stdin) {
++    ...stdin === undefined ? {} : { stdin: Buffer.from(stdin) },
++function ghWithStdin(stdin, ...args) {
++  return runGh(args, undefined, stdin);
++function runGh(args, env, stdin) {
++  const result = runCounted(args, env, stdin);
++function runCounted(args, env, stdin) {
++  const plan = env === undefined && stdin === undefined ? planRead(args, readStore(), ambientIdentity()) : { kind: "plain" };
++    return runPlain(args, env, stdin);
++function runPlain(args, env, stdin) {
+-  return run([...ghCommand(), ...args], env);
++  return run([...ghCommand(), ...args], env, stdin);
++  let omittedPatches = 0;
++  let unreadableEntries = 0;
++      unreadableEntries += 1;
++      omittedPatches += 1;
++  const omitted = omittedPatches > 0 || unreadableEntries > 0 ? { omittedPatches, unreadableEntries } : undefined;
++    ...omitted ? { omitted } : {},
++    ...body ? ["--body-file", "-"] : [],
++  return body ? ghWithStdin(body, ...argv) : gh(...argv);
++  return ghWithStdin(body, "pr", "edit", String(number), "--repo", repo, ...title === undefined ? [] : ["--title", title], "--body-file", "-");
++  const omittedPatches = options?.omitted?.omittedPatches ?? 0;
++  const unreadableEntries = options?.omitted?.unreadableEntries ?? 0;
+-    truncated: kept.dropped > 0,
+-    dropped: kept.dropped
++    truncated: kept.dropped > 0 || omittedPatches > 0 || unreadableEntries > 0,
++    dropped: kept.dropped,
++    ...omittedPatches > 0 ? { omitted_patches: omittedPatches } : {},
++    ...unreadableEntries > 0 ? { unreadable_entries: unreadableEntries } : {}
++  return JSON.stringify(savePrDiff(REPO, number, read.diff, { omitted: read.omitted, lineCounts: read.lineCounts }));
+@@ -30004,7 +30067,7 @@ var { tools: TOOLS, dispatch: rawDispatch } = buildMcpTools([
+-  defineMcpTool({ name: "get_pr_diff", description: "Save PR unified diff to a file (overwrites previous; read-only). Returns `{saved_to, files_changed, insertions, deletions, truncated, dropped}`.", schema: PR_CONTEXT_NUMBER_ARG_SCHEMA, handler: getPrDiff }),
++  defineMcpTool({ name: "get_pr_diff", description: "Save PR unified diff to a file (overwrites previous; read-only). Returns `{saved_to, files_changed, insertions, deletions, truncated, dropped, omitted_patches?, unreadable_entries?}`; `truncated` covers file budget cuts and missing/unreadable file-list entries.", schema: PR_CONTEXT_NUMBER_ARG_SCHEMA, handler: getPrDiff }),
+=== a/.github/atomaton-runtime/tools/mcp/search.ts b/.github/atomaton-runtime/tools/mcp/search.ts
+-function run(cmd, env) {
++function run(cmd, env, stdin) {
++    ...stdin === undefined ? {} : { stdin: Buffer.from(stdin) },
++function runGh(args, env, stdin) {
++  const result = runCounted(args, env, stdin);
++function runCounted(args, env, stdin) {
++  const plan = env === undefined && stdin === undefined ? planRead(args, readStore(), ambientIdentity()) : { kind: "plain" };
++    return runPlain(args, env, stdin);
++function runPlain(args, env, stdin) {
+-  return run([...ghCommand(), ...args], env);
++  return run([...ghCommand(), ...args], env, stdin);
