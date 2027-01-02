@@ -22094,6 +22094,45 @@
       ]
     },
     {
+      "path": "sessions/pr-212/archive/reviewer-1.json",
+      "agent": "reviewer",
+      "messages": 6,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/pr-212/archive/reviewer-2.json",
+      "agent": "reviewer",
+      "messages": 6,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/pr-212/archive/reviewer-3.json",
+      "agent": "reviewer",
+      "messages": 6,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
       "path": "sessions/pr-212/engineer.json",
       "agent": "engineer",
       "messages": 92,
@@ -22148,6 +22187,51 @@
             }
           },
           "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/pr-212/reviewer.json",
+      "agent": "reviewer",
+      "messages": 66,
+      "calls": 32,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {
+        "read": 25,
+        "list": 2,
+        "grep": 4,
+        "glob": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2027-01-02T03:39:44Z",
+          "ended": "2027-01-02T03:49:27Z",
+          "seconds": 583,
+          "ended_because": "failed",
+          "messages": 66,
+          "compactions": 3,
+          "iterations": 22,
+          "server_calls": {
+            "files_readonly": {
+              "glob": 1,
+              "grep": 8,
+              "list": 2,
+              "read": 185
+            },
+            "github": {
+              "get_pr_diff": 1,
+              "get_pr_reviews": 1,
+              "list_pr_review_comments": 1
+            }
+          },
+          "loop_recoveries": 0,
+          "inference_failure": {
+            "kind": "quota"
+          }
         }
       ]
     },
